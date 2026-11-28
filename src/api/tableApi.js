@@ -42,6 +42,10 @@ export const fetchTableOrder = (token, orderId, guestKey) =>
 
 /** POST /tables/:token/requests — "Call the waiter" / "Bring the bill" ({ kind, note }). */
 /** A guest answers the kitchen about a dish it can't make: { choice: remove | swap | cancel }. */
+/** A guest has fewer of a dish, or takes it off (quantity 0). */
+export const changeTableOrderItem = (token, orderId, itemId, quantity, guestKey) =>
+  apiJson('POST', `/tables/${t(token)}/orders/${encodeURIComponent(orderId)}/changes`, { item_id: itemId, quantity }, guestKey ? { 'X-Guest-Key': guestKey } : {});
+
 export const respondTableIssue = (token, orderId, issueId, guestKey, choice) =>
   apiJson('POST', `/tables/${t(token)}/orders/${encodeURIComponent(orderId)}/issues/${encodeURIComponent(issueId)}/respond`, { choice }, guestKey ? { 'X-Guest-Key': guestKey } : {});
 export const sendTableRequest = (token, body) => apiJson('POST', `/tables/${t(token)}/requests`, body);

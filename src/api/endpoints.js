@@ -219,6 +219,10 @@ export const createEventOrder = (payload) => apiJson('POST', '/orders/event-chec
 export const payEventBalance = (orderId, payload = {}) =>
   apiJson('POST', `/orders/${encodeURIComponent(orderId)}/pay-balance`, payload);
 // The kitchen can't make a dish: { choice: 'remove' | 'cancel' } (what the order offers).
+/** Fewer of a dish, or take it off (quantity 0): now, or the kitchen answers if it's being made. */
+export const changeOrderItem = (orderId, itemId, quantity) =>
+  apiJson('POST', `/orders/${encodeURIComponent(orderId)}/changes`, { item_id: itemId, quantity });
+
 export const respondToOrderIssue = (orderId, issueId, choice) =>
   apiJson('POST', `/orders/${encodeURIComponent(orderId)}/issues/${encodeURIComponent(issueId)}/respond`, { choice });
 export const cancelRemoteOrder = (orderId, reason = '') =>

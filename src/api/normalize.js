@@ -291,6 +291,8 @@ export function normalizeOrder(raw = {}) {
     prepMinutes: raw.prep_minutes ?? null,
     // What the kitchen told the customer (a delay, a dish it can't make) and the choices.
     issues: Array.isArray(raw.issues) ? raw.issues : [],
+    // Changes the customer asked for once the kitchen had started, and the answers.
+    changes: Array.isArray(raw.changes) ? raw.changes : [],
     kitchenCourier: raw.kitchen_courier
       ? { name: toText(raw.kitchen_courier.name), status: toText(raw.kitchen_courier.status), updatedAt: raw.kitchen_courier.updated_at ?? null }
       : null,
@@ -330,6 +332,10 @@ export function normalizeOrder(raw = {}) {
       quantity: toNumber(item.quantity, 1),
       image: toText(item.image_url, item.image),
       selectedOptions: {},
+      // The order line (for changes), and whether it can change: { mode: 'now' | 'ask' | null, reason }.
+      lineId: toText(item.id),
+      change: item.change ?? null,
+      cancelled: item.service_status === 'cancelled',
     })),
     pricing: {
       subtotal: toNumber(raw.subtotal_rwf),

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, 
   CheckCircle2, 
@@ -21,6 +21,7 @@ import {
   Navigation,
 } from 'lucide-react';
 import OrderIssues from '../components/order/OrderIssues';
+import OrderChanges from '../components/order/OrderChanges';
 import { useOrders, ORDER_STATUSES, PICKUP_ORDER_STATUSES, KITCHEN_DELIVERY_ORDER_STATUSES } from '../context/OrderContext';
 import RefundCard from '../components/orders/RefundCard';
 import DeliveryCodeCard from '../components/orders/DeliveryCodeCard';
@@ -52,10 +53,12 @@ export default function OrderTrackingPage() {
     activeTrackingOrderId, 
     cancelOrder,
     respondToIssue,
+    changeItem,
     apiEnabled,
     apiError,
     refreshOrder,
   } = useOrders();
+  const navigate = useNavigate();
 
   const [switchOpen, setSwitchOpen] = useState(false);
   const [switchedNotice, setSwitchedNotice] = useState(false);
@@ -235,6 +238,19 @@ export default function OrderTrackingPage() {
         <div className="mt-4">
           <OrderIssues issues={order.issues || []} onRespond={(issueId, choice) => respondToIssue(order.id, issueId, choice)} />
         </div>
+
+        {/* Fewer of a dish or take it off (the server says what's possible); more is another order. */}
+        {!isCancelled && order.status !== 'delivered' && (
+          <div className="mt-4">
+            <OrderChanges
+              items={order.items.filter((i) => !i.cancelled).map((i) => ({ id: i.lineId, name: i.name, quantity: i.quantity, change: i.change }))}
+              changes={order.changes || []}
+              onChange={(lineId, quantity) => changeItem(order.id, lineId, quantity)}
+              onAddMore={order.vendorId ? () => navigate(`/vendor/${order.vendorId}`) : undefined}
+              addMoreLabel="Order something else"
+            />
+          </div>
+        )}
 
         {order.payment.status === 'pending' && ['processing', 'failed'].includes(order.payment.attempt) && !isCancelled && (
           <MobileMoneyPending order={order} onChanged={() => refreshOrder(order.id)} />
@@ -478,9 +494,9 @@ export default function OrderTrackingPage() {
 
             <div className="space-y-3">
               {order.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between text-xs">
+                <div key={idx} className={`flex justify-between text-xs ${item.cancelled ? 'opacity-50 line-through' : ''}`}>
                   <div>
-                    <span className="font-bold text-gray-900">{item.quantity}x {item.name}</span>
+                    <span className="font-bold text-gray-900">{item.quantity}x {item.name}{item.cancelled ? ' (removed)' : ''}</span>
                     {item.selectedOptions && Object.keys(item.selectedOptions).length > 0 && (
                       <p className="text-[10px] text-stone-400">
                         {Object.values(item.selectedOptions).join(', ')}
@@ -488,7 +504,7 @@ export default function OrderTrackingPage() {
                     )}
                   </div>
                   <span className="font-bold text-stone-800">
-                    {(item.price * item.quantity).toLocaleString()} RWF
+                    {item.cancelled ? 0 : (item.price * item.quantity).toLocaleString()} RWF
                   </span>
                 </div>
               ))}

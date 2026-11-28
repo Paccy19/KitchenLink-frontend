@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { cancelRemoteOrder, respondToOrderIssue, createOrder as createRemoteOrder, fetchOrder, fetchOrders } from '../api/endpoints';
+import { cancelRemoteOrder, changeOrderItem, respondToOrderIssue, createOrder as createRemoteOrder, fetchOrder, fetchOrders } from '../api/endpoints';
 import { normalizeOrder } from '../api/normalize';
 import { useAuth } from './AuthContext';
 import useAutoRefresh from '../hooks/useAutoRefresh';
@@ -151,6 +151,14 @@ export const OrderProvider = ({ children }) => {
     return updated;
   };
 
+  /** Fewer of a dish or take it off; returns the server's answer (changed now, or asked the kitchen). */
+  const changeItem = async (orderId, lineId, quantity) => {
+    const result = await changeOrderItem(orderId, lineId, quantity);
+    const updated = normalizeOrder(result);
+    setOrders((current) => current.map((order) => (order.id === orderId ? updated : order)));
+    return result;
+  };
+
   const getOrderById = (id) => orders.find((order) => order.id === id);
 
   const value = useMemo(() => ({
@@ -160,6 +168,7 @@ export const OrderProvider = ({ children }) => {
     placeOrder,
     cancelOrder,
     respondToIssue,
+    changeItem,
     getOrderById,
     refreshOrders,
     refreshOrder,

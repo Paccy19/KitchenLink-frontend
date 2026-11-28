@@ -14,6 +14,7 @@ import {
   acceptTablePaymentAuthorization,
   revokeTablePaymentAuthorization,
   respondTableIssue,
+  changeTableOrderItem,
   startTablePayment,
   checkTablePayment,
 } from '../api/tableApi';
@@ -22,6 +23,7 @@ import ModalPortal from '../components/common/ModalPortal';
 import MenuPhotos from '../components/common/MenuPhotos';
 import { useCart } from '../context/CartContext';
 import OrderIssues from '../components/order/OrderIssues';
+import OrderChanges from '../components/order/OrderChanges';
 
 const money = (value) => `RWF ${Math.round(Number(value) || 0).toLocaleString('en-US')}`;
 const cartKey = (token) => `ofk_table_cart_${token}`;
@@ -528,6 +530,23 @@ function MyOrders({ token, orders, seatKey }) {
                   setViews((current) => ({ ...current, [order.id]: result.order }));
                 }}
                 onSwap={() => document.getElementById('table-menu')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              />
+            </div>
+          )}
+          {/* Fewer of a dish or take it off; more is a new order on the same bill. */}
+          {!['delivered', 'cancelled'].includes(order.status) && (
+            <div className="mt-3">
+              <OrderChanges
+                items={(order.items || []).filter((i) => i.service_status !== 'cancelled')}
+                changes={order.changes || []}
+                onChange={async (itemId, quantity) => {
+                  const key = orders.find((o) => o.id === order.id)?.key;
+                  const result = await changeTableOrderItem(token, order.id, itemId, quantity, key);
+                  setViews((current) => ({ ...current, [order.id]: result.order }));
+                  return result;
+                }}
+                onAddMore={() => document.getElementById('table-menu')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                addMoreLabel="Add something (same bill)"
               />
             </div>
           )}

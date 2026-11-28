@@ -649,6 +649,8 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['POST', '/vendor/kitchen/orders/:o/tickets/:t/flags'], ['POST', '/vendor/kitchen/orders/:o/tickets/:t/flags/:i/resolve'],
       // A customer answering the kitchen about a dish it can't make.
       ['POST', '/orders/:id/issues/:issueId/respond'], ['POST', '/tables/:token/orders/:id/issues/:issueId/respond'],
+      // Changing an order after placing it, and the kitchen's answer.
+      ['POST', '/orders/:id/changes'], ['POST', '/tables/:token/orders/:id/changes'], ['POST', '/vendor/orders/:id/changes/:changeId/answer'],
       ['POST', '/vendor/reservations/:id/confirm'], ['POST', '/vendor/reservations/:id/reject'], ['POST', '/vendor/reservations/:id/arrive'],
       ['POST', '/vendor/reservations/:id/seat'], ['POST', '/vendor/reservations/:id/cancel'], ['POST', '/vendor/reservations/:id/no-show'], ['POST', '/vendor/reservations/:id/deposit'],
       ['POST', '/bookings/kitchens/:id'], ['POST', '/bookings/manage/cancel'],

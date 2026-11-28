@@ -50,6 +50,12 @@ export default function VendorKitchenQueuePage() {
     // A problem: late or a dish we can't make (the customer is told), or we need help (the floor).
     flag: (ticket, kind) => setFlagging({ ticket, kind }),
     resolve: (ticket, index) => action.run(`${ticket.id}:resolve`, () => kitchenApi.resolveTicketFlag(ticket.order.id, ticket.id, index)),
+    // The customer's change to a dish we started: stop it (they pay less) or say it's too late.
+    answer: (ticket, change, accept) => {
+      const note = accept ? '' : window.prompt('Tell the customer why (optional):', 'Already being made') ?? null;
+      if (note === null) return;
+      action.run(`${change.id}:${accept}`, () => kitchenApi.answerOrderChange(ticket.order.id, change.id, { accept, note }));
+    },
     staff: staffData?.staff || [],
   };
 
@@ -188,6 +194,17 @@ function TicketCard({ ticket, onMove, busy, tools, can = () => false }) {
           <span className="flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5" /> {{ delayed: 'Running late', unavailable: "Can't make an item", assistance: 'Needs help' }[f.kind]}{f.note ? `: ${f.note}` : ''}</span>
           {tools && <button type="button" aria-label="Sorted out" className="text-red-700" onClick={() => tools.resolve(ticket, f.index)}><CheckCircle2 className="w-4 h-4" /></button>}
         </p>
+      ))}
+      {(ticket.change_requests || []).map((change) => (
+        <div key={change.id} role="alert" className="text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1.5 space-y-1.5">
+          <p className="flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5" /> Customer asks: {change.summary}</p>
+          {onMove && tools?.answer && (
+            <div className="flex gap-2">
+              <Button variant="primary" className="flex-1 !py-1.5 !text-[11px]" busy={busy === `${change.id}:true`} onClick={() => tools.answer(ticket, change, true)}>Stop it</Button>
+              <Button variant="secondary" className="flex-1 !py-1.5 !text-[11px]" busy={busy === `${change.id}:false`} onClick={() => tools.answer(ticket, change, false)}>Too late</Button>
+            </div>
+          )}
+        </div>
       ))}
       {ticket.items.some((i) => i.takeaway) && (
         <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#6d391d] bg-[#faf6f2] border border-[#ebd7c5] rounded-lg px-2 py-1.5">

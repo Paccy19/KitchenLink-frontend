@@ -194,6 +194,8 @@ export const kitchenApi = {
 
   // A department raises a problem on its ticket (late, can't make an item, needs help).
   flagTicket: (orderId, ticketId, body) => vendorRequest(`/vendor/kitchen/orders/${id(orderId)}/tickets/${id(ticketId)}/flags`, { method: 'POST', body }),
+  // The customer asked to change a dish already started: stop it ({ accept: true }) or too late.
+  answerOrderChange: (orderId, changeId, body) => vendorRequest(`/vendor/orders/${id(orderId)}/changes/${id(changeId)}/answer`, { method: 'POST', body }),
   resolveTicketFlag: (orderId, ticketId, index) => vendorRequest(`/vendor/kitchen/orders/${id(orderId)}/tickets/${id(ticketId)}/flags/${id(index)}/resolve`, { method: 'POST' }),
 
   promotions: () => vendorRequest('/vendor/promotions'),
