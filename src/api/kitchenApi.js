@@ -125,6 +125,8 @@ export const kitchenApi = {
 
   serviceRequests: (status) => vendorRequest(`/vendor/service/requests${qs({ status })}`),
   updateServiceRequest: (requestId, status) => vendorRequest(`/vendor/service/requests/${id(requestId)}`, { method: 'PATCH', body: { status } }),
+  // A guest who asked for help finding a seat: { table_id, seat_number } (a free seat only).
+  assignSeatToGuest: (requestId, body) => vendorRequest(`/vendor/service/requests/${id(requestId)}/assign-seat`, { method: 'POST', body }),
 
   cashierSessions: (status) => vendorRequest(`/vendor/cashier/sessions${qs({ status })}`),
   openTill: (body) => vendorRequest('/vendor/cashier/sessions', { method: 'POST', body }),

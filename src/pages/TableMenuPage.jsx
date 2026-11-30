@@ -4,6 +4,7 @@ import { Loader2, Minus, Plus, ShoppingBag, UtensilsCrossed, CheckCircle2, Clock
 import {
   fetchTableMenu,
   openTableSession,
+  seatSessionStorageKey,
   placeTableOrder,
   fetchTableOrder,
   sendTableRequest,
@@ -28,7 +29,8 @@ import OrderChanges from '../components/order/OrderChanges';
 const money = (value) => `RWF ${Math.round(Number(value) || 0).toLocaleString('en-US')}`;
 const cartKey = (token) => `ofk_table_cart_${token}`;
 const ordersKey = (token) => `ofk_table_orders_${token}`;
-const sessionKey = (token) => `ofk_table_session_${token}`;
+// Shared with manual seat entry and waiter assignment (they hand the key over here).
+const sessionKey = seatSessionStorageKey;
 const read = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;

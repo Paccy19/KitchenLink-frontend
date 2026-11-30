@@ -241,6 +241,17 @@ Called from `src/api/tableApi.js`. A table's QR code opens `/menu/:token` on the
 | POST | `/tables/:token/payments/:paymentId/check` | Public (customer optional) | `checkTablePayment` | `{}`. Verifies a pending attempt with Paypack; client redirects are not proof of payment. Successful payments are allocated to their selected seats only. |
 | GET | `/tables/:token/orders/:orderId` | Public (`X-Guest-Key` header) | `fetchTableOrder` | The order with each department's progress (`departments[]`) and the bill. The key must be sent as a header, never in the URL. |
 
+### /dine-in (finding your seat without its QR code)
+
+Scanning the seat's QR code (`/tables/:token/session`) stays the recommended way in. These two alternatives end in the same seat session: the website stores the session key under the seat token and opens `/menu/<seat_token>`, which recovers it exactly as after a scan. Neither can take a seat another guest holds, and refusals never reveal anything about that guest.
+
+| Method | Path | Auth | Client | Notes |
+|---|---|---|---|---|
+| POST | `/dine-in/kitchens/:vendorId/seat-sessions` | Public (customer optional) | `claimSeatManually` | `{ table_number, seat_number, guest_name? }`. `table_number` matches a table's exact label or its number (`7` finds "Table 7", "T7"). Validates the kitchen, table, seat and table ordering, then claims the seat through the QR path. Returns the seat session (as `/tables/:token/session`) plus `seat_token`, `table { label, area, seat_number }`, `kitchen { id, name }`. Repeating with `X-Dining-Session-Key` (or as the same signed-in customer) returns the same session. Errors: `404 RESTAURANT_UNAVAILABLE`, `404 TABLE_NOT_FOUND`, `409 TABLE_AMBIGUOUS`, `404 SEAT_NOT_FOUND`, `409 SEAT_UNAVAILABLE`, `409 TABLE_INACTIVE`, `409 TABLE_ORDERING_UNAVAILABLE`, `409 SEAT_SESSION_OCCUPIED`, `429 DINING_SESSION_RATE_LIMITED` (10 a minute per table and 60 per kitchen on each network). |
+| POST | `/dine-in/kitchens/:vendorId/assistance` | Public (customer optional) | `requestSeatAssistance` | `{ guest_name?, note? }`. Alerts the floor ("A guest needs help finding their seat"). Returns `{ request, assistance_key, already_open }`; sending the key as `X-Assistance-Key` again returns the same open request. The key is only stored hashed; once a waiter assigns a seat it is that seat session's key. |
+| GET | `/dine-in/assistance/:requestId` | `X-Assistance-Key` | `fetchSeatAssistance` | `{ request: { id, kitchen_id, status: open|acknowledged|assigned|cancelled|closed, guest_name, created_at, acknowledged_at, assignment: { seat_token, table_label, seat_number, table_session_id, customer_session_id } | null } }`. A wrong key is `404 ASSISTANCE_NOT_FOUND`. |
+| DELETE | `/dine-in/assistance/:requestId` | `X-Assistance-Key` | `cancelSeatAssistance` | The guest no longer needs help (`status: cancelled`). |
+
 ### /bookings (table bookings)
 
 Called from `src/api/bookingApi.js`. Guests book from a kitchen's page; the booking token is shown once and sent in the `X-Booking-Token` header (the website keeps it in the `/booking/:token` link).
@@ -498,7 +509,8 @@ The menu endpoints also take `department_id` (`''` = the whole kitchen) and `pre
 | POST | `/vendor/invoices/:id/apply-code` | invoices.discounts / promotions.manual_discounts | `applyCode` | `{ code }`. |
 | PUT | `/vendor/invoices/:id/customer` | invoices.edit / customers.loyalty / customers.discounts | `setInvoiceCustomer` | `{ customer_id }`: their standing discount applies; points are earned when paid. |
 | POST | `/vendor/invoices/:id/redeem-points` | customers.loyalty | `redeemPoints` | `{ points }`. |
-| GET / PATCH | `/vendor/service/requests(/:id)` | service.customer_requests | `serviceRequests / updateServiceRequest` | Guests asking from the table; `{ status: acknowledged|done }`. |
+| GET / PATCH | `/vendor/service/requests(/:id)` | service.customer_requests | `serviceRequests / updateServiceRequest` | Guests asking from the table; `{ status: acknowledged|done }`. `kind: seat_assistance` rows (a guest asking for help finding a seat) have `table.id: null` until assigned, plus `guest_name`, `cancelled` and `assignment`. |
+| POST | `/vendor/service/requests/:id/assign-seat` | service.customer_requests, tables.seat | `assignSeatToGuest` | `{ table_id, seat_number }`. Gives a seat-assistance guest a free seat through the same seat-session claim as the QR code; the guest's phone (polling `/dine-in/assistance/:id`) then opens its menu. Servers only at their own tables (`403 NOT_YOUR_TABLE`; a table nobody looks after becomes theirs). `409 SEAT_SESSION_OCCUPIED` for a taken seat (never overwritten), `409 ASSISTANCE_ALREADY_ASSIGNED`, `409 ASSISTANCE_CLOSED`, `409 TABLE_INACTIVE`, `404 SEAT_NOT_FOUND`. Returns `{ request, assignment }`. |
 | GET / POST | `/vendor/cashier/sessions` | invoices.cashier_sessions (or a cashier) | `cashierSessions / openTill` | `{ opening_float_rwf }`; one open till per person. |
 | POST | `/vendor/cashier/sessions/:id/close` | the cashier, or invoices.cashier_sessions | `closeTill` | `{ counted_cash_rwf }` → expected, difference, totals by method. |
 | GET | `/vendor/cashier/report` | invoices.cashier_reports | `cashierReport` | What each cashier took. |

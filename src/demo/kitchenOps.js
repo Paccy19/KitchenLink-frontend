@@ -602,6 +602,7 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['/vendor/service/requests', () => ({ requests: [] })],
       ['/vendor/orders/:id/history', () => ({ timeline: [] })],
       ['/tables/:token/requests', () => ({ requests: [] })],
+      ['/dine-in/assistance/:id', () => fail(404, 'We could not find your request. Please ask a waiter for assistance.', 'ASSISTANCE_NOT_FOUND')],
       // The floor, packing and deliveries: the demo shows the kitchen's tables, nobody seated yet.
       ['/vendor/floor', (r) => {
         const tables = mine(r).tables.filter((t) => !t.deleted_at).map((t) => ({ id: t.id, label: t.label, area: t.area || '', capacity: t.capacity ?? null, state: t.is_active === false ? 'unavailable' : 'available', session: null, next_reservation: null }));
@@ -643,6 +644,9 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['POST', '/vendor/tables/:id/merge'], ['POST', '/vendor/invoices/:id/split'], ['POST', '/vendor/invoices/:id/cancel'],
       ['POST', '/vendor/invoices/:id/apply-code'], ['PUT', '/vendor/invoices/:id/customer'], ['POST', '/vendor/invoices/:id/redeem-points'],
       ['PATCH', '/vendor/service/requests/:id'], ['POST', '/tables/:token/requests'], ['POST', '/tables/:token/orders/:id/feedback'],
+      // Finding a seat without its QR code: typing the numbers, or asking a waiter (and the waiter assigning it).
+      ['POST', '/dine-in/kitchens/:id/seat-sessions'], ['POST', '/dine-in/kitchens/:id/assistance'], ['DELETE', '/dine-in/assistance/:id'],
+      ['POST', '/vendor/service/requests/:id/assign-seat'],
       ['PATCH', '/vendor/menu/categories/:id'], ['DELETE', '/vendor/menu/categories/:id'],
       ['POST', '/vendor/table-sessions'], ['PATCH', '/vendor/table-sessions/:id'], ['PUT', '/vendor/table-sessions/:id/server'],
       ['POST', '/vendor/table-sessions/:id/transfer'], ['POST', '/vendor/table-sessions/:id/orders'], ['POST', '/vendor/table-sessions/:id/close'],

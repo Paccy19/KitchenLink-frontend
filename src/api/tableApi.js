@@ -16,6 +16,33 @@ export const fetchTableMenu = (token) => apiGet(`/tables/${t(token)}`);
 export const openTableSession = (token, body = {}, sessionKey = '') =>
   apiJson('POST', `/tables/${t(token)}/session`, body, sessionKey ? { 'X-Dining-Session-Key': sessionKey } : {});
 
+/**
+ * Where the table menu (/menu/:token) keeps a seat's session key. Manual entry
+ * and waiter assignment store the key here before opening the seat's menu,
+ * so the page recovers the session exactly as after a QR scan.
+ */
+export const seatSessionStorageKey = (token) => `ofk_table_session_${token}`;
+
+/**
+ * POST /dine-in/kitchens/:vendorId/seat-sessions — { table_number, seat_number, guest_name }.
+ * Claims the seat through the same checks as its QR code. Returns the seat
+ * session plus `seat_token` (open /menu/<seat_token>) and `table`.
+ */
+export const claimSeatManually = (vendorId, body, sessionKey = '') =>
+  apiJson('POST', `/dine-in/kitchens/${encodeURIComponent(vendorId)}/seat-sessions`, body, sessionKey ? { 'X-Dining-Session-Key': sessionKey } : {});
+
+/** POST /dine-in/kitchens/:vendorId/assistance — { guest_name, note }; returns { request, assistance_key }. */
+export const requestSeatAssistance = (vendorId, body = {}, assistanceKey = '') =>
+  apiJson('POST', `/dine-in/kitchens/${encodeURIComponent(vendorId)}/assistance`, body, assistanceKey ? { 'X-Assistance-Key': assistanceKey } : {});
+
+/** GET /dine-in/assistance/:id — the guest's own request; `assignment` once a waiter gives a seat. */
+export const fetchSeatAssistance = (requestId, assistanceKey) =>
+  apiGet(`/dine-in/assistance/${encodeURIComponent(requestId)}`, {}, { 'X-Assistance-Key': assistanceKey });
+
+/** DELETE /dine-in/assistance/:id — the guest no longer needs help. */
+export const cancelSeatAssistance = (requestId, assistanceKey) =>
+  apiJson('DELETE', `/dine-in/assistance/${encodeURIComponent(requestId)}`, {}, { 'X-Assistance-Key': assistanceKey });
+
 /** POST /tables/:token/orders — { items, guest_name, note }; seat QR orders require the session key. */
 export const placeTableOrder = (token, body, sessionKey = '') =>
   apiJson('POST', `/tables/${t(token)}/orders`, body, sessionKey ? { 'X-Dining-Session-Key': sessionKey } : {});
