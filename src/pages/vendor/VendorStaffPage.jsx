@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Plus, Pencil, Trash2, ShieldCheck, KeyRound, Power, Copy, Check, Send, LogOut, CalendarDays, Clock } from 'lucide-react';
 import { kitchenApi } from '../../api/kitchenApi';
+import AttendanceTab from '../../components/vendor-dashboard/staff/AttendanceTab';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, inputClass, useLoad, useAction, when } from '../../components/vendor-dashboard/ops/ui';
 
@@ -23,7 +24,7 @@ export default function VendorStaffPage() {
       {tab === 'staff' && <StaffTab />}
       {tab === 'roles' && <RolesTab />}
       {tab === 'shifts' && <ShiftsTab />}
-      {tab === 'attendance' && <AttendanceTab />}
+      {tab === 'attendance' && <AttendanceTab canSchedule={can('staff.schedules')} />}
     </div>
   );
 }
@@ -325,46 +326,6 @@ function ShiftsTab() {
           </div>
         </Modal>
       )}
-    </div>
-  );
-}
-
-/** "Manage employee attendance": the clock-in register and totals. */
-function AttendanceTab() {
-  const { data, error, loading, reload } = useLoad(() => kitchenApi.attendance(), []);
-  const action = useAction();
-  const fixOut = (entry) => {
-    const value = window.prompt(`When did ${entry.staff_name} clock out? (YYYY-MM-DD HH:MM, Kigali time)`, localInput(entry.clock_out_at || Date.now()).replace('T', ' '));
-    if (value) action.run(entry.id, async () => { await kitchenApi.editAttendance(entry.id, { clock_out_at: fromLocal(value.trim().replace(' ', 'T')) }); reload(); });
-  };
-  return (
-    <div className="space-y-4">
-      <ErrorNote message={error || action.error} />
-      {(data?.totals || []).length > 0 && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {data.totals.map((t) => (
-            <Card key={t.staff_id} className="!p-4">
-              <p className="font-black text-sm">{t.staff_name}</p>
-              <p className="text-xs text-stone-500">{Math.round((t.minutes / 60) * 10) / 10} h · {t.days} day{t.days === 1 ? '' : 's'}{t.late ? ` · ${t.late} late` : ''}</p>
-            </Card>
-          ))}
-        </div>
-      )}
-      <Card className="!p-0 overflow-hidden">
-        {loading && !data ? <Loading /> : (data?.entries || []).length === 0 ? <Empty icon={Clock} title="Nobody clocked in this week" /> : (
-          <div className="divide-y divide-stone-100">
-            {data.entries.map((e) => (
-              <div key={e.id} className="px-4 py-2.5 flex flex-wrap items-center gap-3 text-sm">
-                <span className="font-bold flex-1">{e.staff_name}</span>
-                <span className="text-stone-600">{when(e.clock_in_at)} → {e.clock_out_at ? hm(e.clock_out_at) : <b className="text-emerald-700">working</b>}</span>
-                {e.minutes != null && <span className="text-xs text-stone-500">{Math.round(e.minutes / 6) / 10} h</span>}
-                {e.late_minutes > 0 && <Badge tone="amber">{e.late_minutes} min late</Badge>}
-                <button type="button" className="text-xs font-bold text-[#6d391d] underline" onClick={() => fixOut(e)}>Correct</button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
     </div>
   );
 }

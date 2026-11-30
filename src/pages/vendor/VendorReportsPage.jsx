@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BarChart3, ChevronLeft, ChevronRight, Download, Sparkles, Archive } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, Download, Sparkles, Archive, FileText } from 'lucide-react';
 import { kitchenApi, saveBlob } from '../../api/kitchenApi';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Stat, useLoad, useAction, money, when, DepartmentTabs } from '../../components/vendor-dashboard/ops/ui';
@@ -41,6 +41,8 @@ export default function VendorReportsPage() {
   const financial = can('reports.sales');
   const future = shift(date, period, 1) > today() && period === 'daily';
 
+  const exportPdf = () =>
+    action.run('pdf', async () => saveBlob(await kitchenApi.reportPdf({ period, date, department_id: department || undefined }), `kitchenlink-${period}-${date}.pdf`));
   const exportCsv = () =>
     action.run('csv', async () => saveBlob(await kitchenApi.reportCsv({ period, date, department_id: department || undefined }), `kitchenlink-${period}-${date}.csv`));
 
@@ -48,7 +50,14 @@ export default function VendorReportsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Reports"
-        actions={allowed('GET /vendor/reports/export') ? <Button variant="secondary" busy={action.busy === 'csv'} onClick={exportCsv}><Download className="w-4 h-4" /> Export CSV</Button> : null}
+        actions={
+          allowed('GET /vendor/reports/pdf') ? (
+            <div className="flex gap-2">
+              <Button busy={action.busy === 'pdf'} onClick={exportPdf}><FileText className="w-4 h-4" /> Download PDF</Button>
+              <Button variant="secondary" busy={action.busy === 'csv'} onClick={exportCsv}><Download className="w-4 h-4" /> CSV</Button>
+            </div>
+          ) : null
+        }
       />
       <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
         <div className="flex rounded-xl bg-stone-100 p-1 w-fit">

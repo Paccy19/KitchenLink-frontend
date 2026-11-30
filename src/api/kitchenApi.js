@@ -221,6 +221,15 @@ export const kitchenApi = {
   myAttendance: () => vendorRequest('/vendor/attendance/me'),
   clockIn: () => vendorRequest('/vendor/attendance/clock-in', { method: 'POST', body: {} }),
   clockOut: () => vendorRequest('/vendor/attendance/clock-out', { method: 'POST' }),
+  // The day's board, a manager clocking someone in or out, manual entries.
+  attendanceBoard: (params) => vendorRequest(`/vendor/attendance/board${qs(params)}`),
+  clockInFor: (staffId) => vendorRequest(`/vendor/attendance/staff/${id(staffId)}/clock-in`, { method: 'POST', body: {} }),
+  clockOutFor: (staffId) => vendorRequest(`/vendor/attendance/staff/${id(staffId)}/clock-out`, { method: 'POST' }),
+  addAttendance: (body) => vendorRequest('/vendor/attendance', { method: 'POST', body }),
+  deleteAttendance: (entryId) => vendorRequest(`/vendor/attendance/${id(entryId)}`, { method: 'DELETE' }),
+  // Regular working hours: [{ day: 0-6, start: 'HH:MM', end: 'HH:MM' }] per employee.
+  workHours: () => vendorRequest('/vendor/work-hours'),
+  setWorkHours: (staffId, workHours) => vendorRequest(`/vendor/staff/${id(staffId)}/work-hours`, { method: 'PUT', body: { work_hours: workHours } }),
 
   renameMenuCategory: (categoryId, name) => vendorRequest(`/vendor/menu/categories/${id(categoryId)}`, { method: 'PATCH', body: { name } }),
   deleteMenuCategory: (categoryId) => vendorRequest(`/vendor/menu/categories/${id(categoryId)}`, { method: 'DELETE' }),
@@ -230,6 +239,7 @@ export const kitchenApi = {
   reportToday: () => vendorRequest('/vendor/reports/today'),
   reportHistory: (period) => vendorRequest(`/vendor/reports/history${qs({ period })}`),
   reportCsv: (params) => vendorDownload(`/vendor/reports/export${qs(params)}`),
+  reportPdf: (params) => vendorDownload(`/vendor/reports/pdf${qs(params)}`),
 };
 
 /** Whether a workspace (GET /vendor/workspace) holds a permission, optionally for one department. */
