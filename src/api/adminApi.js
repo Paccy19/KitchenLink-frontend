@@ -44,7 +44,7 @@ export async function adminFileUrl(path) {
   return URL.createObjectURL(await response.blob());
 }
 
-async function adminRequest(path, { method = 'GET', body } = {}) {
+export async function adminRequest(path, { method = 'GET', body } = {}) {
   const url = buildUrl(path);
   const headers = { Accept: 'application/json' };
   const token = getAdminToken();

@@ -97,6 +97,15 @@ const AdminTeamPage = lazy(() => import('./pages/admin/AdminTeamPage'));
 const AdminPlatformBooksPage = lazy(() => import('./pages/admin/AdminPlatformBooksPage'));
 const AdminInvitePage = lazy(() => import('./pages/admin/AdminInvitePage'));
 const UnifiedLoginPage = lazy(() => import('./pages/UnifiedLoginPage'));
+// Optional kitchen modules (store, programmes, report builder, module settings).
+const VendorModulesPage = lazy(() => import('./pages/vendor/VendorModulesPage'));
+const VendorStorePage = lazy(() => import('./pages/vendor/VendorStorePage'));
+const VendorProgrammesPage = lazy(() => import('./pages/vendor/VendorProgrammesPage'));
+const VendorReportBuilderPage = lazy(() => import('./pages/vendor/VendorReportBuilderPage'));
+const AdminModulesPage = lazy(() => import('./pages/admin/AdminModulesPage'));
+const StorefrontPage = lazy(() => import('./pages/StorefrontPage'));
+const ProgrammesPage = lazy(() => import('./pages/ProgrammesPage'));
+const MyProgrammesPage = lazy(() => import('./pages/MyProgrammesPage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
 
 export default function App() {
@@ -137,6 +146,9 @@ export default function App() {
               <Route path="/vendors" element={<VendorsPage />} />
               <Route path="/vendors/map" element={<VendorsMapPage />} />
               <Route path="/vendor/:vendorId" element={<VendorPage />} />
+              <Route path="/vendor/:vendorId/store" element={<StorefrontPage />} />
+              <Route path="/vendor/:vendorId/programmes" element={<ProgrammesPage />} />
+              <Route path="/my-programmes" element={<MyProgrammesPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               {/* A table's QR code: the kitchen's whole menu, ordering for that table. */}
               <Route path="/menu/:token" element={<TableMenuPage />} />
@@ -181,6 +193,7 @@ export default function App() {
                 <Route path="analytics" element={<AdminAnalyticsPage />} />
                 <Route path="team" element={<AdminTeamPage />} />
                 <Route path="audit" element={<AdminAuditPage />} />
+                <Route path="modules" element={<AdminModulesPage />} />
                 <Route path="settings" element={<Navigate to="profile" replace />} />
                 <Route path="settings/:section" element={<AdminSettingsPage />} />
               </Route>
@@ -226,6 +239,10 @@ export default function App() {
                 <Route path="promotions" element={<VendorPromotionsPage />} />
                 <Route path="finance" element={<VendorFinancePage />} />
                 <Route path="cashier" element={<VendorCashierPage />} />
+                <Route path="modules" element={<VendorModulesPage />} />
+                <Route path="store" element={<VendorStorePage />} />
+                <Route path="programmes" element={<VendorProgrammesPage />} />
+                <Route path="report-builder" element={<VendorReportBuilderPage />} />
               </Route>
 
               <Route path="*" element={<HomePage />} />

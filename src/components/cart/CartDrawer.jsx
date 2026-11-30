@@ -304,6 +304,10 @@ export default function CartDrawer() {
                       <h4 className="font-bold text-sm text-gray-900 truncate">
                         {item.name}
                       </h4>
+                      {/* Store products sit in the same cart as the dishes. */}
+                      {item.itemType === 'product' && (
+                        <div className="text-[11px] text-stone-500 mt-0.5">Store product{item.variantName ? ` · ${item.variantName}` : ''}</div>
+                      )}
 
                       {/* Display custom choices */}
                       {item.selectedOptions && Object.entries(item.selectedOptions).length > 0 && (
