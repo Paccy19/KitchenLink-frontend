@@ -590,6 +590,7 @@ function SeatPaymentPanel({ token, sessionKey, ownSeatNumber }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [authorizationPending, setAuthorizationPending] = useState(false);
 
   const load = useCallback(async () => {
     const result = await fetchTablePaymentSeats(token, sessionKey);
@@ -680,17 +681,30 @@ function SeatPaymentPanel({ token, sessionKey, ownSeatNumber }) {
 
   const joinAuthorization = async () => {
     setBusy(true);
+    setAuthorizationPending(true);
     setError('');
     setMessage('');
     try {
-      await acceptTablePaymentAuthorization(token, authorizationCode.trim(), sessionKey);
+      const code = authorizationCode.replace(/\s/g, '');
+      await acceptTablePaymentAuthorization(token, code, sessionKey);
       setAuthorizationCode('');
       setMessage('Permission accepted. The authorized seat is now available in the payment list.');
       await load();
     } catch (err) {
       setError(err.message);
     } finally {
+      setAuthorizationPending(false);
       setBusy(false);
+    }
+  };
+
+  const copyAuthorizationCode = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedCode.code);
+      setError('');
+      setMessage('Authorization code copied. Share it with the person paying.');
+    } catch {
+      setError('Could not copy the code. Select and copy it manually.');
     }
   };
 
@@ -780,6 +794,9 @@ function SeatPaymentPanel({ token, sessionKey, ownSeatNumber }) {
               <p className="rounded-lg bg-amber-50 px-3 py-2 font-mono text-sm font-bold text-amber-900 break-all">
                 {generatedCode.code}
               </p>
+              <button type="button" disabled={busy} onClick={copyAuthorizationCode} className="mt-2 text-xs font-bold text-[#9a3412] disabled:opacity-50">
+                Copy code
+              </button>
               {generatedCode.authorization_id && (
                 <button type="button" disabled={busy} onClick={revokeAuthorization} className="mt-2 text-xs font-bold text-red-700 disabled:opacity-50">
                   Revoke permission
@@ -791,8 +808,8 @@ function SeatPaymentPanel({ token, sessionKey, ownSeatNumber }) {
         <div className="rounded-xl border border-stone-200 p-3">
           <p className="text-xs font-black text-gray-900">Enter a code from another seat</p>
           <div className="mt-2 flex gap-2">
-            <input aria-label="Payment authorization code" className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-stone-200 text-sm" value={authorizationCode} onChange={(event) => setAuthorizationCode(event.target.value)} maxLength={80} />
-            <button type="button" disabled={busy || authorizationCode.trim().length < 24} onClick={joinAuthorization} className="px-3 py-2 rounded-lg bg-stone-100 text-xs font-bold disabled:opacity-50">Authorize</button>
+            <input aria-label="Payment authorization code" className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-stone-200 text-sm" value={authorizationCode} onChange={(event) => setAuthorizationCode(event.target.value)} maxLength={80} disabled={busy} />
+            <button type="button" disabled={busy || authorizationCode.replace(/\s/g, '').length < 24} onClick={joinAuthorization} className="px-3 py-2 rounded-lg bg-stone-100 text-xs font-bold disabled:opacity-50">{authorizationPending ? 'Authorizing…' : 'Authorize'}</button>
           </div>
         </div>
       </div>
