@@ -175,7 +175,7 @@ function ProductsTab() {
           ))}
         </div>
       )}
-      {editing && <ProductForm product={editing} categories={categories.data?.categories || []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+      {editing && <ProductForm product={editing} categories={categories.data?.categories || []} onCategoryAdded={categories.reload} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
       {adjusting && <StockForm product={adjusting} onClose={() => setAdjusting(null)} onSaved={() => { setAdjusting(null); reload(); }} />}
     </div>
   );
@@ -183,7 +183,9 @@ function ProductsTab() {
 
 const blankVariant = () => ({ name: '', sku: '', price_rwf: '', stock: 0, is_active: true });
 
-function ProductForm({ product, categories, onClose, onSaved }) {
+const NEW_CATEGORY = '__new__';
+
+function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, onSaved }) {
   const isNew = !product.id;
   const [form, setForm] = useState({
     name: product.name || '',
@@ -200,16 +202,30 @@ function ProductForm({ product, categories, onClose, onSaved }) {
   });
   const [variants, setVariants] = useState((product.variants || []).map((v) => ({ ...v })));
   const [file, setFile] = useState(null);
+  const [added, setAdded] = useState([]);
+  const [newCategory, setNewCategory] = useState(null); // text while adding one
+  const categories = [...loaded, ...added.filter((a) => !loaded.some((c) => c.id === a.id))];
   const action = useAction();
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const pickCategory = (e) => {
+    if (e.target.value === NEW_CATEGORY) setNewCategory('');
+    else setForm({ ...form, category_id: e.target.value });
+  };
+  const addCategory = () => action.run('cat', async () => {
+    const c = await kitchenModulesApi.createStoreCategory({ name: newCategory });
+    setAdded((list) => [...list, c]);
+    setForm((f) => ({ ...f, category_id: c.id }));
+    setNewCategory(null);
+    onCategoryAdded?.();
+  });
   const setVariant = (i, key, value) => setVariants((list) => list.map((v, j) => (j === i ? { ...v, [key]: value } : v)));
   const save = () => action.run('s', async () => {
     const body = {
       ...form,
-      price_rwf: Number(form.price_rwf || (variants[0]?.price_rwf ?? 0)),
+      price_rwf: Number(form.price_rwf || 0),
       low_stock_threshold: Number(form.low_stock_threshold || 0),
       category_id: form.category_id || null,
-      variants: variants.map((v) => ({ ...(v.id ? { id: v.id } : {}), name: v.name, sku: v.sku, price_rwf: Number(v.price_rwf || 0), stock: Number(v.stock || 0), is_active: v.is_active !== false })),
+      variants: variants.filter((v) => String(v.name || '').trim()).map((v) => ({ ...(v.id ? { id: v.id } : {}), name: v.name, sku: v.sku, price_rwf: Number(v.price_rwf || 0), stock: Number(v.stock || 0), is_active: v.is_active !== false })),
     };
     if (isNew) body.stock = Number(form.stock || 0);
     else delete body.stock;
@@ -221,14 +237,23 @@ function ProductForm({ product, categories, onClose, onSaved }) {
     <Modal title={isNew ? 'New product' : `Edit ${product.name}`} onClose={onClose} wide>
       <div className="space-y-3">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Name"><input className={inputClass} value={form.name} onChange={set('name')} placeholder="Espresso machine" /></Field>
-          <Field label="Category">
-            <select className={inputClass} value={form.category_id} onChange={set('category_id')}>
-              <option value="">No category</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+          <Field label="Name" hint="The only thing you must fill in."><input className={inputClass} value={form.name} onChange={set('name')} placeholder="Espresso machine" /></Field>
+          <Field label="Category (optional)">
+            {newCategory === null ? (
+              <select className={inputClass} value={form.category_id} onChange={pickCategory}>
+                <option value="">No category</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <option value={NEW_CATEGORY}>+ New category…</option>
+              </select>
+            ) : (
+              <div className="flex gap-2">
+                <input className={inputClass} autoFocus aria-label="New category name" placeholder="e.g. Coffee beans" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newCategory.trim()) { e.preventDefault(); addCategory(); } }} />
+                <Button className="!py-2" busy={action.busy === 'cat'} disabled={!newCategory.trim()} onClick={addCategory}>Add</Button>
+                <Button variant="secondary" className="!py-2" onClick={() => setNewCategory(null)}>Cancel</Button>
+              </div>
+            )}
           </Field>
-          <Field label="Price (RWF)" hint={variants.length ? 'Each option below has its own price.' : ''}><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
+          <Field label="Price (RWF)" hint={variants.length ? 'Each option below has its own price.' : 'Needed before it shows in the store; a draft can wait.'}><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
           <Field label="Brand (optional)"><input className={inputClass} value={form.brand} onChange={set('brand')} /></Field>
           <Field label="SKU (optional)"><input className={inputClass} value={form.sku} onChange={set('sku')} /></Field>
           <Field label="Shown in the store">
@@ -237,8 +262,8 @@ function ProductForm({ product, categories, onClose, onSaved }) {
             </select>
           </Field>
         </div>
-        <Field label="Description"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field>
-        <Field label={product.image_url ? 'Replace the main photo' : 'Main photo'}>
+        <Field label="Description (optional)"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field>
+        <Field label={product.image_url ? 'Replace the main photo' : 'Main photo (optional)'}>
           <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm" />
         </Field>
         <div className="flex flex-wrap gap-4">
@@ -247,13 +272,13 @@ function ProductForm({ product, categories, onClose, onSaved }) {
         </div>
         {form.track_stock && (
           <div className="grid sm:grid-cols-2 gap-3">
-            {isNew && !variants.length && <Field label="Opening stock"><input className={inputClass} type="number" min="0" value={form.stock} onChange={set('stock')} /></Field>}
-            <Field label="Warn me at (low stock)"><input className={inputClass} type="number" min="0" value={form.low_stock_threshold} onChange={set('low_stock_threshold')} /></Field>
+            {isNew && !variants.length && <Field label="Opening stock (optional)"><input className={inputClass} type="number" min="0" value={form.stock} onChange={set('stock')} /></Field>}
+            <Field label="Warn me at (low stock, optional)"><input className={inputClass} type="number" min="0" value={form.low_stock_threshold} onChange={set('low_stock_threshold')} /></Field>
           </div>
         )}
         <div className="rounded-2xl border border-stone-200 p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <p className="font-bold text-sm">Options (size, colour, model…)</p>
+            <p className="font-bold text-sm">Options (optional: size, colour, model…)</p>
             <Button variant="soft" className="!py-1 !text-xs" onClick={() => setVariants([...variants, blankVariant()])}><Plus className="w-3.5 h-3.5" /> Add option</Button>
           </div>
           {!variants.length && <p className="text-xs text-stone-400">None: the product has one price and one stock count.</p>}

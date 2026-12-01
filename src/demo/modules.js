@@ -92,7 +92,7 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
   const accepting = (c) => c.status === 'applications_open' || (c.status === 'published' && (c.applications_open_at || c.applications_close_at) && (!c.applications_open_at || c.applications_open_at <= nowIso()) && (!c.applications_close_at || c.applications_close_at > nowIso()));
   const cohortView = (c) => {
     const p = db().programmes.find((x) => x.id === c.programme_id);
-    return { ...c, programme_title: p?.title, seats_left: Math.max(0, c.capacity - c.enrolled_count), fee_rwf: c.fee_rwf ?? p?.price_rwf ?? null, status_label: APP_LABEL[c.status], accepting_applications: accepting(c) };
+    return { ...c, programme_title: p?.title, seats_left: c.capacity == null ? null : Math.max(0, c.capacity - c.enrolled_count), fee_rwf: c.fee_rwf ?? p?.price_rwf ?? null, status_label: APP_LABEL[c.status], accepting_applications: accepting(c) };
   };
   const programmeView = (p) => {
     const cohorts = db().cohorts.filter((c) => c.programme_id === p.id && !c.deleted);
@@ -284,8 +284,8 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
     ['POST', '/vendor/programmes', (r) => {
       const v = vendorOf(r, 'programmes');
       const b = fields(r.body);
-      if (!b.title) fail(400, 'title is required.', 'VALIDATION_ERROR');
-      const p = { id: nextId('prog'), vendor_id: v.id, title: b.title, type: b.type || '', description: b.description || '', duration_text: b.duration_text || '', price_rwf: b.price_rwf === null || b.price_rwf === '' || b.price_rwf === undefined ? null : Number(b.price_rwf), application_fee_rwf: Number(b.application_fee_rwf || 0), instructor: b.instructor || '', location: b.location || '', cover_image_url: '', status: b.status || 'draft', questions: (b.questions || []).map((q, i) => ({ id: q.id || `q${i + 1}`, label: q.label, kind: q.kind || 'text', options: q.options || [], required: Boolean(q.required) })), created_at: nowIso() };
+      if (!b.title) fail(400, 'Give the programme a title.', 'VALIDATION_ERROR');
+      const p = { id: nextId('prog'), vendor_id: v.id, title: b.title, type: b.type || '', description: b.description || '', duration_text: b.duration_text || '', price_rwf: b.price_rwf === null || b.price_rwf === '' || b.price_rwf === undefined ? null : Number(b.price_rwf), application_fee_rwf: Number(b.application_fee_rwf || 0), instructor: b.instructor || '', location: b.location || '', cover_image_url: '', status: b.status || 'draft', questions: (typeof b.questions === 'string' ? JSON.parse(b.questions || '[]') : b.questions || []).filter((q) => String(q.label || '').trim()).map((q, i) => ({ id: q.id || `q${i + 1}`, label: q.label, kind: q.kind || 'text', options: q.options || [], required: Boolean(q.required) })), created_at: nowIso() };
       db().programmes.push(p);
       return { ...programmeView(p), cohorts: [] };
     }],
@@ -295,14 +295,15 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
     ['GET', '/vendor/cohorts', (r) => { const v = vendorOf(r, 'programmes'); const q = Object.fromEntries(r.query || []); return { cohorts: db().cohorts.filter((c) => c.vendor_id === v.id && !c.deleted && (!q.programme_id || c.programme_id === q.programme_id)).map(cohortView) }; }],
     ['POST', '/vendor/cohorts', (r) => {
       const v = vendorOf(r, 'programmes');
-      if (!r.body.title || !(Number(r.body.capacity) >= 1)) fail(400, 'Give the cohort a name and a number of places.', 'VALIDATION_ERROR');
+      const places = r.body.capacity === null || r.body.capacity === '' || r.body.capacity === undefined ? null : Number(r.body.capacity);
+      if (places !== null && !(places >= 1)) fail(400, 'Places must be at least 1, or left empty for no limit.', 'VALIDATION_ERROR');
       if (r.body.start_date && r.body.end_date && r.body.end_date < r.body.start_date) fail(400, 'The end date is before the start date.', 'VALIDATION_ERROR');
-      const c = { id: nextId('coh'), vendor_id: v.id, programme_id: r.body.programme_id, title: r.body.title, description: r.body.description || '', start_date: r.body.start_date || null, end_date: r.body.end_date || null, applications_open_at: r.body.applications_open_at || null, applications_close_at: r.body.applications_close_at || null, capacity: Number(r.body.capacity), enrolled_count: 0, fee_rwf: r.body.fee_rwf ?? null, instructor: r.body.instructor || '', location: r.body.location || '', status: r.body.status || 'draft', created_at: nowIso() };
+      const c = { id: nextId('coh'), vendor_id: v.id, programme_id: r.body.programme_id, title: r.body.title || (r.body.start_date ? `Starting ${r.body.start_date}` : `Cohort ${db().cohorts.filter((x) => x.programme_id === r.body.programme_id).length + 1}`), description: r.body.description || '', start_date: r.body.start_date || null, end_date: r.body.end_date || null, applications_open_at: r.body.applications_open_at || null, applications_close_at: r.body.applications_close_at || null, capacity: places, enrolled_count: 0, fee_rwf: r.body.fee_rwf ?? null, instructor: r.body.instructor || '', location: r.body.location || '', status: r.body.status || 'draft', created_at: nowIso() };
       db().cohorts.push(c);
       return cohortView(c);
     }],
     ['GET', '/vendor/cohorts/:id', (r, p) => { vendorOf(r, 'programmes'); return cohortView(db().cohorts.find((c) => c.id === p.id) || fail(404, 'Cohort not found.')); }],
-    ['PATCH', '/vendor/cohorts/:id', (r, p) => { vendorOf(r, 'programmes'); const c = db().cohorts.find((x) => x.id === p.id) || fail(404, 'Cohort not found.'); if (r.body.capacity !== undefined && Number(r.body.capacity) < c.enrolled_count) fail(409, `${c.enrolled_count} people are already enrolled.`, 'CAPACITY_BELOW_ENROLLED'); Object.assign(c, r.body, r.body.capacity !== undefined ? { capacity: Number(r.body.capacity) } : {}); return cohortView(c); }],
+    ['PATCH', '/vendor/cohorts/:id', (r, p) => { vendorOf(r, 'programmes'); const c = db().cohorts.find((x) => x.id === p.id) || fail(404, 'Cohort not found.'); if (r.body.capacity != null && r.body.capacity !== '' && Number(r.body.capacity) < c.enrolled_count) fail(409, `${c.enrolled_count} people are already enrolled.`, 'CAPACITY_BELOW_ENROLLED'); Object.assign(c, r.body, r.body.capacity !== undefined ? { capacity: r.body.capacity === null || r.body.capacity === '' ? null : Number(r.body.capacity) } : {}); return cohortView(c); }],
     ['DELETE', '/vendor/cohorts/:id', (r, p) => { vendorOf(r, 'programmes'); const c = db().cohorts.find((x) => x.id === p.id) || fail(404, 'Cohort not found.'); if (db().applications.some((a) => a.cohort_id === c.id)) fail(409, 'This cohort has applications. Cancel it instead.', 'COHORT_IN_USE'); c.deleted = true; return { id: p.id, deleted: true }; }],
     ['GET', '/vendor/cohorts/:id/attendance', (r, p) => {
       vendorOf(r, 'programmes');
@@ -339,7 +340,7 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       if (!(DECISIONS[a.status] || []).includes(next)) fail(409, 'This application can no longer change like that.', 'INVALID_APPLICATION_TRANSITION');
       if (next === 'approved') {
         const c = db().cohorts.find((x) => x.id === a.cohort_id);
-        if (c.enrolled_count >= c.capacity) fail(409, `"${c.title}" is full. Waitlist this applicant or raise the capacity.`, 'COHORT_FULL');
+        if (c.capacity != null && c.enrolled_count >= c.capacity) fail(409, `"${c.title}" is full. Waitlist this applicant or raise the capacity.`, 'COHORT_FULL');
         c.enrolled_count += 1;
         const prog = db().programmes.find((x) => x.id === a.programme_id);
         const part = { id: nextId('part'), vendor_id: a.vendor_id, programme_id: a.programme_id, cohort_id: a.cohort_id, application_id: a.id, full_name: a.full_name, phone: a.phone, email: a.email, location: a.location, enrolled_at: nowIso(), status: 'enrolled', progress_percent: 0, fee_rwf: c.fee_rwf ?? prog?.price_rwf ?? 0, amount_paid_rwf: 0, refunded_rwf: 0, payments: [], refunds: [], certificate: null, history: [{ status: 'enrolled', label: 'Enrolled', at: nowIso(), by: 'Owner', note: 'Application approved' }] };
@@ -391,7 +392,7 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       let customerId = null;
       try { customerId = me.customer(r).id; } catch { customerId = null; }
       const prog = db().programmes.find((x) => x.id === c.programme_id);
-      const status = c.enrolled_count >= c.capacity ? 'waitlisted' : 'pending';
+      const status = c.capacity != null && c.enrolled_count >= c.capacity ? 'waitlisted' : 'pending';
       const a = { id: nextId('app'), vendor_id: p.id, programme_id: c.programme_id, cohort_id: c.id, reference: `APP-${String(Date.now()).slice(-6)}`, customer_id: customerId, full_name: r.body.full_name, phone: r.body.phone || '', email: r.body.email || '', location: r.body.location || '', notes: r.body.notes || '', answers: (prog?.questions || []).map((q) => ({ question_id: q.id, label: q.label, answer: r.body.answers?.[q.id] || '' })), status, staff_notes: '', fee_rwf: prog?.application_fee_rwf || 0, amount_paid_rwf: 0, payments: [], history: [{ status, label: APP_LABEL[status], at: nowIso(), by: r.body.full_name, note: 'Submitted' }], created_at: nowIso() };
       db().applications.unshift(a);
       return appView(a);

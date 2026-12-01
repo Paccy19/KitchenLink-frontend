@@ -917,9 +917,9 @@ Add to the cart with `POST /cart` `{ product_id, variant_id?, quantity }` (`addC
 | PATCH | `/vendor/programmes/:id` | Kitchen | `updateProgramme` |  |
 | DELETE | `/vendor/programmes/:id` | Kitchen | `deleteProgramme` | Archives (history stays). |
 | GET | `/vendor/cohorts` | Kitchen | `cohorts` | `programme_id`, `status` |
-| POST | `/vendor/cohorts` | Kitchen | `createCohort` | `{ programme_id, title, start_date, end_date, applications_open_at, applications_close_at, capacity, fee_rwf, instructor, location, status }` |
+| POST | `/vendor/cohorts` | Kitchen | `createCohort` | `{ programme_id, title, start_date, end_date, applications_open_at, applications_close_at, capacity, fee_rwf, instructor, location, status }`. Only `programme_id` is needed: no `title` names it after its start date, no `capacity` means no limit. |
 | GET | `/vendor/cohorts/:id` | Kitchen | `` |  |
-| PATCH | `/vendor/cohorts/:id` | Kitchen | `updateCohort` | Capacity never below `enrolled_count`; date, place or cancellation changes tell participants. |
+| PATCH | `/vendor/cohorts/:id` | Kitchen | `updateCohort` | `capacity: null` means no limit (then `seats_left` is null). Capacity never below `enrolled_count`; date, place or cancellation changes tell participants. |
 | DELETE | `/vendor/cohorts/:id` | Kitchen | `deleteCohort` | Only while nobody applied. |
 | GET | `/vendor/cohorts/:id/attendance` | Kitchen | `cohortAttendance` | `date` |
 | POST | `/vendor/cohorts/:id/attendance` | Kitchen | `recordCohortAttendance` | `{ date, entries: [{ participant_id, status, note? }], reason? }`; a changed mark needs `reason`. |

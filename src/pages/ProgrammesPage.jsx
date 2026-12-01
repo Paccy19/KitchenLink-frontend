@@ -42,12 +42,12 @@ export default function ProgrammesPage() {
                   <p className="text-xs text-stone-500 flex flex-wrap gap-x-3 gap-y-1 mt-0.5">
                     {c.start_date && <span className="inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> {day(c.start_date)}{c.end_date ? ` – ${day(c.end_date)}` : ''}</span>}
                     {c.location && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {c.location}</span>}
-                    <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {c.seats_left > 0 ? `${c.seats_left} place${c.seats_left === 1 ? '' : 's'} left` : 'Full: waiting list'}</span>
+                    <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {c.seats_left == null ? 'Places open' : c.seats_left > 0 ? `${c.seats_left} place${c.seats_left === 1 ? '' : 's'} left` : 'Full: waiting list'}</span>
                     {c.fee_rwf != null && c.fee_rwf !== p.price_rwf && <span>{formatRwf(c.fee_rwf)}</span>}
                   </p>
                 </div>
                 {c.accepting_applications ? (
-                  <button type="button" onClick={() => setApplying({ programme: p, cohort: c })} className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-sm">{c.seats_left > 0 ? 'Apply' : 'Join the waiting list'}</button>
+                  <button type="button" onClick={() => setApplying({ programme: p, cohort: c })} className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-sm">{c.seats_left == null || c.seats_left > 0 ? 'Apply' : 'Join the waiting list'}</button>
                 ) : (
                   <span className="text-xs font-bold text-stone-400">{c.status_label}</span>
                 )}

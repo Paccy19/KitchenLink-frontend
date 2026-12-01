@@ -95,7 +95,8 @@ function ProgrammeForm({ programme, types, onClose, onSaved }) {
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const setQ = (i, key, value) => setQuestions((list) => list.map((q, j) => (j === i ? { ...q, [key]: value } : q)));
   const save = () => action.run('s', async () => {
-    const body = { ...form, price_rwf: form.price_rwf === '' ? null : Number(form.price_rwf), application_fee_rwf: Number(form.application_fee_rwf || 0), questions: questions.map((q) => ({ ...q, options: q.kind === 'choice' ? String(q.options_text ?? (q.options || []).join(', ')).split(',').map((o) => o.trim()).filter(Boolean) : [] })) };
+    // An empty price is sent as '' (not null) so it also clears when the form goes as multipart with a photo.
+    const body = { ...form, price_rwf: form.price_rwf === '' ? '' : Number(form.price_rwf), application_fee_rwf: Number(form.application_fee_rwf || 0), questions: questions.filter((q) => String(q.label || '').trim()).map((q) => ({ ...q, options: q.kind === 'choice' ? String(q.options_text ?? (q.options || []).join(', ')).split(',').map((o) => o.trim()).filter(Boolean) : [] })) };
     if (isNew) await kitchenModulesApi.createProgramme(body, file);
     else await kitchenModulesApi.updateProgramme(programme.id, body, file);
     onSaved();
@@ -104,14 +105,14 @@ function ProgrammeForm({ programme, types, onClose, onSaved }) {
     <Modal title={isNew ? 'New programme' : `Edit ${programme.title}`} onClose={onClose} wide>
       <div className="space-y-3">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Title"><input className={inputClass} value={form.title} onChange={set('title')} placeholder="Barista Training" /></Field>
-          <Field label="Type" hint="Your own word for it: training, class, internship…">
+          <Field label="Title" hint="The only thing you must fill in."><input className={inputClass} value={form.title} onChange={set('title')} placeholder="Barista Training" /></Field>
+          <Field label="Type (optional)" hint="Your own word for it: training, class, internship…">
             <input className={inputClass} list="programme-types" value={form.type} onChange={set('type')} />
             <datalist id="programme-types">{types.map((t) => <option key={t} value={t} />)}</datalist>
           </Field>
           <Field label="Duration (optional)"><input className={inputClass} value={form.duration_text} onChange={set('duration_text')} placeholder="6 weeks" /></Field>
           <Field label="Price (RWF, optional)"><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
-          <Field label="Application fee (RWF)"><input className={inputClass} type="number" min="0" value={form.application_fee_rwf} onChange={set('application_fee_rwf')} /></Field>
+          <Field label="Application fee (RWF, optional)"><input className={inputClass} type="number" min="0" value={form.application_fee_rwf} onChange={set('application_fee_rwf')} /></Field>
           <Field label="Instructor (optional)"><input className={inputClass} value={form.instructor} onChange={set('instructor')} /></Field>
           <Field label="Location (optional)"><input className={inputClass} value={form.location} onChange={set('location')} /></Field>
           <Field label="Visible to customers">
@@ -120,14 +121,14 @@ function ProgrammeForm({ programme, types, onClose, onSaved }) {
             </select>
           </Field>
         </div>
-        <Field label="Description"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field>
-        <Field label="Cover photo"><input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm" /></Field>
+        <Field label="Description (optional)"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field>
+        <Field label="Cover photo (optional)"><input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm" /></Field>
         <div className="rounded-2xl border border-stone-200 p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <p className="font-bold text-sm">Extra application questions</p>
+            <p className="font-bold text-sm">Extra application questions (optional)</p>
             <Button variant="soft" className="!py-1 !text-xs" onClick={() => setQuestions([...questions, { label: '', kind: 'text', required: false, options: [] }])}><Plus className="w-3.5 h-3.5" /> Add</Button>
           </div>
-          <p className="text-[11px] text-stone-400">Applicants always give their name, phone or email, location and notes.</p>
+          <p className="text-[11px] text-stone-400">Applicants always give their name, phone or email, location and notes. A question left empty is not asked.</p>
           {questions.map((q, i) => (
             <div key={q.id || i} className="grid sm:grid-cols-[2fr_1fr_auto_auto] gap-2 items-end">
               <Field label="Question"><input className={inputClass} value={q.label} onChange={(e) => setQ(i, 'label', e.target.value)} /></Field>
@@ -173,7 +174,7 @@ function CohortsModal({ programmeId, onClose }) {
                 <Badge tone={COHORT_TONE[c.status]}>{c.status_label}</Badge>
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2">
-                <Badge>{c.enrolled_count}/{c.capacity} enrolled</Badge>
+                <Badge>{c.capacity ? `${c.enrolled_count}/${c.capacity} enrolled` : `${c.enrolled_count} enrolled · no limit`}</Badge>
                 {c.fee_rwf != null && <Badge>{money(c.fee_rwf)}</Badge>}
                 {c.accepting_applications && <Badge tone="emerald">Taking applications</Badge>}
               </div>
@@ -195,12 +196,12 @@ function CohortForm({ cohort, programmeId, onClose, onSaved }) {
   const [form, setForm] = useState({
     title: cohort.title || '', description: cohort.description || '', start_date: cohort.start_date || '', end_date: cohort.end_date || '',
     applications_open_at: localDateTime(cohort.applications_open_at), applications_close_at: localDateTime(cohort.applications_close_at),
-    capacity: cohort.capacity || 20, fee_rwf: cohort.fee_rwf ?? '', instructor: cohort.instructor || '', location: cohort.location || '', status: cohort.status || 'draft',
+    capacity: cohort.capacity ?? '', fee_rwf: cohort.fee_rwf ?? '', instructor: cohort.instructor || '', location: cohort.location || '', status: cohort.status || 'draft',
   });
   const action = useAction();
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const save = () => action.run('s', async () => {
-    const body = { ...form, capacity: Number(form.capacity), fee_rwf: form.fee_rwf === '' ? null : Number(form.fee_rwf), start_date: form.start_date || null, end_date: form.end_date || null, applications_open_at: fromLocalDateTime(form.applications_open_at), applications_close_at: fromLocalDateTime(form.applications_close_at) };
+    const body = { ...form, capacity: form.capacity === '' ? null : Number(form.capacity), fee_rwf: form.fee_rwf === '' ? null : Number(form.fee_rwf), start_date: form.start_date || null, end_date: form.end_date || null, applications_open_at: fromLocalDateTime(form.applications_open_at), applications_close_at: fromLocalDateTime(form.applications_close_at) };
     if (isNew) await kitchenModulesApi.createCohort({ ...body, programme_id: programmeId });
     else await kitchenModulesApi.updateCohort(cohort.id, body);
     onSaved();
@@ -209,20 +210,20 @@ function CohortForm({ cohort, programmeId, onClose, onSaved }) {
     <Modal title={isNew ? 'New cohort' : `Edit ${cohort.title}`} onClose={onClose} wide>
       <div className="space-y-3">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Name"><input className={inputClass} value={form.title} onChange={set('title')} placeholder="January 2027" /></Field>
+          <Field label="Name (optional)" hint="Empty: named after its start date."><input className={inputClass} value={form.title} onChange={set('title')} placeholder="January 2027" /></Field>
           <Field label="Status">
             <select className={inputClass} value={form.status} onChange={set('status')}>{COHORT_STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </Field>
-          <Field label="Starts"><input className={inputClass} type="date" value={form.start_date} onChange={set('start_date')} /></Field>
-          <Field label="Ends"><input className={inputClass} type="date" value={form.end_date} onChange={set('end_date')} /></Field>
+          <Field label="Starts (optional)"><input className={inputClass} type="date" value={form.start_date} onChange={set('start_date')} /></Field>
+          <Field label="Ends (optional)"><input className={inputClass} type="date" value={form.end_date} onChange={set('end_date')} /></Field>
           <Field label="Applications open (optional)"><input className={inputClass} type="datetime-local" value={form.applications_open_at} onChange={set('applications_open_at')} /></Field>
           <Field label="Applications close (optional)"><input className={inputClass} type="datetime-local" value={form.applications_close_at} onChange={set('applications_close_at')} /></Field>
-          <Field label="Places"><input className={inputClass} type="number" min="1" value={form.capacity} onChange={set('capacity')} /></Field>
+          <Field label="Places (optional)" hint="Empty: no limit."><input className={inputClass} type="number" min="1" value={form.capacity} onChange={set('capacity')} /></Field>
           <Field label="Fee (RWF, optional)" hint="Empty: the programme price."><input className={inputClass} type="number" min="0" value={form.fee_rwf} onChange={set('fee_rwf')} /></Field>
           <Field label="Instructor (optional)"><input className={inputClass} value={form.instructor} onChange={set('instructor')} /></Field>
           <Field label="Location (optional)"><input className={inputClass} value={form.location} onChange={set('location')} /></Field>
         </div>
-        <Field label="Description"><textarea className={inputClass} rows={2} value={form.description} onChange={set('description')} /></Field>
+        <Field label="Description (optional)"><textarea className={inputClass} rows={2} value={form.description} onChange={set('description')} /></Field>
         {!isNew && <p className="text-[11px] text-stone-400">Changing dates or the location, or cancelling, tells every participant.</p>}
         <ErrorNote message={action.error} />
         <div className="flex gap-2">
