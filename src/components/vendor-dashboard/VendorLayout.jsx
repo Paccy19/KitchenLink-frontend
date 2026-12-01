@@ -43,6 +43,7 @@ import {
   Landmark,
   LayoutGrid,
   HandPlatter,
+  NotebookPen,
   PackageOpen,
   Bike,
   BellRing,
@@ -69,6 +70,7 @@ const NAV = [
   { to: '/vendor-dashboard/kitchen', label: 'Preparation', icon: ChefHat, badgeKey: 'queue', perm: ['kitchen.view_queue'], route: 'GET /vendor/kitchen/queue' },
   { to: '/vendor-dashboard/floor', label: 'Floor', icon: LayoutGrid, badgeKey: 'floor', perm: ['tables.seat', 'tables.waitlist', 'tables.sessions_view', 'reservations.check_in'], route: 'GET /vendor/floor' },
   { to: '/vendor-dashboard/my-tables', label: 'My tables', icon: HandPlatter, badgeKey: 'myTables', perm: ['service.view_assigned', 'service.order_for_guests'] },
+  { to: '/vendor-dashboard/take-order', label: 'Take order', icon: NotebookPen, perm: ['service.order_for_guests'] },
   { to: '/vendor-dashboard/service', label: 'Service & pickup', icon: ConciergeBell, badgeKey: 'ready', perm: ['service.view_ready', 'service.takeaway', 'service.dine_in', 'delivery.view_orders', 'service.view_assigned', 'service.customer_requests'], route: 'GET /vendor/service/board' },
   { to: '/vendor-dashboard/tables', label: 'Tables & QR', icon: QrCode, perm: ['tables.view'], route: 'GET /vendor/tables' },
   { to: '/vendor-dashboard/packing', label: 'Packing', icon: PackageOpen, badgeKey: 'packing', perm: ['packing.view'], route: 'GET /vendor/packing' },
@@ -104,7 +106,7 @@ const NAV = [
 
 // Sidebar groups, in order (pages not listed go under Settings).
 const SECTIONS = [
-  ['Today', ['', 'inbox', 'orders', 'kitchen', 'floor', 'my-tables', 'service', 'packing', 'deliveries']],
+  ['Today', ['', 'inbox', 'orders', 'kitchen', 'floor', 'my-tables', 'take-order', 'service', 'packing', 'deliveries']],
   ['Guests', ['tables', 'reservations', 'customers', 'messages', 'programmes']],
   ['Money', ['invoices', 'cashier', 'finance', 'reports', 'report-builder', 'wallet']],
   ['Menu & stock', ['menu', 'promotions', 'inventory', 'store']],

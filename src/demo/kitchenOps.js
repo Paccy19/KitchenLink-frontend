@@ -613,6 +613,30 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['/vendor/table-sessions', () => ({ sessions: [] })],
       ['/vendor/table-sessions/:id', () => fail(404, 'That table visit was not found.', 'SESSION_NOT_FOUND')],
       ['/vendor/table-sessions/:id/menu', () => ({ kitchen: { name: '' }, menu: [], departments: [] })],
+      // Take customer order: the demo floor has every seat free.
+      ['/vendor/waiter/tables', (r) => ({
+        tables: mine(r).tables.filter((t) => !t.deleted_at && t.is_active !== false).map((t) => ({ id: t.id, label: t.label, area: t.area || '', seats: t.capacity || 0, seats_taken: 0, server: null, mine: false, can_order: true })),
+      })],
+      ['/vendor/waiter/tables/:id/seats', (r, p) => {
+        const t = find(mine(r).tables, p.id, 'Table');
+        return {
+          table: { id: t.id, label: t.label, area: t.area || '', is_active: t.is_active !== false },
+          table_session_id: null,
+          server: null,
+          can_order: true,
+          seats: Array.from({ length: t.capacity || 0 }, (_unused, i) => ({ seat_number: i + 1, is_active: true, status: 'available', status_label: 'Available', customer_session_id: null, guest_name: '', assignment_method: null, started_at: null, balance_rwf: 0, paid_rwf: 0, payment_status: null, orders: [] })),
+        };
+      }],
+      ['/vendor/waiter/tables/:id/menu', (r, p) => {
+        const t = find(mine(r).tables, p.id, 'Table');
+        const kitchen = publicVendorDetail(me.vendor(r).id);
+        return {
+          table: { id: t.id, label: t.label },
+          kitchen: { name: kitchen?.name || '' },
+          menu: kitchen?.menu || [],
+          departments: mine(r).departments.filter((d) => d.is_active !== false).map((d) => ({ id: d.id, name: d.name, category: d.category })),
+        };
+      }],
       ['/vendor/waitlist', () => ({ waitlist: [] })],
       ['/vendor/packing', () => ({ tasks: [], counts: { requested: 0, packed: 0 } })],
       ['/vendor/orders/:id/packing', () => ({ tasks: [] })],
@@ -651,6 +675,7 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['POST', '/vendor/table-sessions'], ['PATCH', '/vendor/table-sessions/:id'], ['PUT', '/vendor/table-sessions/:id/server'],
       ['POST', '/vendor/table-sessions/:id/transfer'], ['POST', '/vendor/table-sessions/:id/orders'], ['POST', '/vendor/table-sessions/:id/close'],
       ['POST', '/vendor/waitlist'], ['PATCH', '/vendor/waitlist/:id'],
+      ['POST', '/vendor/waiter/tables/:id/seats/:seat/orders'],
       ['POST', '/vendor/packing/:id/pack'], ['POST', '/vendor/packing/:id/handover'], ['POST', '/vendor/packing/:id/issue'],
       ['POST', '/vendor/orders/:id/leftovers'], ['POST', '/vendor/orders/:id/takeaway'],
       ['POST', '/vendor/kitchen/orders/:o/tickets/:t/flags'], ['POST', '/vendor/kitchen/orders/:o/tickets/:t/flags/:i/resolve'],

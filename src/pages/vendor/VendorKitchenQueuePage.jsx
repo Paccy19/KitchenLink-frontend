@@ -176,7 +176,9 @@ function FlagDialog({ ticket, kind, onClose, onSend, busy, error }) {
 
 function TicketCard({ ticket, onMove, busy, tools, can = () => false }) {
   const Icon = FULFILMENT_ICON[ticket.order.fulfillment] || UtensilsCrossed;
-  const where = ticket.order.table_label || ticket.order.fulfillment_label;
+  const where = ticket.order.table_label
+    ? `${ticket.order.table_label}${ticket.order.seat_number ? ` · Seat ${ticket.order.seat_number}` : ''}`
+    : ticket.order.fulfillment_label;
   return (
     <div className="rounded-2xl bg-white border border-stone-200/80 shadow-sm p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">

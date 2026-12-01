@@ -240,10 +240,13 @@ function ServiceCard({ order, action, can, allowed, me }) {
             <Icon className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <p className="font-black text-gray-900 truncate">{order.destination.label}</p>
+            <p className="font-black text-gray-900 truncate">
+              {order.destination.label}{order.destination.seat_number ? ` · Seat ${order.destination.seat_number}` : ''}
+            </p>
             <p className="text-[11px] text-stone-500 font-semibold">
               {order.order_number} · {minutesAgo(order.placed_at)}
               {order.guest_name ? ` · ${order.guest_name}` : ''}
+              {order.placed_by ? ` · taken by ${order.placed_by}` : ''}
             </p>
           </div>
         </div>

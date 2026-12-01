@@ -175,6 +175,13 @@ export const kitchenApi = {
   setSessionServer: (sessionId, serverId) => vendorRequest(`/vendor/table-sessions/${id(sessionId)}/server`, { method: 'PUT', body: { server_id: serverId || null } }),
   moveGuests: (sessionId, tableId) => vendorRequest(`/vendor/table-sessions/${id(sessionId)}/transfer`, { method: 'POST', body: { table_id: tableId } }),
   tableSessionMenu: (sessionId) => vendorRequest(`/vendor/table-sessions/${id(sessionId)}/menu`),
+  // Take customer order (a server orders for one guest at their seat).
+  waiterTables: () => vendorRequest('/vendor/waiter/tables'),
+  waiterSeats: (tableId) => vendorRequest(`/vendor/waiter/tables/${id(tableId)}/seats`),
+  waiterMenu: (tableId) => vendorRequest(`/vendor/waiter/tables/${id(tableId)}/menu`),
+  // { idempotency_key, customer_session_id, items, note, guest_name, expected_subtotal_rwf }
+  waiterOrder: (tableId, seatNumber, body) =>
+    vendorRequest(`/vendor/waiter/tables/${id(tableId)}/seats/${encodeURIComponent(seatNumber)}/orders`, { method: 'POST', body }),
   orderForTable: (sessionId, body) => vendorRequest(`/vendor/table-sessions/${id(sessionId)}/orders`, { method: 'POST', body }),
   closeTableSession: (sessionId, body = {}) => vendorRequest(`/vendor/table-sessions/${id(sessionId)}/close`, { method: 'POST', body }),
   waitlist: () => vendorRequest('/vendor/waitlist'),

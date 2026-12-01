@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UtensilsCrossed, Users, Bell, Wallet, PackageCheck, ArrowRight } from 'lucide-react';
+import { UtensilsCrossed, Users, Bell, Wallet, PackageCheck, ArrowRight, NotebookPen } from 'lucide-react';
 import { kitchenApi } from '../../api/kitchenApi';
 import { useVendor } from '../../context/VendorContext';
 import SessionPanel, { SESSION_STATUS } from '../../components/vendor-dashboard/ops/SessionPanel';
@@ -24,7 +24,14 @@ export default function VendorMyTablesPage() {
   if (loading && !data) return <Loading />;
   return (
     <div className="space-y-5">
-      <PageHeader title={staff ? 'My tables' : 'Tables now'} />
+      <PageHeader
+        title={staff ? 'My tables' : 'Tables now'}
+        actions={can('service.order_for_guests') ? (
+          <Link to="/vendor-dashboard/take-order" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white shadow-md bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05]">
+            <NotebookPen className="w-4 h-4" /> Take customer order
+          </Link>
+        ) : null}
+      />
       <ErrorNote message={error} />
       {ready > 0 && can('service.view_ready') && (
         <Link to="/vendor-dashboard/service" className="kl-rise flex items-center justify-between rounded-3xl bg-gradient-to-r from-[#2b1206] to-[#6d391d] text-white px-5 py-4 shadow-md">
