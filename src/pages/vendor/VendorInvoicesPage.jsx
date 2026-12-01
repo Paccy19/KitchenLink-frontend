@@ -69,7 +69,7 @@ export default function VendorInvoicesPage() {
               <button key={inv.id} type="button" onClick={() => setParams({ invoice: inv.id })} className="w-full text-left px-4 py-3 hover:bg-[#faf6f2] flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="font-black text-sm text-gray-900">
-                    {inv.invoice_number} <span className="font-semibold text-stone-500">· {inv.table ? inv.table.label : 'App order'}</span>
+                    {inv.invoice_number} <span className="font-semibold text-stone-500">· {inv.table ? inv.table.label : inv.kind === 'programme' ? 'Programme fee' : 'App order'}</span>
                   </p>
                   <p className="text-[11px] text-stone-400">{when(inv.created_at)} · {inv.line_count} item{inv.line_count === 1 ? '' : 's'}{inv.is_open && inv.kind === 'table' ? ' · table still ordering' : ''}</p>
                 </div>

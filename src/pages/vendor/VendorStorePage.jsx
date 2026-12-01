@@ -5,18 +5,21 @@ import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, Stat, inputClass, useLoad, useAction, when, money } from '../../components/vendor-dashboard/ops/ui';
 
 const TABS = [
-  ['orders', 'Orders'],
   ['products', 'Products'],
   ['categories', 'Categories'],
+  ['orders', 'Orders'],
 ];
 
 /**
  * Product store (module): the kitchen's physical products, their stock, and
  * the store part of orders (confirm, pack, ready). Customers buy them in the
  * same cart and checkout as the menu; payment and bills are the order's.
+ * Opens on Products for whoever manages the catalogue, on Orders for packers.
  */
 export default function VendorStorePage() {
-  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'orders');
+  const { can } = useVendor();
+  const [picked, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab'));
+  const tab = picked || (can('store.products') ? 'products' : 'orders');
   return (
     <div className="space-y-5">
       <PageHeader
