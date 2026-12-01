@@ -9,6 +9,8 @@ our own backend does, and a new one built from this document will too.
   plus 10 for table QR ordering and well over 100 for kitchen operations (departments,
   staff, tables, preparation, service, invoices, stock, reports), listed in
   their own sections below.
+- 56 more for the optional kitchen modules (product store, programmes &
+  cohorts, report previews, module controls): "Optional kitchen modules" at the end.
 - Generated from the website's own code (`src/api/`) and checked against the
   reference backend: every endpoint below exists there with the sign-in shown.
 - If this document and the code ever disagree, the code in `src/api/` wins.
@@ -860,3 +862,104 @@ Called from `src/api/adminApi.js` (91 endpoints). The function names are in that
 | PATCH | `/admin/vendors/:id/type` | Admin | `setVendorType` | { vendor_type } to set it directly, or { decision: 'approve' \| 'reject' } for the vendor's request. |
 | GET | `/admin/vendors/counts` | Admin | `vendorCounts` |  |
 
+## Optional kitchen modules
+
+Called from `src/api/moduleApi.js` (`kitchenModulesApi`, `customerModulesApi`, `adminModulesApi`). The backend's `KITCHEN_MODULES.md` has the rules. Each kitchen turns these modules on itself: the product store, programmes & cohorts, and advanced reports. The platform can restrict a module for one kitchen or for everyone. Nothing that existed before changes: food ordering, the cart and the Reports page work as they did.
+
+- A kitchen route of a module that is off answers `403 MODULE_DISABLED`. The same public or customer route answers `404 MODULE_DISABLED`.
+- Payments and refunds on module records take the same in-person methods, permissions and `idempotency_key` rule as bills at the till.
+- **One cart, one checkout, one order, one bill.** Store products go in the normal cart (`POST /cart` with `{ product_id, variant_id?, quantity }`; their lines have `item_type: 'product'`, `menu_item_id: null`, and are changed or removed with `PATCH` / `DELETE /cart/:id` using the line `id`). `POST /orders/checkout` takes dishes and products together: one order, one payment, one invoice. Order items carry `item_type`; products share a `kind: 'store'` ticket (confirmed, packed and made ready on the Store page) and go out with the order (pickup code or delivery). Stock is taken at checkout (409 `OUT_OF_STOCK`) and given back once if the order is cancelled.
+- **Programme fees are invoices** (`kind: 'programme'`): paid, refunded and cancelled with the normal `/vendor/invoices/:id/...` endpoints, and listed with `GET /vendor/invoices?kind=programme`. Participants and applications carry `invoice_id`.
+
+### Modules
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/vendor/modules` | Kitchen | `kitchenModulesApi.modules` | Every module with `available`, `active`, `settings`; `active` keys; `core` features. |
+| PUT | `/vendor/modules/:key` | Kitchen administrator | `kitchenModulesApi.setModule` | `{ enabled?, settings? }`. 409 `MODULE_UNAVAILABLE` / `MODULE_REQUIRES` / `MODULE_IN_USE`. |
+| GET | `/vendors/:vendorId/modules` | None | `customerModulesApi.kitchenModules` | `{ store, programmes }`: which tabs the kitchen page shows. |
+
+### Product store (kitchen)
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/vendor/store/categories` | Kitchen | `storeCategories` | `store.view`, `store.products` |
+| POST | `/vendor/store/categories` | Kitchen | `createStoreCategory` | `{ name, description? }`; `store.products` |
+| PATCH | `/vendor/store/categories/:id` | Kitchen | `updateStoreCategory` |  |
+| DELETE | `/vendor/store/categories/:id` | Kitchen | `deleteStoreCategory` | Its products stay, uncategorised. |
+| GET | `/vendor/store/products` | Kitchen | `products` | `search`, `status`, `category_id`, `stock=low\|out` |
+| POST | `/vendor/store/products` | Kitchen | `createProduct` | JSON or multipart (`image`). `variants: [{ name, sku, price_rwf, stock }]`, opening `stock`. |
+| GET | `/vendor/store/products/:id` | Kitchen | `product` |  |
+| PATCH | `/vendor/store/products/:id` | Kitchen | `updateProduct` | Stock changes only through `/stock`. |
+| DELETE | `/vendor/store/products/:id` | Kitchen | `deleteProduct` | Archived when it was ever ordered. |
+| POST | `/vendor/store/products/:id/images` | Kitchen | `addProductImage` | multipart `image` |
+| DELETE | `/vendor/store/products/:id/images` | Kitchen | `removeProductImage` | `{ image_url }` |
+| POST | `/vendor/store/products/:id/stock` | Kitchen | `adjustProductStock` | `{ delta, reason: received\|count\|damaged\|returned\|other, variant_id?, note? }`; never below zero. |
+| GET | `/vendor/store/orders` | Kitchen | `storeOrders` | Orders with products: `store_ticket`, product `lines`, `other_items`; `status` (`open`, `ready`, `cancelled`), `search`; `counts` by store status. |
+| PATCH | `/vendor/store/orders/:id/status` | Kitchen | `advanceStoreOrder` | `{ status: accepted\|preparing\|ready }`: the order's store ticket (`store.orders`). |
+
+### Product store (customers)
+
+Add to the cart with `POST /cart` `{ product_id, variant_id?, quantity }` (`addCartProduct` in `endpoints.js`), then check out as usual.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/vendors/:vendorId/store` | None | `customerModulesApi.storefront` | `search`, `category_id`, `featured`. Buying is the normal cart and checkout. |
+| GET | `/vendors/:vendorId/store/products/:productId` | None | `storeProduct` |  |
+
+### Programmes & cohorts (kitchen)
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/vendor/programmes` | Kitchen | `programmes` | Also `types` (the kitchen's own). |
+| POST | `/vendor/programmes` | Kitchen | `createProgramme` | JSON or multipart (`image`). `{ title, type, description, duration_text, price_rwf, application_fee_rwf, instructor, location, status, questions }` |
+| GET | `/vendor/programmes/:id` | Kitchen | `programme` | With its `cohorts`. |
+| PATCH | `/vendor/programmes/:id` | Kitchen | `updateProgramme` |  |
+| DELETE | `/vendor/programmes/:id` | Kitchen | `deleteProgramme` | Archives (history stays). |
+| GET | `/vendor/cohorts` | Kitchen | `cohorts` | `programme_id`, `status` |
+| POST | `/vendor/cohorts` | Kitchen | `createCohort` | `{ programme_id, title, start_date, end_date, applications_open_at, applications_close_at, capacity, fee_rwf, instructor, location, status }` |
+| GET | `/vendor/cohorts/:id` | Kitchen | `` |  |
+| PATCH | `/vendor/cohorts/:id` | Kitchen | `updateCohort` | Capacity never below `enrolled_count`; date, place or cancellation changes tell participants. |
+| DELETE | `/vendor/cohorts/:id` | Kitchen | `deleteCohort` | Only while nobody applied. |
+| GET | `/vendor/cohorts/:id/attendance` | Kitchen | `cohortAttendance` | `date` |
+| POST | `/vendor/cohorts/:id/attendance` | Kitchen | `recordCohortAttendance` | `{ date, entries: [{ participant_id, status, note? }], reason? }`; a changed mark needs `reason`. |
+| GET | `/vendor/programme-applications` | Kitchen | `applications` | `status`, `cohort_id`, `programme_id`, `search` |
+| GET | `/vendor/programme-applications/:id` | Kitchen | `application` |  |
+| POST | `/vendor/programme-applications/:id/decision` | Kitchen | `decideApplication` | `{ status, note? }`; 409 `COHORT_FULL`, `INVALID_APPLICATION_TRANSITION`. |
+| GET | `/vendor/participants` | Kitchen | `participants` | `cohort_id`, `status`, `search` |
+| GET | `/vendor/participants/:id` | Kitchen | `participant` | Attendance, summary, other enrolments. |
+| PATCH | `/vendor/participants/:id` | Kitchen | `updateParticipant` | `{ status?, progress_percent?, progress_note?, fee_rwf?, issue_certificate?, certificate_title?, note? }` |
+
+### Programmes (visitors and customers)
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/vendors/:vendorId/programmes` | None | `customerModulesApi.programmes` | Published programmes with their cohorts (`accepting_applications`, `seats_left`). |
+| GET | `/vendors/:vendorId/programmes/:programmeId` | None | `programme` |  |
+| POST | `/vendors/:vendorId/programme-applications` | None or customer | `apply` | `{ cohort_id, full_name, phone?, email?, location?, notes?, answers: { [question_id]: answer } }`. A full cohort waitlists. |
+| GET | `/programme-applications` | Customer | `myApplications` |  |
+| POST | `/programme-applications/:id/withdraw` | Customer | `withdrawApplication` |  |
+
+### Reports: preview first (kitchen)
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/vendor/reports/catalogue` | Kitchen | `reportCatalogue` | Periods, categories this person may open, export/save flags. |
+| GET | `/vendor/reports/preview` | Kitchen | `reportPreview` | `category, period (today\|yesterday\|this_week\|this_month\|this_year\|lifetime\|date\|range), date, from, to, search, page, limit` |
+| GET | `/vendor/reports/export/pdf` | Kitchen | `reportExportPdf` | Same query; the same report as the preview. |
+| GET | `/vendor/reports/export/excel` | Kitchen | `reportExportExcel` | Advanced reports. |
+| GET | `/vendor/reports/saved` | Kitchen | `savedReports` |  |
+| POST | `/vendor/reports/saved` | Kitchen | `saveReport` | Preview query + `title`; an immutable snapshot. |
+| GET | `/vendor/reports/saved/:id` | Kitchen | `savedReport` | `report`: the snapshot. |
+| DELETE | `/vendor/reports/saved/:id` | Kitchen | `deleteSavedReport` |  |
+| GET | `/vendor/reports/saved/:id/pdf` | Kitchen | `savedReportPdf` |  |
+| GET | `/vendor/reports/saved/:id/excel` | Kitchen | `savedReportExcel` |  |
+
+### Modules (platform administrators)
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/admin/modules` | Admin | `adminModulesApi.overview` | Counts only: kitchens using / restricted per module. |
+| PUT | `/admin/modules/:key` | Admin | `setAvailable` | `{ available }` for every kitchen. |
+| GET | `/admin/modules/vendors/:id` | Admin | `forVendor` | One kitchen's modules and history. |
+| PUT | `/admin/modules/vendors/:id/:key` | Admin | `setForVendor` | `{ allowed }` |

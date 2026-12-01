@@ -147,6 +147,7 @@ function InvoiceModal({ invoiceId, onClose }) {
             <Badge tone={STATUS_TONE[invoice.status]}>{STATUS_LABEL[invoice.status]}</Badge>
             {invoice.table && <Badge tone="brown">{invoice.table.label}</Badge>}
             {invoice.kind === 'order' && <Badge>Paid online in the app</Badge>}
+            {invoice.kind === 'programme' && <Badge tone="brown">Programme fee</Badge>}
             {invoice.is_open && invoice.kind === 'table' && <Badge tone="amber">Table still ordering</Badge>}
           </div>
 

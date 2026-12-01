@@ -14,6 +14,7 @@
 import { DEMO_IDS, DEMO_OTP, createSeed } from './seed';
 import { VENDOR_TYPES, vendorTypeLabel } from '../data/vendorTypes';
 import { kitchenOpsRoutes } from './kitchenOps';
+import { moduleRoutes } from './modules';
 
 const STATE_KEY = 'ofk_demo_state';
 const TOKENS = {
@@ -972,10 +973,22 @@ function notificationRoutes(prefix, audience) {
 function cartView(customerId) {
   const cart = state.carts[customerId] || { vendor_id: null, items: [] };
   const vendor = cart.vendor_id ? findVendor(cart.vendor_id) : null;
+  // Store products share the cart (Product store module): their line id changes or removes them.
+  const products = state.moduleData?.products || [];
+  const productLines = cart.items.filter((line) => line.product_id).map((line) => {
+    const product = products.find((x) => x.id === line.product_id);
+    if (!product) return null;
+    const variant = line.variant_id ? product.variants.find((v) => v.id === line.variant_id) : null;
+    const price = variant ? variant.price_rwf : product.price_rwf;
+    const left = !product.track_stock ? null : variant ? variant.stock : product.stock;
+    return { id: line.line_id, item_type: 'product', menu_item_id: null, product_id: product.id, variant_id: variant?.id || null, variant_name: variant?.name || '', name: product.name, price_rwf: price, image_url: product.image_url, quantity: line.quantity, stock_left: left, vendor_id: product.vendor_id, vendor_name: vendor?.name, is_available: product.status === 'published' && (left === null || left >= line.quantity) };
+  }).filter(Boolean);
   const items = cart.items
+    .filter((line) => !line.product_id)
     .map((line) => ({ line, item: findItem(line.menu_item_id) }))
     .filter(({ item }) => item)
     .map(({ line, item }) => ({
+      item_type: 'menu',
       menu_item_id: item.id,
       name: item.name,
       price_rwf: item.price_rwf,
@@ -984,7 +997,8 @@ function cartView(customerId) {
       vendor_id: item.vendor_id,
       vendor_name: vendor?.name,
       is_available: item.is_available,
-    }));
+    }))
+    .concat(productLines);
   return {
     vendor: vendor ? { id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type, ordering: null } : null,
     items,
@@ -995,12 +1009,16 @@ function cartView(customerId) {
 
 function setCartLines(customerId, lines) {
   const valid = lines.filter((line) => findItem(line.menu_item_id) && line.quantity > 0);
-  const vendorId = valid.length ? findItem(valid[0].menu_item_id).vendor_id : null;
+  // Store products stay in the same cart (one kitchen per cart).
+  const productOf = (line) => (state.moduleData?.products || []).find((x) => x.id === line.product_id);
+  const products = lines.filter((line) => line.product_id && productOf(line) && line.quantity > 0);
+  const vendorId = valid.length ? findItem(valid[0].menu_item_id).vendor_id : products.length ? productOf(products[0]).vendor_id : null;
   state.carts[customerId] = {
     vendor_id: vendorId,
     items: valid
       .filter((line) => findItem(line.menu_item_id).vendor_id === vendorId)
-      .map((line) => ({ menu_item_id: line.menu_item_id, quantity: Math.min(99, Number(line.quantity)) })),
+      .map((line) => ({ menu_item_id: line.menu_item_id, quantity: Math.min(99, Number(line.quantity)) }))
+      .concat(products.filter((line) => productOf(line).vendor_id === vendorId).map((line) => ({ ...line, quantity: Math.min(99, Number(line.quantity)) }))),
   };
   return cartView(customerId);
 }
@@ -1047,7 +1065,9 @@ function createOrderFromCart(customer, body) {
     customer_id: customer.id,
     vendor_id: vendor.id,
     driver_id: null,
-    items: cart.items.map(({ menu_item_id, name, price_rwf, quantity, image_url }) => ({ menu_item_id, name, price_rwf, quantity, image_url })),
+    items: cart.items.map(({ id, item_type, menu_item_id, product_id, variant_id, variant_name, name, price_rwf, quantity, image_url }) => ({ id: id || nextId('item'), item_type: item_type || 'menu', menu_item_id, product_id: product_id || null, variant_id: variant_id || null, variant_name: variant_name || '', name: variant_name ? `${name} (${variant_name})` : name, price_rwf, quantity, image_url, subtotal_rwf: price_rwf * quantity })),
+    // Products in it are packed by the store (the store part of the order).
+    store_status: cart.items.some((i) => i.item_type === 'product') ? 'pending' : null,
     subtotal_rwf: cart.subtotal_rwf,
     delivery_fee_rwf: fee,
     total_rwf: cart.subtotal_rwf + fee,
@@ -1072,6 +1092,12 @@ function createOrderFromCart(customer, body) {
     history: [{ status: 'placed', at: nowIso() }],
     rejected_by: [],
   };
+  // Store products leave the shelf with the order.
+  for (const line of cart.items.filter((i) => i.item_type === 'product')) {
+    const product = (state.moduleData?.products || []).find((x) => x.id === line.product_id);
+    const target = product && (line.variant_id ? product.variants.find((v) => v.id === line.variant_id) : product);
+    if (product?.track_stock && target) target.stock = Math.max(0, target.stock - line.quantity);
+  }
   state.orders.unshift(order);
   state.carts[customer.id] = { vendor_id: null, items: [] };
   notify(`vendor:${vendor.id}`, 'new_order', 'New order', `${customer.name} placed an order (${order.order_number}).`);
@@ -1294,6 +1320,19 @@ const customerRoutes = [
   ['DELETE', '/cart', (r) => setCartLines(me.customer(r).id, [])],
   ['POST', '/cart', (r) => {
     const customer = me.customer(r);
+    if (r.body.product_id) {
+      // A store product, in the same cart as the dishes (one kitchen per cart).
+      const product = (state.moduleData?.products || []).find((x) => x.id === r.body.product_id && x.status === 'published') || fail(404, 'Product not found.');
+      if (product.variants.length && !r.body.variant_id) fail(400, 'Pick an option (size, colour …).', 'VALIDATION_ERROR');
+      const current = state.carts[customer.id] || { vendor_id: null, items: [] };
+      if (current.vendor_id && current.vendor_id !== product.vendor_id && current.items.length) fail(409, 'Your cart already has items from another kitchen. Clear it first.', 'CART_VENDOR_CONFLICT');
+      const lines = [...current.items];
+      const same = lines.find((l) => l.product_id === product.id && (l.variant_id || null) === (r.body.variant_id || null));
+      if (same) same.quantity += Number(r.body.quantity) || 1;
+      else lines.push({ line_id: nextId('cartline'), product_id: product.id, variant_id: r.body.variant_id || null, quantity: Number(r.body.quantity) || 1 });
+      state.carts[customer.id] = { vendor_id: product.vendor_id, items: lines };
+      return cartView(customer.id);
+    }
     const item = findItem(r.body.menu_item_id) || fail(404, 'That dish is no longer on the menu.');
     const cart = state.carts[customer.id] || { vendor_id: null, items: [] };
     // A basket holds one kitchen at a time: a dish from another kitchen starts a new basket.
@@ -1305,12 +1344,12 @@ const customerRoutes = [
   }],
   ['PATCH', '/cart/:id', (r, p) => {
     const customer = me.customer(r);
-    const lines = (state.carts[customer.id]?.items || []).map((l) => (l.menu_item_id === p.id ? { ...l, quantity: Number(r.body.quantity) } : l));
+    const lines = (state.carts[customer.id]?.items || []).map((l) => (l.menu_item_id === p.id || l.line_id === p.id ? { ...l, quantity: Number(r.body.quantity) } : l));
     return setCartLines(customer.id, lines);
   }],
   ['DELETE', '/cart/:id', (r, p) => {
     const customer = me.customer(r);
-    return setCartLines(customer.id, (state.carts[customer.id]?.items || []).filter((l) => l.menu_item_id !== p.id));
+    return setCartLines(customer.id, (state.carts[customer.id]?.items || []).filter((l) => l.menu_item_id !== p.id && l.line_id !== p.id));
   }],
 
   ['GET', '/wishlist', (r) => wishlistView(me.customer(r).id)],
@@ -3493,6 +3532,8 @@ const ROUTES = [
       return { token: TOKENS.vendor, vendor: vendorAccount(findVendor(vendorId)), staff: { id: staff.id, name: staff.name, username: staff.username } };
     },
   }),
+  // Optional kitchen modules: store, programmes, report previews, module settings.
+  ...moduleRoutes({ getState: () => state, me, fail, nextId, nowIso, findVendor }),
   ...customerRoutes,
   ...extraCustomerRoutes,
   ...vendorRoutes,

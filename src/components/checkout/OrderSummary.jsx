@@ -39,8 +39,9 @@ export default function OrderSummary({
           <div key={item.itemKey} className="flex items-center justify-between text-xs">
             <div className="flex-1 min-w-0 pr-2">
               <div className="font-bold text-gray-900 truncate">
-                {item.quantity}x {item.name}
+                {item.quantity}x {item.name}{item.variantName ? ` (${item.variantName})` : ''}
               </div>
+              {item.itemType === 'product' && <div className="text-[10px] text-stone-400">Store product</div>}
               {item.selectedOptions && Object.keys(item.selectedOptions).length > 0 && (
                 <div className="text-[10px] text-stone-400 truncate">
                   {Object.values(item.selectedOptions).join(', ')}

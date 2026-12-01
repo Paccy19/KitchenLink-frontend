@@ -190,6 +190,10 @@ export const reportCustomerLocation = ({ lat, lng, accuracyM }) =>
 export const fetchCart = () => apiJson('GET', '/cart');
 export const addCartItem = (menuItemId, quantity = 1) =>
   apiJson('POST', '/cart', { menu_item_id: menuItemId, quantity });
+/** A product from a kitchen's store, into the same cart as its dishes. */
+export const addCartProduct = (productId, variantId, quantity = 1) =>
+  apiJson('POST', '/cart', { product_id: productId, ...(variantId ? { variant_id: variantId } : {}), quantity });
+/** `menuItemId`: a dish's id, or a store product's cart line id (both work). */
 export const updateCartItem = (menuItemId, quantity) =>
   apiJson('PATCH', `/cart/${encodeURIComponent(menuItemId)}`, { quantity });
 export const removeCartItem = (menuItemId) =>

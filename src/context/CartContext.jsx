@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { addCartItem as addRemoteCartItem, clearRemoteCart, fetchCart, fetchDeliveryQuote, removeCartItem as removeRemoteCartItem, replaceRemoteCart, updateCartItem as updateRemoteCartItem } from '../api/endpoints';
+import { addCartItem as addRemoteCartItem, addCartProduct as addRemoteCartProduct, clearRemoteCart, fetchCart, fetchDeliveryQuote, removeCartItem as removeRemoteCartItem, replaceRemoteCart, updateCartItem as updateRemoteCartItem } from '../api/endpoints';
 import { useAuth } from './AuthContext';
 import { useLocation } from './LocationContext';
 import { useToast } from '../components/common/Toast';
@@ -69,9 +69,14 @@ export const CartProvider = ({ children }) => {
       : null;
     setActiveVendor(vendor);
     setCartItems((payload.items ?? []).map((item) => ({
-      itemKey: item.menu_item_id,
-      id: item.menu_item_id,
-      dishId: item.menu_item_id,
+      // A store product has no dish id: its cart line id changes or removes it.
+      itemKey: item.menu_item_id || item.id,
+      id: item.menu_item_id || item.id,
+      dishId: item.menu_item_id || item.id,
+      itemType: item.item_type || 'menu',
+      productId: item.product_id || null,
+      variantName: item.variant_name || '',
+      stockLeft: item.stock_left ?? null,
       name: item.name,
       price: item.price_rwf,
       image: item.image_url ?? '',
@@ -226,6 +231,29 @@ export const CartProvider = ({ children }) => {
     addItemLocally(itemKey, dish, vendor, selectedOptions, safeQuantity, specialInstructions);
     if (accessToken) syncRemote(() => addRemoteCartItem(dish.id, safeQuantity));
 
+    setIsCartOpen(true);
+    return true;
+  };
+
+  /**
+   * A product from the kitchen's store, into the same cart as its dishes
+   * (one checkout, one order, one bill). Products need an account, since
+   * their stock is checked by the server.
+   */
+  const addProductToCart = async (product, vendor, { variantId = null, quantity = 1 } = {}) => {
+    if (!accessToken) {
+      toast.info('Sign in to add products to your cart.');
+      return false;
+    }
+    if (activeVendor && activeVendor.id !== vendor.id && cartItems.length > 0) {
+      toast.error(`Your cart has items from ${activeVendor.name}. Finish or clear that order first.`);
+      setIsCartOpen(true);
+      return false;
+    }
+    const safeQuantity = Math.max(1, Math.min(MAX_CART_QUANTITY, Math.floor(Number(quantity) || 1)));
+    syncFailed.current = false;
+    await syncRemote(() => addRemoteCartProduct(product.id, variantId, safeQuantity));
+    if (syncFailed.current) return false;
     setIsCartOpen(true);
     return true;
   };
@@ -395,6 +423,7 @@ export const CartProvider = ({ children }) => {
       isCartOpen,
       setIsCartOpen,
       addToCart,
+      addProductToCart,
       updateQuantity,
       removeFromCart,
       clearCart,

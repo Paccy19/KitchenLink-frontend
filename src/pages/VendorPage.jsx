@@ -20,6 +20,7 @@ import ContactKitchen, { useOrderWithKitchen } from '../components/orders/Contac
 import FadeImage from '../components/common/FadeImage';
 import { orderingRuleLines } from '../data/vendorTypes';
 import { buildPreorderSpecial, formatScheduledFor } from '../utils/schedule';
+import KitchenModuleLinks from '../components/modules/KitchenModuleLinks';
 
 /**
  * Vendor storefront: `GET /vendors/{vendor_id}`.
@@ -284,6 +285,9 @@ export default function VendorPage() {
             </p>
           )}
         </div>
+
+        {/* The kitchen's store and programmes, when it has them. */}
+        <KitchenModuleLinks vendorId={vendorId} />
 
         {/* ── Tomorrow's Special banner ───────────────────────── */}
         {activeSpecial && (

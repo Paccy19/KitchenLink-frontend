@@ -31,6 +31,10 @@ import {
   BarChart3,
   History,
   SlidersHorizontal,
+  ShoppingBag,
+  GraduationCap,
+  FileBarChart,
+  Puzzle,
   Inbox,
   CalendarClock,
   Banknote,
@@ -46,6 +50,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useKitchenModules } from '../../hooks/useKitchenModules';
 import useNewWorkChime from '../../hooks/useNewWorkChime';
 import { useVendor } from '../../context/VendorContext';
 import { vendorApi } from '../../api/vendorApi';
@@ -80,6 +85,10 @@ const NAV = [
   { to: '/vendor-dashboard/customers', label: 'Customers', icon: HeartHandshake, perm: ['customers.view', 'customers.feedback', 'customers.reviews'], route: 'GET /vendor/customers' },
   { to: '/vendor-dashboard/inventory', label: 'Inventory', icon: Boxes, perm: ['inventory.view', 'inventory.view_alerts', 'inventory.purchase_orders', 'inventory.receive_deliveries'], route: 'GET /vendor/inventory' },
   { to: '/vendor-dashboard/finance', label: 'Finance', icon: Landmark, perm: ['finance.expenses_view', 'finance.profit_loss', 'finance.transactions'] },
+  // Optional modules (shown only when the kitchen has them on).
+  { to: '/vendor-dashboard/store', label: 'Store', icon: ShoppingBag, module: 'store', perm: ['store.view', 'store.products', 'store.orders'] },
+  { to: '/vendor-dashboard/programmes', label: 'Programmes', icon: GraduationCap, module: 'programmes', perm: ['programmes.view', 'programmes.manage', 'programmes.cohorts', 'programmes.applications', 'programmes.participants', 'programmes.attendance'] },
+  { to: '/vendor-dashboard/report-builder', label: 'Report builder', icon: FileBarChart, perm: ['reports.sales', 'reports.orders', 'reports.financial', 'finance.revenue', 'finance.transactions', 'reports.payments', 'invoices.cashier_reports', 'reports.inventory', 'inventory.reports', 'reports.employees', 'staff.view_performance', 'reservations.view', 'programmes.view', 'store.view', 'reports.products', 'reports.customers', 'customers.view', 'orders.history'], route: 'GET /vendor/reports/preview' },
   { to: '/vendor-dashboard/reports', label: 'Reports', icon: BarChart3, perm: ['reports.sales', 'reports.orders', 'reports.products', 'reports.departments', 'reports.employees', 'reports.inventory', 'reports.financial', 'reports.payments', 'reports.customers', 'finance.revenue', 'overview.department_performance', 'overview.financial_summary'], route: 'GET /vendor/reports' },
   { to: '/vendor-dashboard/activity', label: 'Activity & security', icon: History, perm: ['audit.kitchen_logs', 'audit.employee_logs', 'audit.financial_logs', 'audit.permission_changes', 'audit.login_history', 'audit.security_events', 'overview.activity_logs', 'staff.view_activity', 'roles.history'], route: 'GET /vendor/activity' },
   { to: '/vendor-dashboard/wallet', label: 'Wallet', icon: Wallet, perm: ['account.wallet'] },
@@ -88,6 +97,7 @@ const NAV = [
   { to: '/vendor-dashboard/special-deliveries', label: 'Special deliveries', icon: Truck, perm: ['delivery.fees'] },
   { to: '/vendor-dashboard/delivery-coverage', label: 'Delivery Coverage', icon: MapPinned, perm: ['delivery.settings'] },
   { to: '/vendor-dashboard/notifications', label: 'Notifications', icon: Bell, badgeKey: 'notifications', perm: ['notifications.view', 'notifications.history'] },
+  { to: '/vendor-dashboard/modules', label: 'Modules', icon: Puzzle, perm: ['settings.administrators'] },
   { to: '/vendor-dashboard/operations', label: 'Operations settings', icon: SlidersHorizontal, perm: ['reservations.deposits', 'settings.operational_rules', 'settings.payment_preferences', 'settings.notifications', 'notifications.order_alerts', 'notifications.employee_alerts', 'finance.settings', 'customers.loyalty'], route: 'PUT /vendor/operations' },
   // A group: opens to list the settings pages.
   { to: VENDOR_SETTINGS_BASE, label: 'Settings', icon: Settings, children: VENDOR_SETTINGS_SECTIONS, perm: ['settings.view_profile', 'settings.edit_profile', 'settings.images', 'settings.contact', 'settings.hours', 'settings.kitchen_settings'] },
@@ -97,9 +107,9 @@ const NAV = [
 // Sidebar groups, in order (pages not listed go under Settings).
 const SECTIONS = [
   ['Today', ['', 'inbox', 'orders', 'kitchen', 'floor', 'my-tables', 'take-order', 'service', 'packing', 'deliveries']],
-  ['Guests', ['tables', 'reservations', 'customers', 'messages']],
-  ['Money', ['invoices', 'cashier', 'finance', 'reports', 'wallet']],
-  ['Menu & stock', ['menu', 'promotions', 'inventory']],
+  ['Guests', ['tables', 'reservations', 'customers', 'messages', 'programmes']],
+  ['Money', ['invoices', 'cashier', 'finance', 'reports', 'report-builder', 'wallet']],
+  ['Menu & stock', ['menu', 'promotions', 'inventory', 'store']],
   ['Team', ['staff', 'departments', 'activity']],
 ];
 const sectionOf = (to) => {
@@ -124,8 +134,11 @@ const ALWAYS = ['/vendor-dashboard', '/vendor-dashboard/inbox'];
  */
 export function useVendorPages() {
   const { workspace, can, allowed, routeAccess, isKitchenAdmin } = useVendor();
+  const { isOn } = useKitchenModules();
   const held = Object.keys(workspace?.permissions || {});
-  const loads = (item) => (item.route && routeAccess ? allowed(item.route) : !item.perm || item.perm.some((permission) => can(permission)));
+  const loads = (item) =>
+    (!item.module || isOn(item.module)) &&
+    (item.route && routeAccess ? allowed(item.route) : !item.perm || item.perm.some((permission) => can(permission)));
   const pages = NAV.filter(loads);
   if (!workspace || isKitchenAdmin || workspace.is_admin) return pages;
   const strong = pages.filter((item) => {

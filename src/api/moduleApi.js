@@ -1,0 +1,107 @@
+/**
+ * Optional kitchen modules (backend KITCHEN_MODULES.md): module settings,
+ * the product store, programmes & cohorts, preview-first reports, and the
+ * platform's module controls. Raw snake_case JSON like kitchenApi: each page
+ * reads its own fields. Store products are bought through the normal cart
+ * and checkout (endpoints.js addCartProduct); programme fees are invoices.
+ *
+ * @module api/moduleApi
+ */
+import { vendorRequest, vendorDownload } from './vendorApi';
+import { apiRequest, apiJson } from './client';
+import { adminRequest } from './adminApi';
+
+const qs = (params = {}) => {
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '');
+  return entries.length ? `?${new URLSearchParams(entries).toString()}` : '';
+};
+const id = (value) => encodeURIComponent(value);
+
+/** A product or programme form: multipart when it carries an image file, JSON otherwise. */
+function withImage(body, file) {
+  if (!file) return { body };
+  const form = new FormData();
+  for (const [key, value] of Object.entries(body)) {
+    if (value === undefined || value === null) continue;
+    form.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+  }
+  form.append('image', file);
+  return { form };
+}
+
+/** Kitchen side (the kitchen session). */
+export const kitchenModulesApi = {
+  modules: () => vendorRequest('/vendor/modules'),
+  setModule: (key, body) => vendorRequest(`/vendor/modules/${id(key)}`, { method: 'PUT', body }),
+
+  // Store
+  storeCategories: () => vendorRequest('/vendor/store/categories'),
+  createStoreCategory: (body) => vendorRequest('/vendor/store/categories', { method: 'POST', body }),
+  updateStoreCategory: (categoryId, body) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'PATCH', body }),
+  deleteStoreCategory: (categoryId) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'DELETE' }),
+  products: (params) => vendorRequest(`/vendor/store/products${qs(params)}`),
+  product: (productId) => vendorRequest(`/vendor/store/products/${id(productId)}`),
+  createProduct: (body, file) => vendorRequest('/vendor/store/products', { method: 'POST', ...withImage(body, file) }),
+  updateProduct: (productId, body, file) => vendorRequest(`/vendor/store/products/${id(productId)}`, { method: 'PATCH', ...withImage(body, file) }),
+  deleteProduct: (productId) => vendorRequest(`/vendor/store/products/${id(productId)}`, { method: 'DELETE' }),
+  addProductImage: (productId, file) => vendorRequest(`/vendor/store/products/${id(productId)}/images`, { method: 'POST', ...withImage({}, file) }),
+  removeProductImage: (productId, imageUrl) => vendorRequest(`/vendor/store/products/${id(productId)}/images`, { method: 'DELETE', body: { image_url: imageUrl } }),
+  adjustProductStock: (productId, body) => vendorRequest(`/vendor/store/products/${id(productId)}/stock`, { method: 'POST', body }),
+  storeOrders: (params) => vendorRequest(`/vendor/store/orders${qs(params)}`),
+  // The store part of a normal order: confirm, pack, ready (payment and handover are the order's).
+  advanceStoreOrder: (orderId, body) => vendorRequest(`/vendor/store/orders/${id(orderId)}/status`, { method: 'PATCH', body }),
+
+  // Programmes
+  programmes: (params) => vendorRequest(`/vendor/programmes${qs(params)}`),
+  programme: (programmeId) => vendorRequest(`/vendor/programmes/${id(programmeId)}`),
+  createProgramme: (body, file) => vendorRequest('/vendor/programmes', { method: 'POST', ...withImage(body, file) }),
+  updateProgramme: (programmeId, body, file) => vendorRequest(`/vendor/programmes/${id(programmeId)}`, { method: 'PATCH', ...withImage(body, file) }),
+  deleteProgramme: (programmeId) => vendorRequest(`/vendor/programmes/${id(programmeId)}`, { method: 'DELETE' }),
+  cohorts: (params) => vendorRequest(`/vendor/cohorts${qs(params)}`),
+  createCohort: (body) => vendorRequest('/vendor/cohorts', { method: 'POST', body }),
+  updateCohort: (cohortId, body) => vendorRequest(`/vendor/cohorts/${id(cohortId)}`, { method: 'PATCH', body }),
+  deleteCohort: (cohortId) => vendorRequest(`/vendor/cohorts/${id(cohortId)}`, { method: 'DELETE' }),
+  cohortAttendance: (cohortId, date) => vendorRequest(`/vendor/cohorts/${id(cohortId)}/attendance${qs({ date })}`),
+  recordCohortAttendance: (cohortId, body) => vendorRequest(`/vendor/cohorts/${id(cohortId)}/attendance`, { method: 'POST', body }),
+  applications: (params) => vendorRequest(`/vendor/programme-applications${qs(params)}`),
+  application: (applicationId) => vendorRequest(`/vendor/programme-applications/${id(applicationId)}`),
+  decideApplication: (applicationId, body) => vendorRequest(`/vendor/programme-applications/${id(applicationId)}/decision`, { method: 'POST', body }),
+  participants: (params) => vendorRequest(`/vendor/participants${qs(params)}`),
+  participant: (participantId) => vendorRequest(`/vendor/participants/${id(participantId)}`),
+  updateParticipant: (participantId, body) => vendorRequest(`/vendor/participants/${id(participantId)}`, { method: 'PATCH', body }),
+
+  // Reports (preview first)
+  reportCatalogue: () => vendorRequest('/vendor/reports/catalogue'),
+  reportPreview: (params) => vendorRequest(`/vendor/reports/preview${qs(params)}`),
+  reportExportPdf: (params) => vendorDownload(`/vendor/reports/export/pdf${qs(params)}`),
+  reportExportExcel: (params) => vendorDownload(`/vendor/reports/export/excel${qs(params)}`),
+  savedReports: (params) => vendorRequest(`/vendor/reports/saved${qs(params)}`),
+  saveReport: (body) => vendorRequest('/vendor/reports/saved', { method: 'POST', body }),
+  savedReport: (reportId) => vendorRequest(`/vendor/reports/saved/${id(reportId)}`),
+  deleteSavedReport: (reportId) => vendorRequest(`/vendor/reports/saved/${id(reportId)}`, { method: 'DELETE' }),
+  savedReportPdf: (reportId) => vendorDownload(`/vendor/reports/saved/${id(reportId)}/pdf`),
+  savedReportExcel: (reportId) => vendorDownload(`/vendor/reports/saved/${id(reportId)}/excel`),
+};
+
+/** Customers and visitors (the customer session, when signed in). */
+export const customerModulesApi = {
+  kitchenModules: (vendorId) => apiRequest(`/vendors/${id(vendorId)}/modules`),
+  storefront: (vendorId, params) => apiRequest(`/vendors/${id(vendorId)}/store`, params),
+  storeProduct: (vendorId, productId) => apiRequest(`/vendors/${id(vendorId)}/store/products/${id(productId)}`),
+  programmes: (vendorId) => apiRequest(`/vendors/${id(vendorId)}/programmes`),
+  programme: (vendorId, programmeId) => apiRequest(`/vendors/${id(vendorId)}/programmes/${id(programmeId)}`),
+  apply: (vendorId, body) => apiJson('POST', `/vendors/${id(vendorId)}/programme-applications`, body),
+  myApplications: () => apiRequest('/programme-applications'),
+  withdrawApplication: (applicationId) => apiJson('POST', `/programme-applications/${id(applicationId)}/withdraw`, {}),
+};
+
+/** Platform administrators. */
+export const adminModulesApi = {
+  overview: () => adminRequest('/admin/modules'),
+  setAvailable: (key, available) => adminRequest(`/admin/modules/${id(key)}`, { method: 'PUT', body: { available } }),
+  forVendor: (vendorId) => adminRequest(`/admin/modules/vendors/${id(vendorId)}`),
+  setForVendor: (vendorId, key, allowed) => adminRequest(`/admin/modules/vendors/${id(vendorId)}/${id(key)}`, { method: 'PUT', body: { allowed } }),
+};
+
+/** A fresh key for one payment attempt (the server ignores the same key twice). */
+export const attemptKey = (label = 'pay') => `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;

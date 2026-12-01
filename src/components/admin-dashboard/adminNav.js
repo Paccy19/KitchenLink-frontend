@@ -17,6 +17,7 @@ import {
   BookOpen,
   UsersRound,
   Truck,
+  Puzzle,
 } from 'lucide-react';
 
 /**
@@ -43,6 +44,8 @@ export const ADMIN_SECTIONS = [
       { to: '/admin-dashboard/drivers', label: 'Delivery Workers', icon: Bike, permission: 'drivers:read' },
       { to: '/admin-dashboard/users', label: 'Customers', icon: Users, permission: 'users:read' },
       { to: '/admin-dashboard/categories', label: 'Categories', icon: Tags, permission: 'categories:read' },
+      // Optional kitchen modules (store, programmes, advanced reports).
+      { to: '/admin-dashboard/modules', label: 'Kitchen Modules', icon: Puzzle, permission: 'vendors:read' },
     ],
   },
   {
