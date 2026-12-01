@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Users, ArrowRightLeft, Lock, Plus, Minus, ShoppingBag, PackageCheck, Receipt, AlertTriangle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, ArrowRightLeft, Lock, Plus, Minus, ShoppingBag, PackageCheck, Receipt, AlertTriangle, Armchair } from 'lucide-react';
 import { kitchenApi } from '../../../api/kitchenApi';
 import { useVendor } from '../../../context/VendorContext';
 import { Badge, Button, ErrorNote, Field, Loading, Modal, inputClass, money, minutesAgo, useAction, useLoad } from './ui';
@@ -122,9 +123,18 @@ export default function SessionPanel({ sessionId, servers = [], tables = [], onC
 
           {s.status !== 'closed' && (
             <div className="flex flex-wrap gap-2 pt-1">
+              {can('service.order_for_guests') && s.table?.id && (
+                // One guest's order on their own seat and bill (the usual way).
+                <Link
+                  to={`/vendor-dashboard/take-order?table=${encodeURIComponent(s.table.id)}`}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white shadow-md bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05]"
+                >
+                  <Armchair className="w-4 h-4" /> Order for a seat
+                </Link>
+              )}
               {can('service.order_for_guests') && (
-                <Button onClick={() => setOrdering(true)}>
-                  <Plus className="w-4 h-4" /> Take an order
+                <Button variant="secondary" onClick={() => setOrdering(true)}>
+                  <Plus className="w-4 h-4" /> Order for the table
                 </Button>
               )}
               {(can('tables.close_sessions') || can('reservations.manage_sessions')) && (
