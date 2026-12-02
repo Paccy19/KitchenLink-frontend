@@ -7,8 +7,7 @@ import AllDishes from './AllDishes';
 
 import PullToRefreshIndicator from './PullToRefreshIndicator';
 import HomeHero from './HomeHero';
-import { CategoryCircles, PopularDishes, OrderBand, SectionTitle } from './HomeSections';
-import useCategories from '../../hooks/useCategories';
+import { PopularDishes, OrderBand, SectionTitle } from './HomeSections';
 import useReveal from '../../hooks/useReveal';
 import { ErrorState } from '../common/EmptyState';
 import useVendorTypeParam from '../../hooks/useVendorTypeParam';
@@ -92,8 +91,7 @@ export default function HomeFeed() {
   const isSearching = urlQuery.trim().length > 0;
   const data = feed.data;
   const popularDishes = data?.popularDishes ?? [];
-  const categories = useCategories({ enabled: !isSearching });
-  const reveal = useReveal([isSearching, feed.isPending, popularDishes.length, categories.data?.length]);
+  const reveal = useReveal([isSearching, feed.isPending, popularDishes.length]);
   const hasSpecials = (specials.data?.length ?? 0) > 0 || (offers.data?.length ?? 0) > 0;
 
   return (
@@ -132,8 +130,6 @@ export default function HomeFeed() {
         </div>
       ) : (
         <div className="mt-14 sm:mt-20 space-y-16 sm:space-y-24">
-          <CategoryCircles categories={categories.data ?? []} />
-
           {popularDishes.length > 0 ? (
             <PopularDishes dishes={popularDishes} />
           ) : (
