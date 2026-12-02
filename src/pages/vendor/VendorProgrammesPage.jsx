@@ -67,6 +67,15 @@ function ProgrammesTab() {
                     <Badge>{p.cohort_count} cohort{p.cohort_count === 1 ? '' : 's'}</Badge>
                     {p.open_cohorts > 0 && <Badge tone="emerald">{p.open_cohorts} taking applications</Badge>}
                   </div>
+                  <p className="text-[11px] mt-1.5 text-stone-500">
+                    {p.status !== 'published'
+                      ? 'Hidden: customers can’t see it or apply. Edit it and choose Published.'
+                      : p.open_cohorts > 0
+                        ? 'Customers can apply from your kitchen page.'
+                        : p.cohort_count === 0
+                          ? 'Customers can apply now; their applications go to a “Next intake” you date later.'
+                          : 'No cohort is taking applications: open one under Cohorts (status “Applications open”).'}
+                  </p>
                 </div>
               </div>
               <div className="flex gap-2 mt-3">
@@ -87,7 +96,7 @@ function ProgrammeForm({ programme, types, onClose, onSaved }) {
   const isNew = !programme.id;
   const [form, setForm] = useState({
     title: programme.title || '', type: programme.type || '', description: programme.description || '', duration_text: programme.duration_text || '',
-    price_rwf: programme.price_rwf ?? '', application_fee_rwf: programme.application_fee_rwf || 0, instructor: programme.instructor || '', location: programme.location || '', status: programme.status || 'draft',
+    price_rwf: programme.price_rwf ?? '', application_fee_rwf: programme.application_fee_rwf || 0, instructor: programme.instructor || '', location: programme.location || '', status: programme.status || 'published',
   });
   const [questions, setQuestions] = useState(programme.questions || []);
   const [file, setFile] = useState(null);
@@ -117,7 +126,7 @@ function ProgrammeForm({ programme, types, onClose, onSaved }) {
           <Field label="Location (optional)"><input className={inputClass} value={form.location} onChange={set('location')} /></Field>
           <Field label="Visible to customers">
             <select className={inputClass} value={form.status} onChange={set('status')}>
-              <option value="draft">Draft (hidden)</option><option value="published">Published</option><option value="archived">Archived</option>
+              <option value="published">Published: customers see it and apply</option><option value="draft">Draft (hidden)</option><option value="archived">Archived</option>
             </select>
           </Field>
         </div>
@@ -196,7 +205,7 @@ function CohortForm({ cohort, programmeId, onClose, onSaved }) {
   const [form, setForm] = useState({
     title: cohort.title || '', description: cohort.description || '', start_date: cohort.start_date || '', end_date: cohort.end_date || '',
     applications_open_at: localDateTime(cohort.applications_open_at), applications_close_at: localDateTime(cohort.applications_close_at),
-    capacity: cohort.capacity ?? '', fee_rwf: cohort.fee_rwf ?? '', instructor: cohort.instructor || '', location: cohort.location || '', status: cohort.status || 'draft',
+    capacity: cohort.capacity ?? '', fee_rwf: cohort.fee_rwf ?? '', instructor: cohort.instructor || '', location: cohort.location || '', status: cohort.status || 'applications_open',
   });
   const action = useAction();
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });

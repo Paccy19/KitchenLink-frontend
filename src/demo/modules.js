@@ -385,7 +385,12 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
     }],
     ['POST', '/vendors/:id/programme-applications', (r, p) => {
       need(p.id, 'programmes', 'public');
-      const c = db().cohorts.find((x) => x.id === r.body.cohort_id) || fail(404, 'Cohort not found.');
+      let c = r.body.cohort_id ? db().cohorts.find((x) => x.id === r.body.cohort_id) : db().cohorts.find((x) => x.programme_id === r.body.programme_id && !x.deleted && accepting(x));
+      if (!c && !r.body.cohort_id && db().programmes.some((x) => x.id === r.body.programme_id)) {
+        c = { id: nextId('coh'), vendor_id: p.id, programme_id: r.body.programme_id, title: 'Next intake', description: '', start_date: null, end_date: null, applications_open_at: null, applications_close_at: null, capacity: null, enrolled_count: 0, fee_rwf: null, instructor: '', location: '', status: 'applications_open', created_at: nowIso() };
+        db().cohorts.push(c);
+      }
+      if (!c) fail(404, 'Cohort not found.');
       if (!accepting(c)) fail(409, 'This cohort is not taking applications right now.', 'APPLICATIONS_CLOSED');
       if (!r.body.full_name) fail(400, 'full_name is required.', 'VALIDATION_ERROR');
       if (!r.body.phone && !r.body.email) fail(400, 'Give a phone number or an email so the kitchen can reach you.', 'VALIDATION_ERROR');

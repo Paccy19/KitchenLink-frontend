@@ -34,7 +34,12 @@ export default function ProgrammesPage() {
             </div>
           </div>
           <div className="border-t border-stone-100 divide-y divide-stone-100">
-            {!p.cohorts.length && <p className="p-4 text-sm text-stone-500">No dates announced yet.</p>}
+            {p.open_intake && (
+              <div className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <p className="flex-1 text-sm text-stone-600">{p.cohorts.length ? 'Earlier dates are over.' : 'No dates announced yet.'} Apply now and the kitchen will tell you when the next intake starts.</p>
+                <button type="button" onClick={() => setApplying({ programme: p, cohort: null })} className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-sm">Apply</button>
+              </div>
+            )}
             {p.cohorts.map((c) => (
               <div key={c.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                 <div className="flex-1">
@@ -74,7 +79,7 @@ function ApplyModal({ vendorId, programme, cohort, onClose }) {
     setBusy(true);
     setError('');
     try {
-      setDone(await customerModulesApi.apply(vendorId, { ...form, cohort_id: cohort.id, answers }));
+      setDone(await customerModulesApi.apply(vendorId, { ...form, ...(cohort ? { cohort_id: cohort.id } : { programme_id: programme.id }), answers }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -99,7 +104,7 @@ function ApplyModal({ vendorId, programme, cohort, onClose }) {
               <div>
                 <p className="text-[11px] font-black uppercase tracking-wide text-[#8a4b26]">Apply</p>
                 <h3 className="text-lg font-extrabold">{programme.title}</h3>
-                <p className="text-xs text-stone-500">{cohort.title}{cohort.start_date ? ` · starts ${day(cohort.start_date)}` : ''}</p>
+                <p className="text-xs text-stone-500">{cohort ? `${cohort.title}${cohort.start_date ? ` · starts ${day(cohort.start_date)}` : ''}` : 'Next intake: dates to be announced'}</p>
               </div>
               <label className="block text-xs font-bold text-stone-500">Full name<input required className={input} value={form.full_name} onChange={set('full_name')} /></label>
               <div className="grid sm:grid-cols-2 gap-3">

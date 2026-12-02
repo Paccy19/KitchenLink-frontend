@@ -26,6 +26,9 @@ export default function VendorOperationsPage() {
           ...(can('reservations.deposits') || can('finance.settings') ? { deposit_per_guest_rwf: Number(r.deposit_per_guest_rwf) } : {}),
         };
       }
+      if (settings.delivery && (can('delivery.settings') || can('settings.operational_rules'))) {
+        body.delivery = { own_couriers_first: Boolean(settings.delivery.own_couriers_first), courier_window_minutes: Number(settings.delivery.courier_window_minutes || 5) };
+      }
       const alerts = Object.fromEntries((settings.alert_types || []).filter((t) => can(t.setting) || can('settings.notifications')).map((t) => [t.id, settings.alerts?.[t.id] !== false]));
       if (Object.keys(alerts).length) body.alerts = alerts;
       if (can('customers.loyalty') || can('settings.operational_rules')) body.loyalty = { enabled: settings.loyalty?.enabled, earn_per_rwf: Number(settings.loyalty?.earn_per_rwf), point_value_rwf: Number(settings.loyalty?.point_value_rwf) };
@@ -83,6 +86,27 @@ export default function VendorOperationsPage() {
               <label>1 point is worth (RWF)<input className="mt-1 w-full px-3 py-2 rounded-xl border border-stone-200" type="number" min="1" value={settings.loyalty.point_value_rwf} onChange={(e) => setSettings((s) => ({ ...s, loyalty: { ...s.loyalty, point_value_rwf: e.target.value } }))} /></label>
             </div>
           )}
+        </Card>
+      )}
+      {settings.delivery && (can('delivery.settings') || can('settings.operational_rules')) && (
+        <Card className="space-y-3">
+          <p className="font-black text-gray-900">Who delivers your orders</p>
+          <Toggle
+            on={settings.delivery.own_couriers_first}
+            onClick={() => setSettings((st) => ({ ...st, delivery: { ...st.delivery, own_couriers_first: !st.delivery.own_couriers_first } }))}
+            title="Our couriers first"
+            hint="Nearby delivery orders go to your own couriers (staff with the Delivery Driver role) first. If none of them takes it in time, KitchenLink delivery workers get it. When your courier delivers, your kitchen keeps the delivery fee."
+          />
+          {settings.delivery.own_couriers_first && (
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span>
+                <span className="font-bold text-gray-900 block">Minutes your couriers have to take it</span>
+                <span className="text-[11px] text-stone-500">After this, the order goes to KitchenLink delivery workers (1–60).</span>
+              </span>
+              <input type="number" min="1" max="60" value={settings.delivery.courier_window_minutes ?? 5} onChange={(e) => setSettings((st) => ({ ...st, delivery: { ...st.delivery, courier_window_minutes: e.target.value } }))} className="w-20 rounded-xl border border-stone-200 px-3 py-2 text-sm font-bold text-right" />
+            </label>
+          )}
+          <p className="text-[11px] text-stone-500">Either way, on Deliveries you can give a waiting nearby order to one of your couriers, or send one back to KitchenLink workers, until a KitchenLink worker accepts it.</p>
         </Card>
       )}
       {can('settings.operational_rules') && settings.session_close && (

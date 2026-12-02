@@ -106,6 +106,9 @@ export const kitchenApi = {
   claimOrder: (orderId) => vendorRequest(`/vendor/orders/${id(orderId)}/claim`, { method: 'POST' }),
   setCourier: (orderId, staffId) => vendorRequest(`/vendor/orders/${id(orderId)}/courier`, { method: 'PUT', body: { staff_id: staffId } }),
   cancelCourier: (orderId) => vendorRequest(`/vendor/orders/${id(orderId)}/courier`, { method: 'DELETE' }),
+  // A courier takes a delivery offered to the kitchen's couriers; a coordinator sends one to KitchenLink workers.
+  takeDelivery: (orderId) => vendorRequest(`/vendor/orders/${id(orderId)}/courier/take`, { method: 'POST' }),
+  releaseDelivery: (orderId, reason) => vendorRequest(`/vendor/orders/${id(orderId)}/courier/release`, { method: 'POST', body: { reason } }),
   courierOnTheWay: (orderId) => vendorRequest(`/vendor/orders/${id(orderId)}/courier/status`, { method: 'PATCH', body: { status: 'in_transit' } }),
   // assigned → acknowledged → collected → in_transit; failed / customer_unavailable → in_transit or returned (with a note).
   courierStatus: (orderId, status, note) => vendorRequest(`/vendor/orders/${id(orderId)}/courier/status`, { method: 'PATCH', body: { status, note } }),

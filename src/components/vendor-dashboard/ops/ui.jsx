@@ -35,17 +35,23 @@ export function useLoad(load, deps = [], { intervalMs = 15000 } = {}) {
     };
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Only the latest request counts: when the filters change, an older answer
+  // arriving late must not replace the newer one.
+  const latest = useRef(0);
   const run = useCallback(async () => {
+    latest.current += 1;
+    const mine = latest.current;
+    const current = () => alive.current && mine === latest.current;
     try {
       const result = await load();
-      if (alive.current) {
+      if (current()) {
         setData(result);
         setError('');
       }
     } catch (err) {
-      if (alive.current) setError(err.message || 'Could not load this page.');
+      if (current()) setError(err.message || 'Could not load this page.');
     } finally {
-      if (alive.current) setLoading(false);
+      if (current()) setLoading(false);
     }
   }, deps);
   useEffect(() => {

@@ -86,8 +86,8 @@ const NAV = [
   { to: '/vendor-dashboard/inventory', label: 'Inventory', icon: Boxes, perm: ['inventory.view', 'inventory.view_alerts', 'inventory.purchase_orders', 'inventory.receive_deliveries'], route: 'GET /vendor/inventory' },
   { to: '/vendor-dashboard/finance', label: 'Finance', icon: Landmark, perm: ['finance.expenses_view', 'finance.profit_loss', 'finance.transactions'] },
   // Optional modules (shown only when the kitchen has them on).
-  { to: '/vendor-dashboard/store', label: 'Store', icon: ShoppingBag, module: 'store', perm: ['store.view', 'store.products', 'store.orders'] },
-  { to: '/vendor-dashboard/programmes', label: 'Programmes', icon: GraduationCap, module: 'programmes', perm: ['programmes.view', 'programmes.manage', 'programmes.cohorts', 'programmes.applications', 'programmes.participants', 'programmes.attendance'] },
+  { to: '/vendor-dashboard/store', label: 'Store', icon: ShoppingBag, badgeKey: 'store', module: 'store', perm: ['store.view', 'store.products', 'store.orders'] },
+  { to: '/vendor-dashboard/programmes', label: 'Programmes', icon: GraduationCap, badgeKey: 'programmes', module: 'programmes', perm: ['programmes.view', 'programmes.manage', 'programmes.cohorts', 'programmes.applications', 'programmes.participants', 'programmes.attendance'] },
   { to: '/vendor-dashboard/report-builder', label: 'Report builder', icon: FileBarChart, perm: ['reports.sales', 'reports.orders', 'reports.financial', 'finance.revenue', 'finance.transactions', 'reports.payments', 'invoices.cashier_reports', 'reports.inventory', 'inventory.reports', 'reports.employees', 'staff.view_performance', 'reservations.view', 'programmes.view', 'store.view', 'reports.products', 'reports.customers', 'customers.view', 'orders.history'], route: 'GET /vendor/reports/preview' },
   { to: '/vendor-dashboard/reports', label: 'Reports', icon: BarChart3, perm: ['reports.sales', 'reports.orders', 'reports.products', 'reports.departments', 'reports.employees', 'reports.inventory', 'reports.financial', 'reports.payments', 'reports.customers', 'finance.revenue', 'overview.department_performance', 'overview.financial_summary'], route: 'GET /vendor/reports' },
   { to: '/vendor-dashboard/activity', label: 'Activity & security', icon: History, perm: ['audit.kitchen_logs', 'audit.employee_logs', 'audit.financial_logs', 'audit.permission_changes', 'audit.login_history', 'audit.security_events', 'overview.activity_logs', 'staff.view_activity', 'roles.history'], route: 'GET /vendor/activity' },
@@ -182,9 +182,22 @@ export default function VendorLayout() {
     .sort((a, b) => a.section - b.section || a.order - b.order);
   const staffName = workspace?.actor?.type === 'staff' ? workspace.actor.name : '';
   // New orders and tickets nobody has accepted: a repeating chime and a banner.
-  const newWork = workspace?.counts?.new_work || 0;
+  // Deliveries waiting for one of our couriers and new store orders ring the same way.
+  const wc = workspace?.counts || {};
+  const newOrders = wc.new_work || 0;
+  const newDeliveries = wc.deliveries_to_take || 0;
+  const newStore = wc.new_store_orders || 0;
+  const newWork = newOrders + newDeliveries + newStore;
   const chime = useNewWorkChime(newWork);
-  const workPage = visibleNav.some((item) => item.to === '/vendor-dashboard/kitchen') ? '/vendor-dashboard/kitchen' : '/vendor-dashboard/orders';
+  const workPage = newOrders
+    ? visibleNav.some((item) => item.to === '/vendor-dashboard/kitchen') ? '/vendor-dashboard/kitchen' : '/vendor-dashboard/orders'
+    : newDeliveries ? '/vendor-dashboard/deliveries' : '/vendor-dashboard/store?tab=orders';
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const newWorkText = [
+    newOrders && `${plural(newOrders, 'new order', 'new orders')} waiting to be accepted`,
+    newDeliveries && `${plural(newDeliveries, 'delivery', 'deliveries')} waiting for a courier`,
+    newStore && `${plural(newStore, 'store order', 'store orders')} to confirm`,
+  ].filter(Boolean).join(' · ');
   const [drawerOpen, setDrawerOpen] = useState(false);
   // The Settings group stays open while one of its pages is showing.
   const { pathname } = useLocation();
@@ -231,7 +244,9 @@ export default function VendorLayout() {
     if (item.badgeKey === 'floor') return workspace?.counts?.waiting_list || 0;
     if (item.badgeKey === 'myTables') return workspace?.counts?.my_tables || 0;
     if (item.badgeKey === 'packing') return workspace?.counts?.to_pack || 0;
-    if (item.badgeKey === 'deliveries') return workspace?.counts?.my_deliveries || 0;
+    if (item.badgeKey === 'deliveries') return (workspace?.counts?.my_deliveries || 0) + (workspace?.counts?.deliveries_to_take || 0);
+    if (item.badgeKey === 'store') return workspace?.counts?.store_to_pack || 0;
+    if (item.badgeKey === 'programmes') return workspace?.counts?.applications_to_review || 0;
     if (item.badgeKey === 'bookings') return workspace?.counts?.bookings_to_confirm || 0;
     return 0;
   };
@@ -435,7 +450,7 @@ export default function VendorLayout() {
               <div className={`mb-5 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 text-sm ${chime.ringing ? 'bg-[#2b1206] text-white shadow-lg animate-pulse' : 'bg-white border border-stone-200 text-stone-700'}`} role="status">
                 <BellRing className="w-5 h-5 flex-shrink-0" />
                 <span className="font-bold flex-1 min-w-[10rem]">
-                  {newWork} new {newWork === 1 ? 'order' : 'orders'} waiting to be accepted
+                  {newWorkText}
                 </span>
                 <NavLink to={workPage} onClick={chime.acknowledge} className={`px-3 py-1.5 rounded-full text-xs font-bold ${chime.ringing ? 'bg-white text-[#2b1206]' : 'bg-[#2b1206] text-white'}`}>Open</NavLink>
                 {chime.ringing && <button type="button" onClick={chime.acknowledge} className="px-3 py-1.5 rounded-full text-xs font-bold border border-white/60">Got it</button>}

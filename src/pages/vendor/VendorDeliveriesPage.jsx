@@ -4,6 +4,8 @@ import { kitchenApi } from '../../api/kitchenApi';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Field, Loading, Modal, Stat, inputClass, money, minutesAgo, useLoad, useAction } from '../../components/vendor-dashboard/ops/ui';
 
+const minutesLeft = (until) => Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 60000));
+
 const COURIER = {
   unassigned: { label: 'No courier', tone: 'stone' },
   assigned: { label: 'Assigned', tone: 'blue' },
@@ -16,6 +18,7 @@ const COURIER = {
   returned: { label: 'Returned', tone: 'red' },
   cancelled: { label: 'Cancelled', tone: 'stone' },
   kitchenlink_worker: { label: 'KitchenLink worker', tone: 'brown' },
+  offered_to_couriers: { label: 'Waiting for our courier', tone: 'amber' },
   waiting_worker: { label: 'Finding a worker', tone: 'stone' },
 };
 // The next step a courier can take (the server checks it again).
@@ -36,7 +39,9 @@ const NEXT = {
 export default function VendorDeliveriesPage() {
   const { can } = useVendor();
   const coordinator = ['delivery.view_orders', 'delivery.assign_workers', 'delivery.create_assignments', 'delivery.change_assignments', 'delivery.track'].some((p) => can(p));
-  const [mine, setMine] = useState(!coordinator);
+  // Decided once permissions are known (they load after the first render): coordinators see every delivery.
+  const [picked, setMine] = useState(null);
+  const mine = picked ?? !coordinator;
   const { data, error, loading, reload } = useLoad(() => kitchenApi.deliveries(mine ? { mine: 'true' } : {}), [mine], { intervalMs: 8000 });
   const action = useAction();
   const [step, setStep] = useState(null); // { order, status }
@@ -51,6 +56,7 @@ export default function VendorDeliveriesPage() {
     <div className="space-y-5">
       <PageHeader
         title={data?.coordinator ? 'Deliveries' : 'My deliveries'}
+        subtitle={data?.coordinator ? 'Every delivery order: KitchenLink workers and your own couriers.' : 'Deliveries waiting for a courier, and the ones you took. You get an alert and an SMS for each new one.'}
         actions={coordinator && can('delivery.drive') ? <Button variant="soft" onClick={() => setMine(!mine)}>{mine ? 'All deliveries' : 'Only mine'}</Button> : null}
       />
       <ErrorNote message={error || action.error} />
@@ -74,7 +80,7 @@ export default function VendorDeliveriesPage() {
                 <div className="flex items-start justify-between gap-2" style={{ animationDelay: `${i * 30}ms` }}>
                   <div>
                     <p className="font-black text-gray-900">{d.order_number}</p>
-                    <p className="text-[11px] text-stone-500">{d.by === 'kitchen' ? 'Delivered by the kitchen' : 'KitchenLink delivery'} · {minutesAgo(d.created_at)}</p>
+                    <p className="text-[11px] text-stone-500">{d.by === 'kitchen' ? 'Delivered by the kitchen' : d.offer_until ? 'For our couriers first' : 'KitchenLink delivery'} · {minutesAgo(d.created_at)}</p>
                   </div>
                   <Badge tone={st.tone}>{st.label}</Badge>
                 </div>
@@ -87,16 +93,25 @@ export default function VendorDeliveriesPage() {
                   {!d.ready && <Badge>Still cooking</Badge>}
                   {d.courier && data.coordinator && <Badge tone="brown"><Bike className="w-3 h-3" /> {d.courier.name}</Badge>}
                   {data.coordinator && d.total_rwf !== undefined && <Badge>{money(d.total_rwf)}</Badge>}
+                  {data.coordinator && d.by === 'kitchen' && d.delivery_fee_rwf > 0 && <Badge tone="emerald">Fee {money(d.delivery_fee_rwf)} is ours</Badge>}
+                  {d.offer_until && <Badge tone="amber">{minutesLeft(d.offer_until)} min before KitchenLink workers get it</Badge>}
                 </div>
                 {d.last_note && <p className="text-[11px] text-stone-500 mt-2">{d.last_note}</p>}
 
-                {data.coordinator && d.by === 'kitchen' && (can('delivery.assign_workers') || can('delivery.create_assignments') || can('delivery.change_assignments')) && (
-                  <Field label="Courier">
+                {d.can_take && (
+                  <Button className="w-full mt-3" busy={action.busy === `t${d.id}`} onClick={() => act(`t${d.id}`, () => kitchenApi.takeDelivery(d.id))}><Bike className="w-4 h-4" /> I'll deliver it</Button>
+                )}
+
+                {data.coordinator && d.can_assign && (can('delivery.assign_workers') || can('delivery.create_assignments') || can('delivery.change_assignments')) && (
+                  <Field label={d.by === 'kitchen' ? 'Courier' : 'Give it to one of our couriers'}>
                     <select className={`${inputClass} mt-1`} value={d.courier?.staff_id || ''} onChange={(e) => act(`c${d.id}`, () => (e.target.value ? kitchenApi.setCourier(d.id, e.target.value) : kitchenApi.cancelCourier(d.id)))}>
                       <option value="">No courier</option>
                       {(data.couriers || []).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active_deliveries ? ` (${c.active_deliveries} out)` : ''}</option>)}
                     </select>
                   </Field>
+                )}
+                {data.coordinator && d.can_release && (
+                  <Button variant="secondary" className="w-full mt-2 !py-2 !text-xs" busy={action.busy === `r${d.id}`} onClick={() => window.confirm(`Send ${d.order_number} to KitchenLink delivery workers? ${d.by === 'kitchen' ? 'The delivery fee goes to them.' : ''}`) && act(`r${d.id}`, () => kitchenApi.releaseDelivery(d.id))}>Send to KitchenLink delivery workers</Button>
                 )}
 
                 {isMine && d.by === 'kitchen' && d.courier && (

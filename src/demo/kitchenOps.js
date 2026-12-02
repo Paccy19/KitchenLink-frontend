@@ -70,7 +70,7 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
         suppliers: [],
         activity: [],
         menuPhotos: [],
-        operations: { payment_timing: 'after_service', table_ordering_enabled: true, allow_partial_service: true, inventory_auto_deduct: false },
+        operations: { payment_timing: 'after_service', table_ordering_enabled: true, allow_partial_service: true, inventory_auto_deduct: false, delivery: { own_couriers_first: false, courier_window_minutes: 5 } },
       };
     }
     return state.kitchenOps[vendorId];
@@ -664,6 +664,7 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['PATCH', '/vendor/orders/:id/items/:itemId'], ['DELETE', '/vendor/orders/:id/items/:itemId'], ['PATCH', '/vendor/orders/:id/items/:itemId/department'],
       ['POST', '/vendor/orders/:id/reopen'], ['PUT', '/vendor/orders/:id/table'], ['POST', '/vendor/orders/:id/claim'],
       ['PUT', '/vendor/orders/:id/courier'], ['DELETE', '/vendor/orders/:id/courier'], ['PATCH', '/vendor/orders/:id/courier/status'],
+      ['POST', '/vendor/orders/:id/courier/take'], ['POST', '/vendor/orders/:id/courier/release'],
       ['PATCH', '/vendor/kitchen/orders/:o/tickets/:t/pause'], ['POST', '/vendor/kitchen/orders/:o/tickets/:t/cancel'], ['PATCH', '/vendor/kitchen/orders/:o/tickets/:t/assign'],
       ['POST', '/vendor/tables/:id/merge'], ['POST', '/vendor/invoices/:id/split'], ['POST', '/vendor/invoices/:id/cancel'],
       ['POST', '/vendor/invoices/:id/apply-code'], ['PUT', '/vendor/invoices/:id/customer'], ['POST', '/vendor/invoices/:id/redeem-points'],
