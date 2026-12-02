@@ -26,16 +26,32 @@ import {
 /** Each Settings dropdown option (sidebar) opens one of these. */
 const SECTIONS = {
   profile: { label: 'Profile & account security', Body: ProfileSection },
-  rules: { label: 'Delivery & pickup rules', Body: DeliveryRulesCard },
+  // Everything about delivery on one page: rules, the fee by distance, its records, timing.
+  delivery: { label: 'Delivery and fees', Body: DeliverySection },
   'bank-accounts': { label: 'Bank account numbers', Body: BankFormatsCard },
-  // Standard delivery fee: per meter (otherwise the standard formula).
-  'delivery-fees': { label: 'Delivery fee by distance', Body: PerMeterFeeCard },
-  'delivery-fee-records': { label: 'Delivery fee records', Body: DeliveryFeeRecordsCard },
-  'delivery-timing': { label: 'Delivery timing', Body: DeliveryTimingCard },
 };
+// The old separate delivery pages open the combined one.
+const OLD = { rules: 'delivery', 'delivery-fees': 'delivery', 'delivery-fee-records': 'delivery', 'delivery-timing': 'delivery' };
+
+function DeliverySection() {
+  const { can } = useAdmin();
+  return (
+    <div className="space-y-6">
+      {can('dashboard:read') && <DeliveryRulesCard />}
+      {can('deliveries:read') && (
+        <>
+          <PerMeterFeeCard />
+          <DeliveryTimingCard />
+          <DeliveryFeeRecordsCard />
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function AdminSettingsPage() {
   const { section } = useParams();
+  if (OLD[section]) return <Navigate to={`/admin-dashboard/settings/${OLD[section]}`} replace />;
   const current = SECTIONS[section];
   if (!current) return <Navigate to="/admin-dashboard/settings/profile" replace />;
   const { label, Body } = current;

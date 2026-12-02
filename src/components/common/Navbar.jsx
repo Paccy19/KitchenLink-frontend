@@ -32,6 +32,7 @@ import { notificationLink } from '../../utils/notificationLink';
 import FadeImage from './FadeImage';
 import NotificationPopups from './NotificationPopups';
 import ThemeToggle from './ThemeToggle';
+import { LanguageSwitch } from '../../i18n/LanguageContext';
 import useSupportUnread from '../../hooks/useSupportUnread';
 import { chatApi } from '../../api/endpoints';
 import {
@@ -88,7 +89,6 @@ export default function Navbar() {
   // choosing to visit the marketplace, and only while browsing marketplace/shop pages.
   const isMarketplacePath =
     pathname === '/vendors' ||
-    pathname === '/vendors/map' ||
     /^\/vendor\/[^/]+$/.test(pathname);
   // This header only shows outside the Vendor Dashboard, so a signed-in vendor
   // seeing it is visiting the marketplace: always offer the way back (also after a refresh).
@@ -227,7 +227,7 @@ export default function Navbar() {
             }}
             className="hidden xl:block flex-1 min-w-0 max-w-lg mx-2"
           >
-            <label htmlFor="header-search" className="sr-only">Search for meals, restaurants, or cuisines</label>
+            <label htmlFor="header-search" className="sr-only">What do you want to eat?</label>
             <div className="relative">
               <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
@@ -235,7 +235,7 @@ export default function Navbar() {
                 type="search"
                 value={headerQuery}
                 onChange={(event) => setHeaderQuery(event.target.value)}
-                placeholder="Search for meals, restaurants, or cuisines..."
+                placeholder="What do you want to eat?"
                 autoComplete="off"
                 className="w-full pl-11 pr-4 py-2.5 rounded-full bg-[#faf6f2] border border-[#ebd7c5] text-sm text-gray-900 placeholder:text-stone-400 focus:bg-white focus:border-[#f28c18] focus:ring-4 focus:ring-[#f28c18]/15 outline-none transition"
               />
@@ -261,30 +261,23 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* Quick Link: Pre-Orders */}
+            {/* Kitchens (the list and its map) */}
             <Link
-              to="/vendors?filter=preorder"
-              className="theme-primary-pill hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#3d1b0c] bg-[#faf6f2] hover:bg-[#f5ebe1] border border-[#ebd7c5] transition hover:-translate-y-0.5 hover:shadow-sm"
+              to="/vendors"
+              className="theme-primary-pill hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#3d1b0c] bg-[#faf6f2] hover:bg-[#f5ebe1] border border-[#ebd7c5] transition"
             >
-              <CalendarDays className="w-3.5 h-3.5 text-[#6d391d]" />
-              <span>Tomorrow's Specials</span>
+              <Store className="w-3.5 h-3.5 text-[#6d391d]" />
+              <span>Kitchens</span>
             </Link>
 
-            {/* Quick Link: Nearby Map */}
-            <Link
-              to="/vendors/map"
-              className="theme-primary-pill hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#3d1b0c] bg-[#faf6f2] hover:bg-[#f5ebe1] border border-[#ebd7c5] transition hover:-translate-y-0.5 hover:shadow-sm"
-            >
-              <Map className="w-3.5 h-3.5 text-[#6d391d]" />
-              <span>Nearby Map</span>
-            </Link>
+            <LanguageSwitch compact />
 
             {/* Cart Trigger Button */}
             <button
-              onClick={() => setIsCartOpen(true)}
+              onClick={() => (totalItemCount > 0 ? navigate('/checkout') : setIsCartOpen(true))}
               className="theme-primary-pill relative flex items-center p-2.5 rounded-xl bg-[#faf6f2] hover:bg-[#f5ebe1] text-[#3d1b0c] border border-[#ebd7c5] transition group active:scale-95"
-              aria-label={`View cart${totalItemCount ? `, ${totalItemCount} ${totalItemCount === 1 ? 'item' : 'items'}` : ''}`}
-              title="Cart"
+              aria-label="Basket"
+              title="Basket"
             >
               <ShoppingBag className="w-4 h-4 group-hover:scale-110 text-[#6d391d] transition-transform" />
               {totalItemCount > 0 && (
@@ -294,21 +287,6 @@ export default function Navbar() {
               )}
             </button>
 
-            <ThemeToggle />
-
-            <Link
-              to="/wishlist"
-              aria-label={`Saved dishes${wishlistItems.length ? `, ${wishlistItems.length} ${wishlistItems.length === 1 ? 'item' : 'items'}` : ''}`}
-              title="Saved dishes"
-              className="relative hidden lg:flex p-2.5 rounded-xl border border-gray-200 bg-white text-rose-600 hover:bg-rose-50 transition"
-            >
-              <Heart className="w-4 h-4" />
-              {wishlistItems.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center font-bold">
-                  {wishlistItems.length}
-                </span>
-              )}
-            </Link>
 
             {/* Notifications bell */}
             {isAuthenticated && (
@@ -419,17 +397,21 @@ export default function Navbar() {
 
                     {accountRole === 'customer' && (
                       <>
-                        <Link to="/profile" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
-                          <User className="w-4 h-4 text-stone-400" />
-                          <span>My Profile &amp; Addresses</span>
-                        </Link>
                         <Link to="/orders" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
                           <ListOrdered className="w-4 h-4 text-stone-400" />
-                          <span>Order History</span>
+                          <span>My orders</span>
                         </Link>
-                        <Link to="/messages" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
-                          <MessageCircle className="w-4 h-4 text-stone-400" />
-                          <span>Messages</span>
+                        <Link to="/profile" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
+                          <User className="w-4 h-4 text-stone-400" />
+                          <span>My account</span>
+                        </Link>
+                        <Link to="/profile?tab=saved" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
+                          <Heart className="w-4 h-4 text-rose-500" />
+                          <span>Saved dishes</span>
+                        </Link>
+                        <Link to="/support" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
+                          <LifeBuoy className="w-4 h-4 text-stone-400" />
+                          <span>Help</span>
                           {chatUnread > 0 && (
                             <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-[#542813] text-white text-[10px] font-black flex items-center justify-center">
                               {chatUnread}
@@ -438,19 +420,7 @@ export default function Navbar() {
                         </Link>
                         <Link to="/special-deliveries" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
                           <Truck className="w-4 h-4 text-stone-400" />
-                          <span>Special Deliveries</span>
-                        </Link>
-                        <Link to="/wishlist" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
-                          <Heart className="w-4 h-4 text-rose-500" />
-                          <span>Saved Dishes</span>
-                        </Link>
-                        <Link to="/track" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
-                          <Clock className="w-4 h-4 text-stone-400" />
-                          <span>Track Active Order</span>
-                        </Link>
-                        <Link to="/support" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
-                          <LifeBuoy className="w-4 h-4 text-stone-400" />
-                          <span>Help &amp; Support</span>
+                          <span>Big event orders</span>
                         </Link>
                       </>
                     )}
@@ -556,13 +526,14 @@ export default function Navbar() {
                     )}
 
                     <div className="border-t border-stone-100 my-1"></div>
+                    <div className="px-4 py-2 flex items-center justify-between text-sm text-stone-700"><span>Dark screen</span><ThemeToggle /></div>
 
                     <button
                       onClick={handleAccountLogout}
                       className="w-full text-left flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition"
                     >
                       <LogOut className="w-4 h-4 text-red-500" />
-                      <span>Sign Out</span>
+                      <span>Sign out</span>
                     </button>
                   </div>
                 )}
@@ -570,17 +541,11 @@ export default function Navbar() {
             ) : (
               <div className="flex items-center gap-2">
                 <Link
-                  to="/signup"
-                  className="px-3 py-2.5 rounded-full border border-stone-200 bg-white hover:bg-[#faf6f2] text-[#542813] font-bold text-xs sm:text-sm transition-all active:scale-95"
-                >
-                  Sign Up
-                </Link>
-                <Link
                   to="/login"
                   className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#3d1b0c] hover:bg-[#2b1206] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#2b1206]/20 transition-all active:scale-95"
                 >
                   <User className="w-4 h-4 text-[#f7a23b]" />
-                  <span>Sign In</span>
+                  <span>Sign in</span>
                 </Link>
               </div>
             )}
@@ -589,46 +554,14 @@ export default function Navbar() {
 
         </div>
 
-        {/* Mobile quick links: the same shortcuts as the desktop bar, in their
-            own row since they don't fit beside the logo on small screens. */}
-        <div className="lg:hidden flex items-center gap-2 pb-3 overflow-x-auto">
-          {showBackToDriver && (
-            <Link
-              to="/driver-dashboard"
-              onClick={exitDriverMarketplace}
-              className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#12301c] bg-[#f2f8ee] hover:bg-[#e6f2de] border border-[#d9e5d0] transition"
-            >
+        {showBackToDriver && (
+          <div className="lg:hidden pb-3">
+            <Link to="/driver-dashboard" onClick={exitDriverMarketplace} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#12301c] bg-[#f2f8ee] border border-[#d9e5d0]">
               <Bike className="w-3.5 h-3.5 text-[#3b5327]" />
               <span>Driver Dashboard</span>
             </Link>
-          )}
-          <Link
-            to="/vendors?filter=preorder"
-            className="theme-primary-pill flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#3d1b0c] bg-[#faf6f2] hover:bg-[#f5ebe1] border border-[#ebd7c5] transition"
-          >
-            <CalendarDays className="w-3.5 h-3.5 text-[#6d391d]" />
-            <span>Tomorrow's Specials</span>
-          </Link>
-          <Link
-            to="/vendors/map"
-            className="theme-primary-pill flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#3d1b0c] bg-[#faf6f2] hover:bg-[#f5ebe1] border border-[#ebd7c5] transition"
-          >
-            <Map className="w-3.5 h-3.5 text-[#6d391d]" />
-            <span>Nearby Map</span>
-          </Link>
-          <Link
-            to="/wishlist"
-            className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-gray-200 bg-white text-rose-600 hover:bg-rose-50 transition"
-          >
-            <Heart className="w-3.5 h-3.5" />
-            <span>Saved</span>
-            {wishlistItems.length > 0 && (
-              <span className="min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center font-bold">
-                {wishlistItems.length}
-              </span>
-            )}
-          </Link>
-        </div>
+          </div>
+        )}
 
       </div>
     </header>

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { shrinkAvatar } from '../utils/shrinkImage';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import WishlistPage from './WishlistPage';
 import { 
   User, 
   MapPin, 
@@ -12,7 +13,8 @@ import {
   Check, 
   Smartphone,
   Edit2,
-  Camera
+  Camera,
+  Heart,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import FadeImage from '../components/common/FadeImage';
@@ -105,7 +107,9 @@ export default function ProfilePage() {
     deleteAddress, 
     setDefaultAddress 
   } = useAuth();
-  const [activeTab, setActiveTab] = useState('addresses');
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get('tab') === 'saved' ? 'saved' : 'addresses';
+  const setActiveTab = (tab) => setParams(tab === 'saved' ? { tab: 'saved' } : {}, { replace: true });
   const [avatarUrl, setAvatarUrl] = useState(user.avatar);
   const avatarInputRef = useRef(null);
   
@@ -254,7 +258,7 @@ export default function ProfilePage() {
             )}
             {!isEditing && profileError && <p className="mt-1 text-[11px] font-semibold text-red-600">{profileError}</p>}
             <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-              Verified Customer Account
+              My account
             </span>
           </div>
         </div>
@@ -265,14 +269,14 @@ export default function ProfilePage() {
             className="px-4 py-2 rounded-xl bg-[#faf6f2] hover:bg-[#f5ebe1] text-[#3d1b0c] border border-[#ebd7c5] font-bold text-xs flex items-center gap-1.5 transition active:scale-95"
           >
             <ListOrdered className="w-4 h-4 text-[#6d391d]" />
-            <span>Order History</span>
+            <span>My orders</span>
           </Link>
           <button
             onClick={() => setIsEditing(!isEditing)}
             className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center gap-1.5 transition active:scale-95"
           >
             <Edit2 className="w-3.5 h-3.5" />
-            <span>{isEditing ? 'Cancel' : 'Edit Profile'}</span>
+            <span>{isEditing ? 'Cancel' : 'Change my details'}</span>
           </button>
         </div>
       </div>
@@ -338,19 +342,19 @@ export default function ProfilePage() {
           }`}
         >
           <MapPin className="w-4 h-4 text-[#8a5332]" />
-          <span>Saved Addresses ({user.addresses?.length || 0})</span>
+          <span>My addresses ({user.addresses?.length || 0})</span>
         </button>
 
         <button
-          onClick={() => setActiveTab('payments')}
+          onClick={() => setActiveTab('saved')}
           className={`pb-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
-            activeTab === 'payments'
+            activeTab === 'saved'
               ? 'border-[#542813] text-[#542813]'
               : 'border-transparent text-stone-500 hover:text-stone-900'
           }`}
         >
-          <CreditCard className="w-4 h-4" />
-          <span>Payment Methods</span>
+          <Heart className="w-4 h-4 text-rose-500" />
+          <span>Saved dishes</span>
         </button>
 
       </div>
@@ -359,7 +363,7 @@ export default function ProfilePage() {
       {activeTab === 'addresses' && (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="font-extrabold text-base text-gray-900">Your Delivery Addresses</h3>
+            <h3 className="font-extrabold text-base text-gray-900">My addresses</h3>
             {!showAddAddr && (
               <button
                 onClick={() => setShowAddAddr(true)}
@@ -479,32 +483,8 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* Tab 2: Saved Payment Methods */}
-      {activeTab === 'payments' && (
-        <div className="space-y-4">
-          <h3 className="font-extrabold text-base text-gray-900">Saved Payment Channels</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {user.savedPaymentMethods?.map((pay) => (
-              <div key={pay.id} className="p-5 bg-white rounded-3xl border border-stone-200/80 shadow-sm flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#faf6f2] text-[#542813] border border-[#ebd7c5] flex items-center justify-center shadow-sm">
-                    {pay.type === 'Mobile Money' ? <Smartphone className="w-5 h-5 text-[#6d391d]" /> : <CreditCard className="w-5 h-5 text-[#6d391d]" />}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-gray-900">{pay.provider}</h4>
-                    <p className="text-xs text-stone-500">{pay.number}</p>
-                  </div>
-                </div>
-                {pay.isDefault && (
-                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-                    Default
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Tab 2: saved dishes (what used to be the separate Saved page) */}
+      {activeTab === 'saved' && <WishlistPage embedded />}
 
     </div>
   );

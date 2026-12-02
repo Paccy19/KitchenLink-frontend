@@ -1,13 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Bike, MapPin, Plus, Store, UtensilsCrossed } from 'lucide-react';
 import DineInEntry from './DineInEntry';
 import StepCard from './StepCard';
 import KitchenLocationFields from '../vendor-dashboard/KitchenLocationFields';
 
 const FULFILLMENT_OPTIONS = [
-  { id: 'delivery', label: 'Deliver to me', hint: 'A delivery worker brings it', icon: Bike },
-  { id: 'pickup', label: "I'll pick it up", hint: 'Collect at the kitchen · no delivery fee', icon: Store },
-  { id: 'dine_in', label: "I'm at the restaurant", hint: 'Served at your table', icon: UtensilsCrossed },
+  { id: 'delivery', label: 'Bring it to me', hint: 'Someone brings it to you', icon: Bike },
+  { id: 'pickup', label: "I'll pick it up", hint: 'Get it at the kitchen. No delivery cost.', icon: Store },
 ];
 
 /** The map pin of a saved address ({ lat, lng } numbers), or null when it has none. */
@@ -20,6 +19,22 @@ export const addressPoint = (address) => {
 };
 
 const EMPTY_FORM = { title: 'Home', area: '', street: '', coords: { lat: '', lng: '' }, instructions: '' };
+
+/** The place from the form, once it is on the map (the words are optional: the pin is what counts). */
+const placeFromForm = (form) => {
+  const lat = Number(form.coords.lat);
+  const lng = Number(form.coords.lng);
+  if (form.coords.lat === '' || form.coords.lng === '' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return {
+    title: form.title.trim() || 'Home',
+    street: form.street.trim() || 'Place on the map',
+    district: form.area.trim(),
+    city: 'Kigali',
+    instructions: form.instructions.trim(),
+    lat,
+    lng,
+  };
+};
 
 const inputClass = (error) =>
   `w-full p-2.5 text-xs rounded-xl border bg-white outline-none focus:border-[#542813] ${
@@ -42,12 +57,15 @@ export default function FulfillmentSection({
   onAddAddress,
   onUpdateAddress,
   onError,
+  // The place being typed, before "Save": checkout can order with it straight away.
+  onDraft = () => {},
 }) {
   const isPickup = fulfillment === 'pickup';
   const isDineIn = fulfillment === 'dine_in';
 
   // The address form: a new address, or `editingId` when pinning a saved one.
-  const [showForm, setShowForm] = useState(false);
+  // No address saved yet: it is open straight away (one tap less).
+  const [showForm, setShowForm] = useState(() => !(addresses && addresses.length));
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -72,6 +90,11 @@ export default function FulfillmentSection({
     setShowForm(true);
   };
 
+  useEffect(() => {
+    onDraft(showForm && !editingId ? placeFromForm(form) : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showForm, editingId, form]);
+
   const closeForm = () => {
     setShowForm(false);
     setEditingId(null);
@@ -80,29 +103,14 @@ export default function FulfillmentSection({
 
   const handleSave = (e) => {
     e.preventDefault();
-    const next = {};
-    if (!form.area.trim()) next.area = 'Enter your area (e.g. Kicukiro, Nyamirambo).';
-    if (!form.street.trim()) next.address = 'Enter your street or a landmark.';
-    const lat = Number(form.coords.lat);
-    const lng = Number(form.coords.lng);
-    if (form.coords.lat === '' || form.coords.lng === '' || !Number.isFinite(lat) || !Number.isFinite(lng)) {
-      next.coords = 'Put the pin on your delivery spot: search your street, tap the map, or use your current location.';
-    }
-    setErrors(next);
-    if (Object.keys(next).length) {
-      onError(Object.values(next)[0]);
+    const saved = placeFromForm(form);
+    if (!saved) {
+      const next = { coords: 'Show us the place on the map: tap "Use where I am now", or tap the map.' };
+      setErrors(next);
+      onError(next.coords);
       return;
     }
-
-    const saved = {
-      title: form.title.trim() || 'Home',
-      street: form.street.trim(),
-      district: form.area.trim(),
-      city: 'Kigali',
-      instructions: form.instructions.trim(),
-      lat,
-      lng,
-    };
+    setErrors({});
     if (editingId) {
       onUpdateAddress(editingId, saved);
       onSelectAddress(editingId);
@@ -117,7 +125,7 @@ export default function FulfillmentSection({
   return (
     <StepCard
       step={1}
-      title={isDineIn ? 'At the restaurant' : isPickup ? 'Pickup at the kitchen' : 'Delivery Destination'}
+      title={isDineIn ? 'At the restaurant' : 'How do you get it?'}
       action={
         !isPickup && !isDineIn && !showForm && (
           <button
@@ -125,12 +133,12 @@ export default function FulfillmentSection({
             className="text-xs font-bold text-[#542813] hover:underline flex items-center gap-1 whitespace-nowrap flex-shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Location</span>
+            <span>New place</span>
           </button>
         )
       }
     >
-      <div role="radiogroup" aria-label="How do you want to get your order?" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div role="radiogroup" aria-label="How do you get it?" className="grid grid-cols-2 gap-2.5">
         {FULFILLMENT_OPTIONS.map((option) => {
           const Icon = option.icon;
           const selected = fulfillment === option.id;
@@ -157,6 +165,10 @@ export default function FulfillmentSection({
         })}
       </div>
 
+      <button type="button" onClick={() => onFulfillmentChange(isDineIn ? 'delivery' : 'dine_in')} className="text-xs font-bold text-[#542813] underline underline-offset-2">
+        {isDineIn ? 'Not at the restaurant? Go back' : 'Eating at the restaurant now? Order from your table'}
+      </button>
+
       {isDineIn ? (
         <DineInEntry activeVendor={activeVendor} />
       ) : isPickup ? (
@@ -164,12 +176,11 @@ export default function FulfillmentSection({
           <Store className="w-5 h-5 text-[#8a5332] flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-bold text-[#3d1b0c]">
-              Collect from {activeVendor?.name || 'the kitchen'}
+              Get it at {activeVendor?.name || 'the kitchen'}
               {activeVendor?.location ? ` · ${activeVendor.location}` : ''}
             </p>
             <p className="text-stone-600 mt-0.5">
-              Your 6-digit pickup code shows on your order page as soon as you order. We tell you when the food
-              is ready; give the code at the counter to collect it.
+              After you order, you get a code. We tell you when it is ready. Show the code at the kitchen.
             </p>
           </div>
         </div>
@@ -212,7 +223,7 @@ export default function FulfillmentSection({
                     {!pinned && (
                       <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-amber-800 font-semibold">
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>No map pin yet, so the delivery fee can't be calculated.</span>
+                        <span>We need this place on the map to know the delivery price.</span>
                         <button
                           type="button"
                           onClick={(event) => {
@@ -221,7 +232,7 @@ export default function FulfillmentSection({
                           }}
                           className="underline font-bold"
                         >
-                          Add the pin
+                          Show it on the map
                         </button>
                       </p>
                     )}
@@ -231,13 +242,13 @@ export default function FulfillmentSection({
             })
           ) : (
             <div className="text-xs text-stone-500 space-y-2">
-              <p>No saved addresses yet. Add where we should deliver:</p>
+              <p>Where should we bring it?</p>
               <button
                 type="button"
                 onClick={openNew}
                 className="inline-flex items-center gap-1 font-bold text-[#542813] hover:underline"
               >
-                <Plus className="w-3.5 h-3.5" /> Add a delivery location
+                <Plus className="w-3.5 h-3.5" /> Add a place
               </button>
             </div>
           )}
@@ -245,18 +256,8 @@ export default function FulfillmentSection({
       ) : (
         <form onSubmit={handleSave} className="p-4 bg-stone-50 rounded-2xl space-y-3 border border-stone-200">
           <div className="font-bold text-xs text-stone-800">
-            {editingId ? 'Pin this address on the map' : 'Add New Delivery Location'}
+            {editingId ? 'Show this place on the map' : 'Where should we bring it?'}
           </div>
-          <p className="text-[11px] text-stone-500">
-            The delivery fee is calculated by road from the kitchen to this pin, so put it where the food should arrive.
-          </p>
-          <input
-            type="text"
-            value={form.title}
-            onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value.slice(0, 40) }))}
-            placeholder="Label (e.g. Home, Work)"
-            className={inputClass(false)}
-          />
           <KitchenLocationFields
             area={form.area}
             address={form.street}
@@ -272,17 +273,18 @@ export default function FulfillmentSection({
             }}
             errors={errors}
             inputClass={inputClass}
-            areaLabel="Area"
-            addressLabel="Street / landmark"
-            place="the delivery spot"
-            placeSpot="the exact spot where the food should arrive"
-            currentLocationHint="At the delivery address right now? Detect it. Ordering for somewhere else? Search the area and street, or tap the map."
+            areaLabel="Area (optional)"
+            addressLabel="Street or a place near you (optional)"
+            place="the place"
+            placeSpot="the place where we bring it"
+            simple
+            currentLocationHint="Are you there now? Tap Use where I am now. Somewhere else? Tap the map."
           />
           <input
             type="text"
             value={form.instructions}
             onChange={(e) => setForm((prev) => ({ ...prev, instructions: e.target.value }))}
-            placeholder="Delivery instructions for the delivery worker (e.g. Gate color, floor number)"
+            placeholder="Help us find you (optional): gate colour, floor..."
             className={inputClass(false)}
           />
           <div className="flex gap-2">
@@ -290,15 +292,17 @@ export default function FulfillmentSection({
               type="submit"
               className="px-4 py-2 bg-gradient-to-r from-[#2b1206] to-[#542813] text-white rounded-xl text-xs font-bold shadow-sm transition active:scale-95"
             >
-              {editingId ? 'Save Pin' : 'Save Address'}
+              Save this place
             </button>
-            <button
-              type="button"
-              onClick={closeForm}
-              className="px-4 py-2 bg-stone-200 text-stone-700 rounded-xl text-xs font-bold hover:bg-stone-300 transition"
-            >
-              Cancel
-            </button>
+            {addresses?.length > 0 && (
+              <button
+                type="button"
+                onClick={closeForm}
+                className="px-4 py-2 bg-stone-200 text-stone-700 rounded-xl text-xs font-bold hover:bg-stone-300 transition"
+              >
+                Cancel
+              </button>
+            )}
           </div>
         </form>
       )}

@@ -61,17 +61,17 @@ export default function OrdersHistoryPage() {
           className="inline-flex items-center gap-2 text-xs font-bold text-stone-600 hover:text-[#542813] transition"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Marketplace</span>
+          <span>Back</span>
         </Link>
       </div>
 
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-[#2b1206]">
-            Order History & Receipts
+            My orders
           </h1>
           <p className="text-xs text-stone-500 font-medium">
-            Review past meals, reorder favorites, and track live deliveries
+            Your orders, old and new.
           </p>
         </div>
       </div>
@@ -163,7 +163,7 @@ export default function OrdersHistoryPage() {
                         className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2b1206] to-[#542813] hover:from-[#3d1b0c] text-white font-bold text-xs flex items-center gap-1 shadow-sm transition active:scale-95"
                       >
                         <Clock className="w-3.5 h-3.5" />
-                        <span>Track Live</span>
+                        <span>Follow my order</span>
                       </button>
                     )}
                   </div>
@@ -208,7 +208,7 @@ export default function OrdersHistoryPage() {
                       onClick={() => handleTrackClick(order.id)}
                       className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs transition active:scale-95"
                     >
-                      View Details & Tracking
+                      See the order
                     </button>
 
                     <button
@@ -216,7 +216,7 @@ export default function OrdersHistoryPage() {
                       className="px-4 py-2 rounded-xl bg-[#faf6f2] hover:bg-[#f5ebe1] text-[#3d1b0c] border border-[#ebd7c5] font-bold text-xs flex items-center gap-1.5 transition active:scale-95"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Reorder Dishes</span>
+                      <span>Order again</span>
                     </button>
                   </div>
                 </div>

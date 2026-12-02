@@ -551,7 +551,7 @@ export default function VendorPage() {
             className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] hover:from-[#3d1b0c] hover:via-[#5c2810] hover:to-[#2c1206] text-white font-bold text-sm shadow-xl shadow-[#2b1206]/25 transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-40 disabled:shadow-none flex-shrink-0"
           >
             <ShoppingBag className="w-4 h-4 text-[#d9bda6]" aria-hidden="true" />
-            <span>View Cart</span>
+            <span>See my basket</span>
             {totalItemCount > 0 && (
               <span className="w-5 h-5 rounded-full bg-white/25 text-xs flex items-center justify-center font-black">
                 {totalItemCount}
@@ -636,16 +636,16 @@ function OrderPanel({ vendorName, items, otherKitchenItems, updateQuantity, onRe
               <span className="text-sm font-semibold text-stone-600">Subtotal</span>
               <span className="text-base font-black text-[#4e2410]">{formatRwf(total)}</span>
             </div>
-            <p className="text-[11px] text-stone-400">Delivery fee (or free pickup) is chosen at checkout.</p>
+            <p className="text-[11px] text-stone-400">You choose delivery or pick-up when you pay.</p>
             <button
               type="button"
               onClick={onCheckout}
               className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-black text-sm shadow-md transition hover:scale-[1.01] active:scale-95"
             >
-              Go to checkout
+              Pay now
             </button>
             <button type="button" onClick={onReview} className="w-full text-xs font-bold text-[#542813] hover:underline">
-              Review basket
+              See my basket
             </button>
           </div>
         </>

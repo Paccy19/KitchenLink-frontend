@@ -159,7 +159,7 @@ export default function VendorsMapPage() {
       ? 'Showing kitchens near your current location.'
       : source === 'manual'
         ? `Showing kitchens around ${currentLocation}.`
-        : 'Choose a neighbourhood or use your current location.';
+        : 'Choose your area, or use where you are now.';
 
   // The list follows the part of the map the customer is looking at.
   const inView = useMemo(
@@ -320,11 +320,11 @@ export default function VendorsMapPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-20 animate-fade-in">
       <Link
-        to={{ pathname: '/vendors', search: searchParams.toString() }}
+        to={{ pathname: '/vendors', search: (() => { const q = new URLSearchParams(searchParams); q.delete('view'); return q.toString(); })() }}
         className="inline-flex items-center gap-2 text-xs font-bold text-stone-500 hover:text-[#542813] transition mb-4"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Back to list</span>
+        <span>Show as a list</span>
       </Link>
 
       {/* Title on the left, the location selector on the right (under the
@@ -332,13 +332,13 @@ export default function VendorsMapPage() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="font-display text-3xl sm:text-4xl text-[#2b1206]">
-          {eventsOnly ? 'Big Event Kitchens · Map' : 'Open Kitchens · Map'}
+          {eventsOnly ? 'Big Event Kitchens · Map' : 'Kitchens on the map'}
         </h1>
         <p className="text-xs text-stone-500 mt-1 flex items-center gap-1.5 flex-wrap">
           <MapPin className="w-3.5 h-3.5 text-[#8a5332]" aria-hidden="true" />
           {eventsOnly
             ? `Open kitchens that can host ${guests ? `${guests} guests` : 'big events'}. Move and zoom the map to explore.`
-            : 'Every kitchen that is open right now. Move and zoom the map to explore.'}
+            : 'Kitchens open now. Move the map to see more.'}
           {eventsOnly && (
             <button
               type="button"

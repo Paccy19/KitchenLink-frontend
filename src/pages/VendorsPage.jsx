@@ -143,7 +143,7 @@ export default function VendorsPage() {
           className="inline-flex items-center gap-2 text-xs font-bold text-stone-500 hover:text-[#542813] transition mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to home</span>
+          <span>Back</span>
         </Link>
 
         <div className="mb-6">
@@ -227,7 +227,7 @@ export default function VendorsPage() {
         className="inline-flex items-center gap-2 text-xs font-bold text-stone-500 hover:text-[#542813] transition mb-4"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Back to home</span>
+        <span>Back</span>
       </Link>
 
       <div
@@ -290,11 +290,11 @@ export default function VendorsPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to={{ pathname: '/vendors/map', search: searchParams.toString() }}
+            to={{ pathname: '/vendors', search: (() => { const q = new URLSearchParams(searchParams); q.set('view', 'map'); return q.toString(); })() }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#2b1206] to-[#4e2410] shadow-md shadow-[#2b1206]/20 transition active:scale-95"
           >
             <Map className="w-3.5 h-3.5" aria-hidden="true" />
-            Map view
+            Show on a map
           </Link>
           <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 flex items-center gap-1">
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />

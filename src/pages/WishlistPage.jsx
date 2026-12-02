@@ -9,7 +9,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { formatRwf } from '../api/normalize';
 import FoodItemModal from '../components/vendor/FoodItemModal';
 
-export default function WishlistPage() {
+export default function WishlistPage({ embedded = false }) {
   const navigate = useNavigate();
   const { items, removeFromWishlist, apiError } = useWishlist();
   const { addToCart } = useCart();
@@ -31,15 +31,8 @@ export default function WishlistPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-      <Link
-        to="/"
-        className="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-orange-600 transition mb-5"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to marketplace
-      </Link>
-
+    <div className={embedded ? '' : 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10'}>
+      {!embedded && (
       <div className="flex items-end justify-between gap-4 mb-7">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-orange-600">Saved for later</p>
@@ -52,6 +45,7 @@ export default function WishlistPage() {
         </div>
         <Heart className="hidden sm:block w-10 h-10 text-rose-500 fill-rose-100" aria-hidden="true" />
       </div>
+      )}
 
       {apiError && (
         <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -62,8 +56,8 @@ export default function WishlistPage() {
       {items.length === 0 ? (
         <EmptyState
           icon={<Heart className="w-8 h-8" />}
-          title="Your wishlist is empty"
-          message="Save dishes from a kitchen menu and they will be waiting for you here."
+          title="No saved dishes yet"
+          message="Tap the heart on a dish to save it here."
           actionLabel="Explore kitchens"
           onAction={() => navigate('/vendors')}
         />

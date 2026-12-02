@@ -6,6 +6,7 @@ import App from './App';
 import './index.css';
 
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './i18n/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { LocationProvider } from './context/LocationContext';
 import { CartProvider } from './context/CartContext';
@@ -39,6 +40,7 @@ onDataChanged(() => {
 const render = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
+      <LanguageProvider>
       <ThemeProvider>
         <ToastProvider>
         <QueryClientProvider client={queryClient}>
@@ -66,6 +68,7 @@ const render = () => ReactDOM.createRoot(document.getElementById('root')).render
         </QueryClientProvider>
         </ToastProvider>
       </ThemeProvider>
+      </LanguageProvider>
     </ErrorBoundary>
   </React.StrictMode>,
 );

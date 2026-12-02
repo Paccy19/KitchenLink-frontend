@@ -37,39 +37,28 @@ export const ADMIN_SECTIONS = [
     label: 'Operations',
     items: [
       { to: '/admin-dashboard/orders', label: 'Orders', icon: ClipboardList, permission: 'orders:read' },
+      // Live deliveries and big-event deliveries (tabs).
       { to: '/admin-dashboard/deliveries', label: 'Deliveries', icon: Bike, permission: 'deliveries:read' },
-      // Big-event delivery pricing and special delivery negotiations.
-      { to: '/admin-dashboard/delivery-management', label: 'Delivery Management', icon: Truck, permission: 'deliveries:read' },
-      { to: '/admin-dashboard/vendors', label: 'Vendors', icon: Store, permission: 'vendors:read' },
-      { to: '/admin-dashboard/drivers', label: 'Delivery Workers', icon: Bike, permission: 'drivers:read' },
-      { to: '/admin-dashboard/users', label: 'Customers', icon: Users, permission: 'users:read' },
-      { to: '/admin-dashboard/categories', label: 'Categories', icon: Tags, permission: 'categories:read' },
-      // Optional kitchen modules (store, programmes, advanced reports).
-      { to: '/admin-dashboard/modules', label: 'Kitchen Modules', icon: Puzzle, permission: 'vendors:read' },
+      // Kitchens, delivery workers and customers (tabs).
+      { to: '/admin-dashboard/people', label: 'People', icon: Users, anyOf: ['vendors:read', 'drivers:read', 'users:read'] },
+      // Food categories and kitchen modules (tabs).
+      { to: '/admin-dashboard/kitchen-setup', label: 'Kitchen setup', icon: Puzzle, anyOf: ['categories:read', 'vendors:read'] },
     ],
   },
   {
     id: 'support',
     label: 'Support',
-    items: [
-      { to: '/admin-dashboard/complaints', label: 'Support & Complaints', icon: MessageSquareWarning, permission: 'complaints:read' },
-      { to: '/admin-dashboard/chats', label: 'Customer–Kitchen Chats', icon: MessagesSquare, permission: 'chats:read' },
-    ],
+    // Help requests and customer–kitchen chats (tabs).
+    items: [{ to: '/admin-dashboard/support', label: 'Support', icon: MessageSquareWarning, anyOf: ['complaints:read', 'chats:read'] }],
   },
   {
     id: 'finance',
-    label: 'Finance',
+    label: 'Money',
     items: [
-      { to: '/admin-dashboard/payments', label: 'Payments', icon: CreditCard, permission: 'payments:read' },
-      { to: '/admin-dashboard/payouts', label: 'Payouts', icon: Wallet, permission: 'payouts:read' },
-      { to: '/admin-dashboard/refunds', label: 'Refunds', icon: RotateCcw, permission: 'refunds:read' },
-      { to: '/admin-dashboard/books', label: 'Platform Books', icon: BookOpen, permission: 'wallet:read' },
+      // Payments, refunds, payouts and the platform books (tabs).
+      { to: '/admin-dashboard/money', label: 'Money', icon: CreditCard, anyOf: ['payments:read', 'refunds:read', 'payouts:read', 'wallet:read'] },
+      { to: '/admin-dashboard/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics:read' },
     ],
-  },
-  {
-    id: 'reports',
-    label: 'Reports',
-    items: [{ to: '/admin-dashboard/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics:read' }],
   },
   {
     id: 'owner',
@@ -91,11 +80,8 @@ export const ADMIN_SECTIONS = [
         // Shown as a dropdown in the sidebar; each option is its own page.
         children: [
           { to: '/admin-dashboard/settings/profile', label: 'Profile' },
-          { to: '/admin-dashboard/settings/rules', label: 'Delivery & pickup rules', permission: 'dashboard:read' },
+          { to: '/admin-dashboard/settings/delivery', label: 'Delivery and fees', anyOf: ['dashboard:read', 'deliveries:read'] },
           { to: '/admin-dashboard/settings/bank-accounts', label: 'Bank account numbers', permission: 'payouts:read' },
-          { to: '/admin-dashboard/settings/delivery-fees', label: 'Delivery fee by distance', permission: 'deliveries:read' },
-          { to: '/admin-dashboard/settings/delivery-fee-records', label: 'Delivery fee records', permission: 'deliveries:read' },
-          { to: '/admin-dashboard/settings/delivery-timing', label: 'Delivery timing', permission: 'deliveries:read' },
         ],
       },
     ],
@@ -103,7 +89,7 @@ export const ADMIN_SECTIONS = [
 ];
 
 export const allowed = (item, { can, isOwner }) =>
-  (!item.owner || isOwner) && (!item.permission || can(item.permission));
+  (!item.owner || isOwner) && (!item.permission || can(item.permission)) && (!item.anyOf || item.anyOf.some((p) => can(p)));
 
 const visibleItem = (item, access) =>
   item.children ? { ...item, children: item.children.filter((child) => allowed(child, access)) } : item;

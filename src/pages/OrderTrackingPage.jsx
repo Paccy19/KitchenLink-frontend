@@ -119,7 +119,7 @@ export default function OrderTrackingPage() {
           className="inline-flex items-center gap-2 text-xs font-bold text-stone-600 hover:text-[#542813] transition whitespace-nowrap"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Home</span>
+          <span>Back</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -490,7 +490,7 @@ export default function OrderTrackingPage() {
         <div className="lg:col-span-5">
           <div className="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm space-y-4">
             <h3 className="font-black text-base text-gray-900 border-b border-stone-100 pb-3">
-              Order Receipt
+              Receipt
             </h3>
 
             <div className="space-y-3">
@@ -521,7 +521,7 @@ export default function OrderTrackingPage() {
                 <span>{isPickup ? 'Free' : `${order.pricing.deliveryFee.toLocaleString()} RWF`}</span>
               </div>
               <div className="flex justify-between text-sm font-black text-gray-900 pt-2 border-t border-stone-200">
-                <span>{order.deposit && !order.deposit.balance_paid_at ? 'Total' : 'Total Paid'}</span>
+                <span>{order.deposit && !order.deposit.balance_paid_at ? 'Total' : 'Total paid'}</span>
                 <span className="text-[#4e2410]">{order.pricing.total.toLocaleString()} RWF</span>
               </div>
               {order.deposit && !order.deposit.balance_paid_at && (

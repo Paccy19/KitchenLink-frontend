@@ -42,7 +42,15 @@ Demo sign-ins: any phone number with code `123456` works for customers, `/vendor
 
 **Content Security Policy.** Production builds inject a CSP `<meta>` tag (`vite.config.js`). Connections are allowed only to `VITE_API_BASE_URL` and CARTO tiles, and images only to the API and uploads origin (`VITE_UPLOADS_ORIGIN`, defaulting to `VITE_API_PROXY`). A new outside service has to be added there, or the browser blocks it in production even though it works in dev.
 
-**Maps.** The nearby-kitchens map (`/vendors/map`) uses MapLibre GL with CARTO Voyager tiles (`src/lib/mapStyle.js`, optional `VITE_CARTO_API_KEY`). Location comes from GPS. If permission is denied it falls back to Kigali centre (`-1.9441, 30.0619`), or the user picks a neighbourhood manually. The choice persists in `localStorage` (`ofk_location_v1`).
+**Maps.** The kitchens map (`/vendors?view=map`, the List / Map switch on Kitchens) uses MapLibre GL with CARTO Voyager tiles (`src/lib/mapStyle.js`, optional `VITE_CARTO_API_KEY`). Location comes from GPS. If permission is denied it falls back to Kigali centre (`-1.9441, 30.0619`), or the user picks a neighbourhood manually. The choice persists in `localStorage` (`ofk_location_v1`).
+
+## Kinyarwanda
+
+The header switch (EN / RW, remembered in `localStorage.kl_language`) shows the site in Kinyarwanda. Components stay in English: `src/i18n/domTranslator.js` swaps any on-screen text (and `placeholder`, `aria-label`, `title`) found in `src/i18n/rw.js` (`phrases`: exact English → Kinyarwanda; `patterns`: phrases with a name or number). Anything not in the dictionary (dish and kitchen names) stays as is; mark text that must never change with `data-no-translate`. For strings built in code (toasts, `confirm`), use `useLanguage().t('English')`.
+
+- New or changed customer wording: add it to `rw.js`. In dev, switch to RW, open the page and run `window.__klMissing()` in the console to list English still without Kinyarwanda.
+- `KINYARWANDA_CHECK.md` lists every phrase side by side for a native speaker to check.
+- Write English simply: short sentences, everyday words ("Bring it to me", "Order and pay").
 
 ## Rules from the contract
 

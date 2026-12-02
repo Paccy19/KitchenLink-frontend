@@ -58,7 +58,7 @@ export default function DineInEntry({ activeVendor }) {
   return (
     <div className="p-4 rounded-2xl bg-[#faf6f2] border border-[#ebd7c5] space-y-3">
       <div>
-        <p className="font-black text-sm text-[#3d1b0c]">Welcome! How would you like to identify your seat?</p>
+        <p className="font-black text-sm text-[#3d1b0c]">Welcome! Where are you sitting?</p>
         <p className="text-xs text-stone-600 mt-0.5">
           You'll get {activeVendor?.name ? `${activeVendor.name}'s` : 'the kitchen\'s'} menu for your seat, with your basket.
         </p>
@@ -143,7 +143,7 @@ function QrOption() {
             Scan QR code
             <span className="text-[10px] font-black uppercase tracking-wide bg-white/15 rounded-full px-2 py-0.5">Recommended</span>
           </p>
-          <p className="text-xs text-white/75 mt-0.5">The code on your table or seat tells the kitchen exactly where you are.</p>
+          <p className="text-xs text-white/75 mt-0.5">The code on your table tells the kitchen where you are.</p>
         </div>
       </div>
       <button

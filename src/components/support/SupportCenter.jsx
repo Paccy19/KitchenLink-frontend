@@ -179,7 +179,7 @@ export default function SupportCenter({ api, role = 'customer', orders = [] }) {
             <LifeBuoy className="w-6 h-6 text-[#542813]" /> Help &amp; Support
           </h2>
           <p className="text-xs text-stone-500 font-medium">
-            Having a problem? Write to our support team; replies show up here and in your notifications.
+            A problem? Write to us. Our answer shows here.
             {unread > 0 ? ` · ${unread} new repl${unread > 1 ? 'ies' : 'y'}` : ''}
           </p>
         </div>
@@ -371,7 +371,7 @@ export default function SupportCenter({ api, role = 'customer', orders = [] }) {
             <div className="m-auto text-center p-8">
               <Headset className="w-10 h-10 text-stone-300 mx-auto" />
               <p className="mt-2 text-sm font-bold text-gray-900">Choose a conversation or start a new one</p>
-              <p className="text-xs text-stone-500">Our support team usually replies within a few hours.</p>
+              <p className="text-xs text-stone-500">We usually answer within a few hours.</p>
             </div>
           )}
         </div>

@@ -129,7 +129,7 @@ export default function HomeFeed() {
           />
         </div>
       ) : (
-        <div className="mt-14 sm:mt-20 space-y-16 sm:space-y-24">
+        <div className="mt-6 sm:mt-14 space-y-10 sm:space-y-20">
           {popularDishes.length > 0 ? (
             <PopularDishes dishes={popularDishes} />
           ) : (

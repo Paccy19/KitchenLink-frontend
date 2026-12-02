@@ -70,8 +70,8 @@ export default function CategoryBar({
   activeId = null,
   onSelect,
   loading = false,
-  title = 'Explore by Category',
-  subtitle = 'Curated cuisines crafted by local culinary experts',
+  title = 'Kinds of food',
+  subtitle = 'Food from cooks near you',
 }) {
   if (loading && categories.length === 0) return <CategoryBarSkeleton />;
 

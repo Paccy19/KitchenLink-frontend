@@ -17,41 +17,26 @@ export default function HomeHero({ query, onQueryChange, onSubmit, kitchens = 0,
   return (
     <section aria-label="Welcome" className="relative overflow-hidden rounded-[2.25rem] bg-[#f6ecdf] border border-[#ecdcc8]">
       <div aria-hidden="true" className="absolute -left-24 -top-24 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(232,133,50,0.22),transparent_65%)]" />
-      <div className="relative grid md:grid-cols-[1.05fr_1fr] items-center gap-6 px-6 sm:px-10 lg:px-14 pt-10 pb-12 md:py-14">
+      <div className="relative grid md:grid-cols-[1.05fr_1fr] items-center gap-6 px-5 sm:px-10 lg:px-14 py-6 md:py-14">
         <div className="kl-rise min-w-0">
-          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.28em] text-[#b5652b]">Kigali's kitchens, one table</p>
-          <h1 className="font-display text-[40px] leading-[1.02] sm:text-6xl lg:text-[68px] text-[#2b1206] mt-3">
-            Good food,
+          <h1 className="font-display text-[32px] leading-[1.05] sm:text-6xl lg:text-[68px] text-[#2b1206]">
+            Hungry?
             <br />
-            <span className="italic text-[#b5652b] kl-swash">made with love</span>
+            <span className="italic text-[#b5652b] kl-swash">Get food near you</span>
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#6b4a35] max-w-md leading-relaxed">From home cooks to the city's best restaurants. Order in, pick up, or book a table.</p>
           <SearchBar
             variant="hero"
             inputId="hero-search"
             value={query}
             onChange={onQueryChange}
             onSubmit={onSubmit}
-            placeholder="Search a dish or a kitchen…"
-            className="mt-6 w-full max-w-lg"
+            placeholder="What do you want to eat?"
+            className="mt-4 w-full max-w-lg"
           />
-          <div className="mt-5 flex flex-wrap gap-3">
-            <a href="#popular" className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#2b1206] text-white font-bold text-sm shadow-lg shadow-[#2b1206]/20 hover:bg-[#4a2210] transition">
-              Order now <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </a>
-            <Link to="/vendors" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#2b1206]/80 text-[#2b1206] font-bold text-sm hover:bg-[#2b1206] hover:text-white transition">
-              View kitchens
-            </Link>
-          </div>
-          {(kitchens > 0 || dishes > 0) && (
-            <p className="mt-6 text-xs font-semibold text-[#8a6a52] flex flex-wrap gap-x-4 gap-y-1">
-              {kitchens > 0 && <span>{kitchens}+ kitchens near you</span>}
-              {dishes > 0 && <span>{dishes} favourites today</span>}
-            </p>
-          )}
         </div>
 
-        <div className="relative min-w-0 h-[340px] sm:h-[420px] md:h-[480px]">
+        {/* The picture only where there is room for it (not on phones: food first). */}
+        <div className="relative min-w-0 hidden md:block h-[480px]">
           <div ref={photo} className="absolute inset-x-6 sm:inset-x-10 md:inset-x-4 top-0 bottom-0 will-change-transform">
             <div className="h-full rounded-t-[999px] rounded-b-[2.5rem] overflow-hidden bg-[#2b1206] shadow-[0_40px_80px_-40px_rgba(43,18,6,0.6)]">
               <picture>

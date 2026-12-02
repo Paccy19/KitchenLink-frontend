@@ -4,7 +4,7 @@ import { Bike, Headset, ShieldCheck, Store } from 'lucide-react';
 
 // Each item opens the page that backs it up.
 const BENEFITS = [
-  { icon: Bike, title: 'Fast Delivery', text: 'Get your food quickly', to: '/vendors/map' },
+  { icon: Bike, title: 'Fast Delivery', text: 'Get your food quickly', to: '/vendors?view=map' },
   { icon: ShieldCheck, title: 'Secure Payments', text: 'Shop with confidence', to: '/orders' },
   { icon: Store, title: 'Local Kitchens', text: 'Support local cooks', to: '/vendors' },
   { icon: Headset, title: '24/7 Support', text: "We're here to help", to: '/support' },

@@ -74,8 +74,10 @@ export default function CheckoutPage() {
       prev.mobile_money.phone ? prev : { ...prev, mobile_money: { phone: accountPhone } },
     );
   }, [accountPhone]);
+  // A place typed in the form but not saved yet counts too (it is saved when ordering).
+  const [draftPlace, setDraftPlace] = useState(null);
   const selectedAddress =
-    user.addresses?.find((a) => a.id === selectedAddressId) || user.addresses?.[0] || null;
+    user.addresses?.find((a) => a.id === selectedAddressId) || user.addresses?.[0] || draftPlace || null;
   // The delivery fee is priced to the chosen address's map pin (never to where
   // the customer's phone is now). No pin yet: no price until they add one.
   const deliveryPoint = addressPoint(selectedAddress);
@@ -85,6 +87,7 @@ export default function CheckoutPage() {
   // Leaving checkout: the basket goes back to estimating from the current location.
   useEffect(() => () => setCheckoutPoint(null), [setCheckoutPoint]);
   const [orderNotes, setOrderNotes] = useState('');
+  const [showNote, setShowNote] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -100,13 +103,13 @@ export default function CheckoutPage() {
         <div className="w-16 h-16 rounded-2xl bg-[#faf6f2] text-[#542813] border border-[#ebd7c5] mx-auto flex items-center justify-center shadow-sm">
           <AlertCircle className="w-8 h-8 text-[#6d391d]" />
         </div>
-        <h2 className="text-2xl font-black text-gray-900">Your basket is currently empty</h2>
-        <p className="text-xs text-stone-500">Add dishes from a kitchen before checking out.</p>
+        <h2 className="text-2xl font-black text-gray-900">Your basket is empty</h2>
+        <p className="text-sm text-stone-500">Choose food first.</p>
         <Link
           to="/"
           className="inline-block px-6 py-3 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-sm shadow-md shadow-[#2b1206]/20 transition-all hover:scale-[1.01] active:scale-95"
         >
-          Browse Menus
+          Find food
         </Link>
       </div>
     );
@@ -114,7 +117,7 @@ export default function CheckoutPage() {
 
   const handleConfirmOrder = async () => {
     if (isSyncing) {
-      setErrorMsg('Please wait while your basket syncs with your account.');
+      setErrorMsg('Please wait a moment and try again.');
       return;
     }
     if (!isAuthenticated) {
@@ -122,15 +125,19 @@ export default function CheckoutPage() {
       return;
     }
 
-    const currentAddr = user.addresses?.find((a) => a.id === selectedAddressId)
-      || user.addresses?.[0];
+    const savedAddr = user.addresses?.find((a) => a.id === selectedAddressId) || user.addresses?.[0];
+    // The form is open with a place on the map: order with it, and keep it for next time.
+    const currentAddr = draftPlace && !addressPoint(savedAddr) ? draftPlace : savedAddr;
+    if (currentAddr === draftPlace && draftPlace) {
+      Promise.resolve(addAddress(draftPlace)).catch(() => null);
+    }
     if (!isPickup && !currentAddr?.street) {
-      setErrorMsg('Add or select a delivery address before placing your order.');
+      setErrorMsg('Tell us where to bring it first.');
       return;
     }
     const currentPoint = addressPoint(currentAddr);
     if (!isPickup && !currentPoint) {
-      setErrorMsg('Put your delivery address on the map ("Add the pin") so we can calculate the delivery fee.');
+      setErrorMsg('Show your place on the map first, so we know the delivery price.');
       return;
     }
     if (!isPickup && deliveryQuote.unavailableReason) {
@@ -140,7 +147,7 @@ export default function CheckoutPage() {
     if (!isPickup && deliveryFee == null) {
       setErrorMsg(
         deliveryQuote.errorMessage ||
-          "We couldn't calculate the delivery fee to this address. Check its map pin and try again.",
+          "We could not find the delivery price for this place. Check it on the map and try again.",
       );
       return;
     }
@@ -164,7 +171,7 @@ export default function CheckoutPage() {
     const method = PAYMENT_METHODS.find((m) => m.code === paymentMethod);
     try {
       if (!(await waitForCartSync())) {
-        setErrorMsg('Your basket changed. Please check it and confirm again.');
+        setErrorMsg('Your basket changed. Check it and tap the button again.');
         return;
       }
       const orderId = await placeOrder({
@@ -208,24 +215,7 @@ export default function CheckoutPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
 
-      {/* Back Button */}
-      <div className="mb-6">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-xs font-bold text-stone-600 hover:text-[#542813] transition"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Marketplace</span>
-        </Link>
-      </div>
-
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl text-[#2b1206]">
-            Checkout & Confirmation
-          </h1>
-        </div>
-      </div>
+      <h1 className="font-display text-3xl sm:text-4xl text-[#2b1206] mb-6">Check and pay</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
@@ -246,9 +236,20 @@ export default function CheckoutPage() {
             onAddAddress={addAddress}
             onUpdateAddress={updateAddress}
             onError={setErrorMsg}
+            onDraft={setDraftPlace}
           />
 
           {!eatHere && (<>
+          <PaymentSection
+            paymentMethod={paymentMethod}
+            onMethodChange={setPaymentMethod}
+            paymentInputs={paymentInputs}
+            onInputChange={setPaymentInput}
+            accountPhone={accountPhone}
+          />
+
+          {/* "Now" needs no card of its own: only a later or pre-ordered time is shown. */}
+          {orderType !== 'immediate' && (
           <ScheduleSection
             orderType={orderType}
             isPickup={isPickup}
@@ -258,28 +259,25 @@ export default function CheckoutPage() {
             scheduledTime={scheduledTime}
             apiEnabled={apiEnabled}
           />
+          )}
 
-          <PaymentSection
-            paymentMethod={paymentMethod}
-            onMethodChange={setPaymentMethod}
-            paymentInputs={paymentInputs}
-            onInputChange={setPaymentInput}
-            accountPhone={accountPhone}
-          />
-
-          {/* 4. Notes for Kitchen or Rider */}
-          <div className="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-              {isPickup ? 'Order Notes for the Kitchen' : 'Order Notes / Delivery Instructions'}
-            </label>
-            <textarea
-              value={orderNotes}
-              onChange={(e) => setOrderNotes(e.target.value)}
-              placeholder={isPickup ? 'Any special notes for the kitchen (e.g. when you will come)...' : 'Any special notes for the kitchen or delivery worker...'}
-              rows={2}
-              className="w-full text-xs p-3 rounded-xl border border-stone-200 outline-none focus:border-[#542813] focus:ring-2 focus:ring-[#542813]/15 transition resize-none"
-            />
-          </div>
+          {/* A note is optional: hidden behind one tap. */}
+          {showNote || orderNotes ? (
+            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-sm space-y-2">
+              <label htmlFor="order-note" className="block text-sm font-bold text-stone-700">A note for the kitchen</label>
+              <textarea
+                id="order-note"
+                value={orderNotes}
+                onChange={(e) => setOrderNotes(e.target.value)}
+                placeholder="For example: no onions"
+                rows={2}
+                autoFocus
+                className="w-full text-sm p-3 rounded-xl border border-stone-200 outline-none focus:border-[#542813] focus:ring-2 focus:ring-[#542813]/15 transition resize-none"
+              />
+            </div>
+          ) : (
+            <button type="button" onClick={() => setShowNote(true)} className="text-sm font-bold text-[#542813] underline underline-offset-2">+ Add a note for the kitchen</button>
+          )}
           </>)}
 
         </div>

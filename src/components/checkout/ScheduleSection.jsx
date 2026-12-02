@@ -15,22 +15,22 @@ export default function ScheduleSection({
 }) {
   const scheduleLabel =
     orderType === 'immediate'
-      ? isPickup ? 'Pick up as soon as it is ready' : 'Immediate Delivery'
+      ? isPickup ? 'As soon as it is ready' : 'Now'
       : orderType === 'preorder'
-        ? isPickup ? 'Pre-Order · pickup' : 'Pre-Order'
-        : isPickup ? 'Scheduled Pickup' : 'Scheduled Delivery';
+        ? 'Ordered for a later day'
+        : 'Later';
 
   const scheduleDescription =
     orderType === 'immediate'
       ? isPickup
-        ? "You get a pickup code right after ordering — it shows on your order page. Give it to the kitchen when you collect."
-        : 'Estimated delivery time: 25–35 minutes after kitchen preparation'
+        ? 'You get a code when you order. Show it at the kitchen.'
+        : 'It comes about 25 to 35 minutes after the food is ready.'
       : orderType === 'preorder' && preorderSpecial
         ? `${preorderSpecial.text} — ${isPickup ? 'ready to collect' : 'arrives'} by ${formatScheduledFor(scheduledFor)}`
-        : `${isPickup ? 'Ready to collect' : 'Scheduled to arrive'}: ${scheduleDayLabel(scheduledDate)} at ${scheduledTime}`;
+        : `${isPickup ? 'Ready' : 'Comes'}: ${scheduleDayLabel(scheduledDate)} at ${scheduledTime}`;
 
   return (
-    <StepCard step={2} title={isPickup ? 'Pickup Time' : 'Delivery Schedule'} className="space-y-3">
+    <StepCard step={3} title="When" className="space-y-3">
       <div className="p-3.5 rounded-2xl bg-[#faf6f2] border border-[#ebd7c5] flex items-center gap-3">
         <Clock className="w-5 h-5 text-[#8a5332] flex-shrink-0" />
         <div className="text-xs">

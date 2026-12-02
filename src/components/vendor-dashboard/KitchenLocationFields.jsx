@@ -84,6 +84,8 @@ export default function KitchenLocationFields({
   place = 'your kitchen',
   placeSpot = "your kitchen's exact spot",
   currentLocationHint = 'At your kitchen right now? Detect it automatically. Otherwise, search your area and street below or tap the map.',
+  // Customers: the map only, no coordinate boxes.
+  simple = false,
 }) {
   const [focus, setFocus] = useState(null);
   const [areaCenter, setAreaCenter] = useState(null);
@@ -170,7 +172,7 @@ export default function KitchenLocationFields({
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#d9bda6] text-[#542813] text-xs font-bold hover:bg-[#f5ebe1] transition active:scale-95 disabled:opacity-60 flex-shrink-0"
         >
           {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crosshair className="w-4 h-4" />}
-          {locating ? 'Detecting your location…' : 'Use my current location'}
+          {locating ? 'Finding where you are…' : 'Use where I am now'}
         </button>
         <p className="text-[11px] text-stone-500 leading-snug">
           {currentLocationHint}
@@ -226,6 +228,7 @@ export default function KitchenLocationFields({
         error={errors.coords}
         inputClass={inputClass(errors.coords)}
         place={place}
+        simple={simple}
       />
     </div>
   );

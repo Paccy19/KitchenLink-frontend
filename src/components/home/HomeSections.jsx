@@ -111,7 +111,7 @@ export function OrderBand() {
       <div className="relative max-w-xl">
         <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-[#f0a35e]">Hungry?</p>
         <h2 className="font-display text-3xl sm:text-5xl mt-2 leading-tight">Taste the best, <span className="italic text-[#f0a35e]">order now</span></h2>
-        <p className="mt-3 text-[#e7d5c4] text-sm sm:text-base">Fresh from kitchens near you, to your door, the counter or your table.</p>
+        <p className="mt-3 text-[#e7d5c4] text-sm sm:text-base">Food from kitchens near you.</p>
         <Link to="/vendors" className="group mt-6 inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#e88532] text-white font-bold text-sm shadow-lg hover:bg-[#d4741f] transition">
           Order online <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
         </Link>

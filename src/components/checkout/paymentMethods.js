@@ -4,7 +4,7 @@ const ALL_PAYMENT_METHODS = [
   {
     code: 'mobile_money',
     label: 'Mobile Money',
-    hint: 'MTN or Airtel — +25078, +25079 or +25073',
+    hint: 'MTN or Airtel',
     icon: Smartphone,
   },
   {

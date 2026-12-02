@@ -9,7 +9,7 @@ const inputClass =
 /** Checkout step 3: pick a payment method and fill in its card or phone details. */
 export default function PaymentSection({ paymentMethod, onMethodChange, paymentInputs, onInputChange, accountPhone = '' }) {
   return (
-    <StepCard step={3} title="Payment Method">
+    <StepCard step={2} title="Pay with">
       <div className="space-y-2.5">
         {PAYMENT_METHODS.map((method) => {
           const Icon = method.icon;
@@ -95,7 +95,7 @@ export default function PaymentSection({ paymentMethod, onMethodChange, paymentI
                         onChange={(e) => onInputChange(method.code, 'phone', sanitizePhoneInput(e.target.value))}
                         placeholder={
                           method.code === 'mobile_money'
-                            ? 'Phone number e.g. +250788123456'
+                            ? 'Phone number, for example 0788123456'
                             : 'Phone number e.g. 0788123456'
                         }
                         className={inputClass}
@@ -104,11 +104,11 @@ export default function PaymentSection({ paymentMethod, onMethodChange, paymentI
                         <>
                           {accountPhone && paymentInputs.mobile_money.phone === accountPhone && (
                             <p className="text-[11px] font-semibold text-[#8a5332]">
-                              This is the number you signed in with. Change it if you'll pay from another number.
+                              Your number. You can change it.
                             </p>
                           )}
-                          <p className="text-[10px] font-medium text-stone-500">
-                            Supported networks: MTN (+25078, +25079) and Airtel (+25073).
+                          <p className="text-[11px] font-medium text-stone-500">
+                            MTN or Airtel. Your phone will ask you to accept the payment.
                           </p>
                         </>
                       )}

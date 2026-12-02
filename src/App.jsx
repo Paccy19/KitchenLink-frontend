@@ -1,7 +1,9 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
+import BottomNav from './components/common/BottomNav';
+import TabbedAdminPage from './components/admin-dashboard/TabbedAdminPage';
 import CartDrawer from './components/cart/CartDrawer';
 import AuthModal from './components/auth/AuthModal';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -15,15 +17,28 @@ import HomePage from './pages/HomePage';
 // Route-level code splitting for the heavier screens.
 const VendorsPage = lazy(loadVendorsPage);
 const VendorsMapPage = lazy(() => import('./pages/VendorsMapPage'));
+
+/** Kitchens: the list, or the same kitchens on a map (?view=map). */
+function KitchensPage() {
+  const [params] = useSearchParams();
+  return params.get('view') === 'map' ? <VendorsMapPage /> : <VendorsPage />;
+}
+
+/** An old address: the same query string, plus what the new page needs. */
+function KeepQueryRedirect({ to, add = {} }) {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  for (const [k, v] of Object.entries(add)) params.set(k, v);
+  const query = params.toString();
+  return <Navigate to={query ? `${to}?${query}` : to} replace />;
+}
 const VendorPage = lazy(loadVendorPage);
 const CheckoutPage = lazy(loadCheckoutPage);
 const EventOrderPage = lazy(() => import('./pages/EventOrderPage'));
 const OrderTrackingPage = lazy(() => import('./pages/OrderTrackingPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersHistoryPage = lazy(() => import('./pages/OrdersHistoryPage'));
-const WishlistPage = lazy(() => import('./pages/WishlistPage'));
 const SupportPage = lazy(() => import('./pages/SupportPage'));
-const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const VendorMessagesPage = lazy(() => import('./pages/vendor/VendorMessagesPage'));
 // Big-event delivery: coverage, special delivery negotiations, admin pricing.
 const SpecialDeliveriesPage = lazy(() => import('./pages/SpecialDeliveriesPage'));
@@ -107,7 +122,6 @@ const AdminModulesPage = lazy(() => import('./pages/admin/AdminModulesPage'));
 const StorefrontPage = lazy(() => import('./pages/StorefrontPage'));
 const ProgrammesPage = lazy(() => import('./pages/ProgrammesPage'));
 const MyProgrammesPage = lazy(() => import('./pages/MyProgrammesPage'));
-const SignupPage = lazy(() => import('./pages/SignupPage'));
 
 export default function App() {
   const location = useLocation();
@@ -144,8 +158,9 @@ export default function App() {
           >
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/vendors" element={<VendorsPage />} />
-              <Route path="/vendors/map" element={<VendorsMapPage />} />
+              {/* One Kitchens page with a List / Map switch (?view=map). */}
+              <Route path="/vendors" element={<KitchensPage />} />
+              <Route path="/vendors/map" element={<KeepQueryRedirect to="/vendors" add={{ view: 'map' }} />} />
               <Route path="/vendor/:vendorId" element={<VendorPage />} />
               <Route path="/vendor/:vendorId/store" element={<StorefrontPage />} />
               <Route path="/vendor/:vendorId/programmes" element={<ProgrammesPage />} />
@@ -159,14 +174,16 @@ export default function App() {
               <Route path="/track/:orderId" element={<OrderTrackingPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/orders" element={<OrdersHistoryPage />} />
-              <Route path="/wishlist" element={<WishlistPage />} />
+              {/* Saved dishes live in My account; Messages live in Help. */}
+              <Route path="/wishlist" element={<Navigate to="/profile?tab=saved" replace />} />
               <Route path="/support" element={<SupportPage />} />
-              <Route path="/messages" element={<MessagesPage />} />
+              <Route path="/messages" element={<KeepQueryRedirect to="/support" add={{ tab: 'kitchens' }} />} />
               <Route path="/special-deliveries" element={<SpecialDeliveriesPage />} />
               <Route path="/special-deliveries/:requestId" element={<SpecialDeliveryPage />} />
               <Route path="/login" element={<UnifiedLoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
-              <Route path="/register" element={<Navigate to="/signup" replace />} />
+              {/* Sign in also makes new accounts: no separate sign-up page. */}
+              <Route path="/signup" element={<Navigate to="/login" replace />} />
+              <Route path="/register" element={<Navigate to="/login" replace />} />
               <Route path="/vendor-register" element={<VendorRegisterPage />} />
               <Route path="/vendor-login" element={<Navigate to="/login" replace />} />
               <Route path="/driver-register" element={<DriverRegisterPage />} />
@@ -178,23 +195,47 @@ export default function App() {
               <Route path="/admin-dashboard" element={<AdminLayout />}>
                 <Route index element={<AdminOverviewPage />} />
                 <Route path="orders" element={<AdminOrdersPage />} />
-                <Route path="deliveries" element={<AdminDeliveriesPage />} />
-                <Route path="delivery-management" element={<AdminDeliveryManagementPage />} />
-                <Route path="vendors" element={<AdminVendorsPage />} />
-                <Route path="drivers" element={<AdminDriversPage />} />
-                <Route path="users" element={<AdminUsersPage />} />
-                <Route path="payments" element={<AdminPaymentsPage />} />
-                <Route path="payouts" element={<AdminPayoutsPage />} />
+                {/* Related lists as tabs of one page (the tab is in the path). */}
+                <Route path="deliveries/:tab?" element={<TabbedAdminPage base="deliveries" tabs={[
+                  { key: 'live', label: 'Live deliveries', permission: 'deliveries:read', element: <AdminDeliveriesPage /> },
+                  { key: 'big-events', label: 'Big events', permission: 'deliveries:read', element: <AdminDeliveryManagementPage /> },
+                ]} />} />
+                <Route path="people/:tab?" element={<TabbedAdminPage base="people" tabs={[
+                  { key: 'kitchens', label: 'Kitchens', permission: 'vendors:read', element: <AdminVendorsPage /> },
+                  { key: 'delivery-workers', label: 'Delivery workers', permission: 'drivers:read', element: <AdminDriversPage /> },
+                  { key: 'customers', label: 'Customers', permission: 'users:read', element: <AdminUsersPage /> },
+                ]} />} />
+                <Route path="kitchen-setup/:tab?" element={<TabbedAdminPage base="kitchen-setup" tabs={[
+                  { key: 'categories', label: 'Food categories', permission: 'categories:read', element: <AdminCategoriesPage /> },
+                  { key: 'modules', label: 'Kitchen modules', permission: 'vendors:read', element: <AdminModulesPage /> },
+                ]} />} />
+                <Route path="support/:tab?" element={<TabbedAdminPage base="support" tabs={[
+                  { key: 'requests', label: 'Help requests', permission: 'complaints:read', element: <AdminComplaintsPage /> },
+                  { key: 'chats', label: 'Customer–kitchen chats', permission: 'chats:read', element: <AdminChatsPage /> },
+                ]} />} />
+                <Route path="money/:tab?" element={<TabbedAdminPage base="money" tabs={[
+                  { key: 'payments', label: 'Payments', permission: 'payments:read', element: <AdminPaymentsPage /> },
+                  { key: 'refunds', label: 'Refunds', permission: 'refunds:read', element: <AdminRefundsPage /> },
+                  { key: 'payouts', label: 'Payouts', permission: 'payouts:read', element: <AdminPayoutsPage /> },
+                  { key: 'books', label: 'Platform books', permission: 'wallet:read', element: <AdminPlatformBooksPage /> },
+                ]} />} />
+                {/* Old addresses (links, bookmarks, notifications) open the new tab. */}
+                <Route path="delivery-management" element={<KeepQueryRedirect to="/admin-dashboard/deliveries/big-events" />} />
+                <Route path="vendors" element={<KeepQueryRedirect to="/admin-dashboard/people/kitchens" />} />
+                <Route path="drivers" element={<KeepQueryRedirect to="/admin-dashboard/people/delivery-workers" />} />
+                <Route path="users" element={<KeepQueryRedirect to="/admin-dashboard/people/customers" />} />
+                <Route path="categories" element={<KeepQueryRedirect to="/admin-dashboard/kitchen-setup/categories" />} />
+                <Route path="modules" element={<KeepQueryRedirect to="/admin-dashboard/kitchen-setup/modules" />} />
+                <Route path="complaints" element={<KeepQueryRedirect to="/admin-dashboard/support/requests" />} />
+                <Route path="chats" element={<KeepQueryRedirect to="/admin-dashboard/support/chats" />} />
+                <Route path="payments" element={<KeepQueryRedirect to="/admin-dashboard/money/payments" />} />
+                <Route path="refunds" element={<KeepQueryRedirect to="/admin-dashboard/money/refunds" />} />
+                <Route path="payouts" element={<KeepQueryRedirect to="/admin-dashboard/money/payouts" />} />
+                <Route path="books" element={<KeepQueryRedirect to="/admin-dashboard/money/books" />} />
                 <Route path="platform" element={<AdminPlatformWalletPage />} />
-                <Route path="books" element={<AdminPlatformBooksPage />} />
-                <Route path="categories" element={<AdminCategoriesPage />} />
-                <Route path="complaints" element={<AdminComplaintsPage />} />
-                <Route path="chats" element={<AdminChatsPage />} />
-                <Route path="refunds" element={<AdminRefundsPage />} />
                 <Route path="analytics" element={<AdminAnalyticsPage />} />
                 <Route path="team" element={<AdminTeamPage />} />
                 <Route path="audit" element={<AdminAuditPage />} />
-                <Route path="modules" element={<AdminModulesPage />} />
                 <Route path="settings" element={<Navigate to="profile" replace />} />
                 <Route path="settings/:section" element={<AdminSettingsPage />} />
               </Route>
@@ -265,6 +306,7 @@ export default function App() {
       {!isVendorArea && <CartDrawer />}
       {!isVendorArea && <AuthModal />}
       {!isVendorArea && <Footer />}
+      {!isVendorArea && <BottomNav />}
     </div>
   );
 }

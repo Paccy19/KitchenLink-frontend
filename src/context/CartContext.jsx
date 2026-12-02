@@ -231,7 +231,8 @@ export const CartProvider = ({ children }) => {
     addItemLocally(itemKey, dish, vendor, selectedOptions, safeQuantity, specialInstructions);
     if (accessToken) syncRemote(() => addRemoteCartItem(dish.id, safeQuantity));
 
-    setIsCartOpen(true);
+    // No full-screen basket after each dish: a short note, and the Basket count goes up.
+    toast.success(`${dish.name} added. Tap Basket to pay.`);
     return true;
   };
 
@@ -254,7 +255,7 @@ export const CartProvider = ({ children }) => {
     syncFailed.current = false;
     await syncRemote(() => addRemoteCartProduct(product.id, variantId, safeQuantity));
     if (syncFailed.current) return false;
-    setIsCartOpen(true);
+    toast.success(`${product.name} added. Tap Basket to pay.`);
     return true;
   };
 

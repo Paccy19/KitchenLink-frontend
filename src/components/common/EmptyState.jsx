@@ -27,7 +27,12 @@ export default function EmptyState({
       )}
     >
       <div className="w-16 h-16 rounded-2xl bg-[#faf6f2] text-[#542813] border border-[#ebd7c5] mx-auto flex items-center justify-center shadow-sm">
-        {icon ?? <UtensilsCrossed className="w-8 h-8 text-[#542813]" aria-hidden="true" />}
+        {/* An icon element, or the icon component itself (some pages pass that). */}
+        {icon == null
+          ? <UtensilsCrossed className="w-8 h-8 text-[#542813]" aria-hidden="true" />
+          : React.isValidElement(icon)
+            ? icon
+            : React.createElement(icon, { className: 'w-8 h-8 text-[#542813]', 'aria-hidden': true })}
       </div>
       <h3 className="text-lg font-black text-gray-900">{title}</h3>
       {message && <p className="text-sm text-stone-500 max-w-sm mx-auto">{message}</p>}

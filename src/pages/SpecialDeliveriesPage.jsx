@@ -29,7 +29,7 @@ export default function SpecialDeliveriesPage() {
         <Truck className="w-6 h-6 text-[#542813]" /> Special deliveries
       </h1>
       <p className="text-xs text-stone-500 mb-6">
-        Big-event deliveries you're arranging with a kitchen. A delivery fee is only charged after you accept the kitchen's quotation.
+        Big event orders you are arranging with a kitchen. You pay for delivery only after you accept the kitchen's price.
       </p>
       {!isAuthenticated ? (
         <p className="text-sm text-stone-500">Sign in to see your requests.</p>
@@ -39,8 +39,7 @@ export default function SpecialDeliveriesPage() {
         <Loader2 className="w-6 h-6 animate-spin text-[#542813] mx-auto" />
       ) : items.length === 0 ? (
         <p className="text-sm text-stone-500">
-          No special delivery requests yet. When a big-event destination needs a special arrangement, you can request one while
-          booking the event.
+          Nothing here yet.
         </p>
       ) : (
         <ul className="space-y-3">

@@ -78,7 +78,7 @@ const PAIR = /^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/;
  * to a searched area or street and outlines it; pass a new object to re-apply.
  * `place` names the spot in the help text (also used for a big event's venue).
  */
-export default function KitchenCoordinatesPicker({ value, onChange, error, inputClass, focus, place = 'your kitchen' }) {
+export default function KitchenCoordinatesPicker({ value, onChange, error, inputClass, focus, place = 'your kitchen', simple = false }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -168,6 +168,8 @@ export default function KitchenCoordinatesPicker({ value, onChange, error, input
 
   return (
     <div className="space-y-3">
+      {/* Customers (simple): only the map; the number boxes show when the map can't load. */}
+      {(!simple || mapFailed) && (
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className="text-xs font-bold text-stone-500 block mb-1.5">Latitude</span>
@@ -192,6 +194,7 @@ export default function KitchenCoordinatesPicker({ value, onChange, error, input
           />
         </label>
       </div>
+      )}
 
       {mapFailed ? (
         <p className="text-[11px] text-stone-500">
@@ -203,8 +206,8 @@ export default function KitchenCoordinatesPicker({ value, onChange, error, input
         </div>
       )}
       <p className="text-[11px] text-stone-500">
-        Tap the map where {place} is, or drag the pin. You can also paste "latitude, longitude" from
-        Google Maps into either box.
+        {simple ? 'Tap the map on the place, or move the pin.' : <>Tap the map where {place} is, or drag the pin. You can also paste "latitude, longitude" from
+        Google Maps into either box.</>}
         {coords && (
           <>
             {' '}

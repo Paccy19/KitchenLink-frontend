@@ -24,7 +24,7 @@ export default function MessageKitchenButton({ vendorId, className, label = 'Mes
     setBusy(true);
     try {
       const { conversation } = await chatApi.openWithVendor(vendorId);
-      navigate(`/messages?chat=${encodeURIComponent(conversation.id)}`);
+      navigate(`/support?tab=kitchens&chat=${encodeURIComponent(conversation.id)}`);
     } catch (error) {
       toast.error(error?.message || 'Could not open the chat.');
     } finally {
