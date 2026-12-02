@@ -19,6 +19,7 @@ const COURIER = {
   cancelled: { label: 'Cancelled', tone: 'stone' },
   kitchenlink_worker: { label: 'KitchenLink worker', tone: 'brown' },
   offered_to_couriers: { label: 'Waiting for our courier', tone: 'amber' },
+  waiting_acceptance: { label: 'For our couriers once accepted', tone: 'stone' },
   waiting_worker: { label: 'Finding a worker', tone: 'stone' },
 };
 // The next step a courier can take (the server checks it again).

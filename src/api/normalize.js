@@ -285,6 +285,15 @@ export function normalizeOrder(raw = {}) {
     // 'vendor_delivery': the kitchen brings it (too far for delivery workers)
     // and the customer gives it the same `pickup.code`.
     fulfillment: toText(raw.fulfillment, 'delivery'),
+    // 'food', 'products' or 'mixed': tracking names what is coming.
+    contents: ['food', 'products', 'mixed'].includes(raw.contents)
+      ? raw.contents
+      : (() => {
+          const items = Array.isArray(raw.items) ? raw.items : [];
+          const products = items.some((i) => i.item_type === 'product');
+          const food = items.some((i) => i.item_type !== 'product');
+          return products && food ? 'mixed' : products ? 'products' : 'food';
+        })(),
     // The kitchen's own courier (orders it delivers itself): assigned,
     // acknowledged, collected, in_transit, delivered, failed, customer_unavailable, returned.
     // How long this order takes to prepare (its slowest dish), from the server.

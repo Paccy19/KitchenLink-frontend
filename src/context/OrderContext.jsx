@@ -38,6 +38,34 @@ export const KITCHEN_DELIVERY_ORDER_STATUSES = [
   { id: 'cancelled', label: 'Cancelled', icon: '×', description: 'This order has been cancelled.' },
 ];
 
+/**
+ * The words of the tracking steps for what the order brings: dishes are
+ * cooked, products are packed, both together are "your order".
+ */
+const CONTENT_WORDS = {
+  products: {
+    goods: 'your products', enjoy: 'Enjoy your purchase!',
+    preparing: { label: 'Preparing your products', description: 'Your products are being picked and packed.' },
+    ready: 'Products packed and waiting for delivery.',
+  },
+  mixed: {
+    goods: 'your order', enjoy: 'Enjoy!',
+    preparing: { label: 'Preparing your order', description: 'Your food is being cooked and your products packed.' },
+    ready: 'Order packed and waiting for delivery.',
+  },
+};
+export const wordsForContents = (contents) => CONTENT_WORDS[contents] || { goods: 'your food', enjoy: 'Enjoy your meal!' };
+export function wordStatuses(statuses, contents) {
+  const w = CONTENT_WORDS[contents];
+  if (!w) return statuses;
+  return statuses.map((s) => {
+    if (s.id === 'preparing') return { ...s, ...w.preparing, icon: contents === 'products' ? 'package' : s.icon };
+    if (s.id === 'ready' && s.description === 'Food packed and waiting for delivery.') return { ...s, description: w.ready };
+    if (s.description === 'Enjoy your meal!' || s.description === 'You collected your order. Enjoy your meal!') return { ...s, description: s.description.replace('Enjoy your meal!', w.enjoy) };
+    return s;
+  });
+}
+
 export const OrderProvider = ({ children }) => {
   const { accessToken } = useAuth();
   const apiEnabled = Boolean(accessToken);

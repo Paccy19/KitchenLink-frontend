@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import OrderIssues from '../components/order/OrderIssues';
 import OrderChanges from '../components/order/OrderChanges';
-import { useOrders, ORDER_STATUSES, PICKUP_ORDER_STATUSES, KITCHEN_DELIVERY_ORDER_STATUSES } from '../context/OrderContext';
+import { useOrders, ORDER_STATUSES, PICKUP_ORDER_STATUSES, KITCHEN_DELIVERY_ORDER_STATUSES, wordStatuses, wordsForContents } from '../context/OrderContext';
 import RefundCard from '../components/orders/RefundCard';
 import DeliveryCodeCard from '../components/orders/DeliveryCodeCard';
 import EventBalanceCard from '../components/orders/EventBalanceCard';
@@ -91,7 +91,8 @@ export default function OrderTrackingPage() {
   const isPickup = order.fulfillment === 'pickup';
   // Too far for delivery workers: the kitchen brings it and takes the same kind of code.
   const kitchenDelivers = order.fulfillment === 'vendor_delivery';
-  const statuses = isPickup ? PICKUP_ORDER_STATUSES : kitchenDelivers ? KITCHEN_DELIVERY_ORDER_STATUSES : ORDER_STATUSES;
+  const statuses = wordStatuses(isPickup ? PICKUP_ORDER_STATUSES : kitchenDelivers ? KITCHEN_DELIVERY_ORDER_STATUSES : ORDER_STATUSES, order.contents);
+  const words = wordsForContents(order.contents);
   const currentStatusIndex = statuses.findIndex((s) => s.id === order.status);
   const isDeliveredOrDone = order.status === 'delivered';
   const isCancelled = order.status === 'cancelled';
@@ -346,11 +347,11 @@ export default function OrderTrackingPage() {
               <p className="text-xs sm:text-sm text-stone-600 font-medium max-w-[240px] leading-relaxed">
                 {kitchenDelivers
                   ? order.pickup.readyForCollection
-                    ? 'The kitchen is on the way. Give them this code when they hand you the food.'
-                    : 'The kitchen brings this order to you. Give them this code when they hand you the food, never before.'
+                    ? `The kitchen is on the way. Give them this code when they hand you ${words.goods}.`
+                    : `The kitchen brings this order to you. Give them this code when they hand you ${words.goods}, never before.`
                   : order.pickup.readyForCollection
-                    ? 'Your food is ready. Give this code to the kitchen when you collect your order.'
-                    : "Give this code to the kitchen when you collect your order. We'll tell you when the food is ready."}
+                    ? `${words.goods.replace(/^your/, 'Your')} ${order.contents === 'products' ? 'are' : 'is'} ready. Give this code to the kitchen when you collect your order.`
+                    : `Give this code to the kitchen when you collect your order. We'll tell you when ${words.goods} ${order.contents === 'products' ? 'are' : 'is'} ready.`}
               </p>
             </div>
             <span className="text-[11px] font-bold text-stone-400 self-start sm:self-center">
@@ -368,7 +369,7 @@ export default function OrderTrackingPage() {
       {isPickup && isDeliveredOrDone && (
         <div className="mb-8 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 flex items-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-          <p className="text-sm font-semibold text-emerald-800">You collected your order. Enjoy your meal!</p>
+          <p className="text-sm font-semibold text-emerald-800">You collected your order. {words.enjoy}</p>
         </div>
       )}
 
@@ -378,7 +379,7 @@ export default function OrderTrackingPage() {
         <div className="mb-8 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 flex items-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
           <p className="text-sm font-semibold text-emerald-800">
-            Delivery confirmed. Enjoy your meal!
+            Delivery confirmed. {words.enjoy}
           </p>
         </div>
       )}

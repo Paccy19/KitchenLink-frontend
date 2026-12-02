@@ -56,7 +56,7 @@ export default function DeliveryCodeCard({ order }) {
           <p className="text-sm text-stone-700 font-medium leading-relaxed">
             We sent your code {order.deliveryCodeSentVia === 'sms' && !sentTo ? 'by SMS' : 'by email'}
             {where ? <> to <strong className="text-gray-900">{where}</strong></> : null}. Give it to the delivery worker only after you
-            receive your food. Never share it before.
+            receive {order.contents === 'products' ? 'your products' : order.contents === 'mixed' ? 'your order' : 'your food'}. Never share it before.
           </p>
         </div>
       )}
