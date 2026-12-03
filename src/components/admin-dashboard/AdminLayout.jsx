@@ -55,6 +55,9 @@ export default function AdminLayout() {
         : 'text-stone-600 hover:bg-stone-100 hover:text-[#1f2937]'
     }`;
 
+  // Rendered in place ({SidebarContent()}), not as <SidebarContent />: a component made
+  // inside this one is a new type on every refresh, so React rebuilt the sidebar and
+  // its scroll jumped back to the top every few seconds.
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-2 pb-5">
@@ -163,7 +166,7 @@ export default function AdminLayout() {
     <div className="min-h-screen bg-[#f5f6f8]">
       <div className="mx-auto max-w-[1500px] flex">
         <aside className="hidden lg:flex flex-col w-72 flex-shrink-0 border-r border-stone-200/80 bg-white min-h-screen sticky top-0 h-screen p-5">
-          <SidebarContent />
+          {SidebarContent()}
         </aside>
 
         {drawerOpen && (
@@ -180,7 +183,7 @@ export default function AdminLayout() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <SidebarContent />
+              {SidebarContent()}
             </div>
           </div>
         )}

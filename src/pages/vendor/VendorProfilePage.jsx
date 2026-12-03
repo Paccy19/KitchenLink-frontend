@@ -38,9 +38,12 @@ export default function VendorProfilePage() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   const avatarInputRef = useRef(null);
+  // While the person is editing, the dashboard's background refresh (every few
+  // seconds) must not put the saved values back over what they typed.
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    if (!vendor) return;
+    if (!vendor || editing) return;
     setForm({
       name: vendor.name || '',
       ownerName: vendor.ownerName || '',
@@ -48,7 +51,8 @@ export default function VendorProfilePage() {
       description: vendor.description || '',
     });
     setAvatarUrl(vendor.avatar || '');
-  }, [vendor]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendor?.name, vendor?.ownerName, vendor?.phone, vendor?.description, vendor?.avatar, editing]);
 
   // /vendor-dashboard/profile (or an unknown section) opens Account details.
   const current = VENDOR_SETTINGS_SECTIONS.find((s) => s.id === section);
@@ -57,6 +61,7 @@ export default function VendorProfilePage() {
 
   const update = (patch) => {
     setSaved(false);
+    setEditing(true);
     setForm((prev) => ({ ...prev, ...patch }));
   };
 
@@ -89,6 +94,8 @@ export default function VendorProfilePage() {
         description: form.description,
       });
       setSaved(true);
+      // Saved: the form shows the account again (with the new values).
+      setEditing(false);
     } catch (err) {
       setError(err?.message || 'Could not save your profile.');
     } finally {

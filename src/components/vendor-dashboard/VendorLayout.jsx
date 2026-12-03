@@ -258,6 +258,9 @@ export default function VendorLayout() {
         : 'text-stone-600 hover:bg-[#faf6f2] hover:text-[#542813]'
     }`;
 
+  // Rendered in place ({SidebarContent()}), not as <SidebarContent />: a component made
+  // inside this one is a new type on every refresh, so React rebuilt the sidebar and
+  // its scroll jumped back to the top every few seconds.
   const SidebarContent = () => (
     // min-h-0 lets the menu list scroll inside the sidebar when it is taller
     // than the screen (e.g. with Settings open), instead of running off it.
@@ -373,7 +376,7 @@ export default function VendorLayout() {
       <div className="mx-auto max-w-[1400px] flex">
         {/* Desktop sidebar */}
         <aside className="hidden lg:flex flex-col w-72 flex-shrink-0 border-r border-stone-200/80 bg-white min-h-screen sticky top-0 h-screen p-5">
-          <SidebarContent />
+          {SidebarContent()}
         </aside>
 
         {/* Mobile drawer */}
@@ -391,7 +394,7 @@ export default function VendorLayout() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <SidebarContent />
+              {SidebarContent()}
             </div>
           </div>
         )}

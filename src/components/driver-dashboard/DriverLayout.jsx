@@ -121,6 +121,9 @@ export default function DriverLayout() {
         : 'text-stone-600 hover:bg-[#f5f8f2] hover:text-[#3b5327]'
     }`;
 
+  // Rendered in place ({SidebarContent()}), not as <SidebarContent />: a component made
+  // inside this one is a new type on every refresh, so React rebuilt the sidebar and
+  // its scroll jumped back to the top every few seconds.
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-2 pb-5">
@@ -208,7 +211,7 @@ export default function DriverLayout() {
       <div className="mx-auto max-w-[1400px] flex">
         {/* Desktop sidebar */}
         <aside className="hidden lg:flex flex-col w-72 flex-shrink-0 border-r border-stone-200/80 bg-white min-h-screen sticky top-0 h-screen p-5">
-          <SidebarContent />
+          {SidebarContent()}
         </aside>
 
         {/* Mobile drawer */}
@@ -229,7 +232,7 @@ export default function DriverLayout() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <SidebarContent />
+              {SidebarContent()}
             </div>
           </div>
         )}
