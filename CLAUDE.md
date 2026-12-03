@@ -49,8 +49,13 @@ Demo sign-ins: any phone number with code `123456` works for customers, `/vendor
 The header switch (EN / RW, remembered in `localStorage.kl_language`) shows the site in Kinyarwanda. Components stay in English: `src/i18n/domTranslator.js` swaps any on-screen text (and `placeholder`, `aria-label`, `title`) found in `src/i18n/rw.js` (`phrases`: exact English → Kinyarwanda; `patterns`: phrases with a name or number). Anything not in the dictionary (dish and kitchen names) stays as is; mark text that must never change with `data-no-translate`. For strings built in code (toasts, `confirm`), use `useLanguage().t('English')`.
 
 - New or changed customer wording: add it to `rw.js`. In dev, switch to RW, open the page and run `window.__klMissing()` in the console to list English still without Kinyarwanda.
+- The kitchen dashboard's Kinyarwanda is in `src/i18n/rw-kitchen.js` (merged into `rw.js`; customer wording wins where both define a phrase).
 - `KINYARWANDA_CHECK.md` lists every phrase side by side for a native speaker to check.
 - Write English simply: short sentences, everyday words ("Bring it to me", "Order and pay").
+
+## Kitchen dashboard menu
+
+`VendorLayout.jsx` keeps one `NAV` entry per page (its permission or server route decides who sees it). `GROUPS` puts related pages under one menu entry with a row of tabs over the page (`GroupTabs`, names in `TAB_LABEL`); each page keeps its own address and permission, and someone who may open only one page of a group sees that page under its own name. A new page: add it to `NAV`, and to a group if it belongs with others.
 
 ## Rules from the contract
 

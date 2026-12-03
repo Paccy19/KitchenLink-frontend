@@ -87,15 +87,15 @@ export default function VendorWalletPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Vendor Wallet</h2>
-        <p className="text-xs text-stone-500 font-medium">Track earnings, commission and withdrawals</p>
+        <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Wallet</h2>
+        <p className="text-xs text-stone-500 font-medium">Your earnings, the KitchenLink fee and money taken out</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={TrendingUp} label="Total Sales" value={money(stats.totalSales)} tone="brown" />
         <StatCard icon={Percent} label="Commission" value={money(stats.commission)} hint={`${Math.round(vendor.commissionRate * 100)}% platform fee`} tone="amber" />
-        <StatCard icon={Clock} label="Pending Balance" value={money(stats.pendingBalance)} tone="cream" />
-        <StatCard icon={WalletIcon} label="Available Balance" value={money(stats.availableBalance)} tone="emerald" />
+        <StatCard icon={Clock} label="Money still coming" value={money(stats.pendingBalance)} tone="cream" />
+        <StatCard icon={WalletIcon} label="Money you can take out" value={money(stats.availableBalance)} tone="emerald" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -106,7 +106,7 @@ export default function VendorWalletPage() {
               <Banknote className="w-5 h-5 text-[#6d391d]" />
             </div>
             <div>
-              <h3 className="font-black text-sm text-gray-900">Withdraw Funds</h3>
+              <h3 className="font-black text-sm text-gray-900">Take out money</h3>
               <p className="text-[11px] text-stone-400 font-medium">Available {money(stats.availableBalance)}</p>
             </div>
           </div>
@@ -160,7 +160,7 @@ export default function VendorWalletPage() {
         <div className="lg:col-span-2 rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-black text-base text-gray-900">Transaction History</h3>
+              <h3 className="font-black text-base text-gray-900">Money in and out</h3>
               <p className="text-[11px] text-stone-400 font-medium">Payouts and withdrawals</p>
             </div>
             <span className="text-xs font-bold text-stone-500">Withdrawn {money(stats.withdrawn)}</span>

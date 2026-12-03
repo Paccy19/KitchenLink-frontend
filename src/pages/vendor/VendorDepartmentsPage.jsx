@@ -7,7 +7,7 @@ import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, inputClass, useLoad, useAction } from '../../components/vendor-dashboard/ops/ui';
 
 /**
- * Services & departments inside this kitchen (Food, Coffee, Bakery, Bar …).
+ * Departments inside this kitchen (Food, Coffee, Bakery, Bar …).
  * Optional: with none, the kitchen works as one. Each department has its own
  * dishes, staff, preparation stages and queue, all under this one kitchen.
  */
@@ -23,7 +23,7 @@ export default function VendorDepartmentsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Services & departments"
+        title="Departments"
         actions={can('departments.create') && <Button onClick={() => setEditing('new')}><Plus className="w-4 h-4" /> Create department</Button>}
       />
       <ErrorNote message={error || action.error} />

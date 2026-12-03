@@ -77,7 +77,7 @@ export default function VendorOrdersPage() {
     setConfirm({
       title: rejecting ? 'Reject this order?' : 'Cancel this order?',
       message: `${order.id} from ${order.customer.name} will be cancelled. This cannot be undone.`,
-      confirmLabel: rejecting ? 'Reject Order' : 'Cancel Order',
+      confirmLabel: rejecting ? 'Reject order' : 'Cancel Order',
       tone: 'danger',
       onConfirm: async () => {
         try {
@@ -105,7 +105,7 @@ export default function VendorOrdersPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Order Management</h2>
+          <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Orders</h2>
           <p className="text-xs text-stone-500 font-medium">Accept, prepare and fulfil incoming orders</p>
         </div>
         <div className="relative sm:w-72">

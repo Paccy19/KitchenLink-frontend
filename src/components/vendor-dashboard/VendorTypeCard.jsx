@@ -41,7 +41,7 @@ export default function VendorTypeCard() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
-            <Shapes className="w-3.5 h-3.5" /> Vendor type
+            <Shapes className="w-3.5 h-3.5" /> Kitchen type
           </p>
           <div className="mt-2 flex items-center gap-2 flex-wrap">
             <VendorTypeBadge type={current.code} size="md" />

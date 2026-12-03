@@ -31,7 +31,7 @@ export default function VendorModulesPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Modules" subtitle="Add what your business needs. Everything else in KitchenLink stays as it is." />
+      <PageHeader title="Modules" subtitle="Turn on what your business needs. Everything else stays the same." />
       {!isKitchenAdmin && <ErrorNote message="Only the kitchen administrator can change modules." />}
       <ErrorNote message={error?.message || action.error} />
       {isLoading ? <Loading /> : (

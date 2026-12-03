@@ -7,7 +7,9 @@
  * Written by the developer team; a native speaker should check it
  * (KINYARWANDA_CHECK.md lists every phrase side by side).
  */
-export const phrases = {
+import { kitchenPhrases, kitchenAccessPhrases, kitchenPatterns } from './rw-kitchen.js';
+
+const customerPhrases = {
   // Menus and buttons used everywhere
   Home: 'Ahabanza',
   Kitchens: 'Ibikoni',
@@ -395,8 +397,11 @@ export const phrases = {
   'The map could not load. Type the coordinates instead (you can copy them from Google Maps).': 'Ikarita ntiyabashije kuza. Andika imibare y’aho hantu (wayikura kuri Google Maps).',
 };
 
+// One dictionary for the whole site; where both define a phrase, the customer wording wins.
+export const phrases = { ...kitchenAccessPhrases, ...kitchenPhrases, ...customerPhrases, Notifications: 'Amatangazo' };
+
 /** Phrases with a number or a name inside. */
-export const patterns = [
+export const patternsCustomer = [
   [/^Add (.+) to basket$/, (m) => `Shyira ${m[1]} mu gitebo`],
   [/^Add (.+) to cart$/, (m) => `Shyira ${m[1]} mu gitebo`],
   [/^(.+) added\. Tap Basket to pay\.$/, (m) => `${m[1]} cyashyizwe mu gitebo. Kanda Igitebo wishyure.`],
@@ -423,3 +428,5 @@ export const patterns = [
   [/^Delivery fee, estimated \((.+)\)$/, (m) => `Igiciro cyo kukuzanira, kigereranyijwe (${m[1]})`],
   [/^Delivery fee \((.+)\)$/, (m) => `Igiciro cyo kukuzanira (${m[1]})`],
 ];
+
+export const patterns = [...patternsCustomer, ...kitchenPatterns];

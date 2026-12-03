@@ -34,7 +34,7 @@ export const ORDER_NEXT_STATUS = {
 };
 
 export const ORDER_ACTION_LABEL = {
-  New: 'Accept Order',
+  New: 'Accept order',
   Accepted: 'Start Preparing',
   Preparing: 'Mark Ready',
 };

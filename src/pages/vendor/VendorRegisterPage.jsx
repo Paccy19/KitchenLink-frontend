@@ -207,7 +207,7 @@ export default function VendorRegisterPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-            <Summary label="Vendor type" value={vendorTypeLabel(created.typeCode || created.type)} />
+            <Summary label="Kitchen type" value={vendorTypeLabel(created.typeCode || created.type)} />
             {created.foodCategories?.length > 0 && <Summary label="Food categories" value={created.foodCategories.join(', ')} />}
             <Summary label="Location" value={created.location} />
             <Summary label="Status" value={created.verificationStatus} />
@@ -304,7 +304,7 @@ export default function VendorRegisterPage() {
             {/* Kitchen type: required. Menu categories are not limited by it. */}
             <div>
               <p className="text-xs font-bold text-stone-500 mb-1.5">What kind of food business are you?</p>
-              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Vendor type">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Kitchen type">
                 {VENDOR_TYPES.map((type) => {
                   const Icon = type.icon;
                   const selected = form.type === type.code;

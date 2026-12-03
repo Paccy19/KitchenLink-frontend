@@ -44,7 +44,7 @@ function packageSummary(pkg) {
  * ranges and price per plate, what a plate holds and the service — and checks
  * the total a customer would pay. The delivery fee is not the kitchen's: the
  * platform prices it by road distance, and where the kitchen delivers is set
- * in Delivery Coverage. Customers who tap "Big Event" enter their guest
+ * in Delivery area. Customers who tap "Big Event" enter their guest
  * count, choose delivery or pick-up (no fee), and see every package that fits.
  */
 export default function BigEventsCard() {
@@ -429,7 +429,7 @@ export default function BigEventsCard() {
             ) : null}
             Choose where you deliver in{' '}
             <Link to="/vendor-dashboard/delivery-coverage" className="font-bold text-[#542813] underline">
-              Delivery Coverage
+              Delivery area
             </Link>
             .
           </p>

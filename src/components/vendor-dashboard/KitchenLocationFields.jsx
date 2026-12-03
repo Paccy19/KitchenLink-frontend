@@ -83,7 +83,7 @@ export default function KitchenLocationFields({
   // Wording, so customers can use the same fields for a delivery address.
   place = 'your kitchen',
   placeSpot = "your kitchen's exact spot",
-  currentLocationHint = 'At your kitchen right now? Detect it automatically. Otherwise, search your area and street below or tap the map.',
+  currentLocationHint = 'At your kitchen now? Tap “Use where I am now”. Otherwise, type your area and street, or tap the map.',
   // Customers: the map only, no coordinate boxes.
   simple = false,
 }) {

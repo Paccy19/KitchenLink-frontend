@@ -27,7 +27,7 @@ export default function VendorProgrammesPage() {
   ].filter(([, , ok]) => ok);
   return (
     <div className="space-y-5">
-      <PageHeader title="Programmes" subtitle="Training, classes, internships and workshops: cohorts, applications and participants." />
+      <PageHeader title="Programmes" subtitle="Training, classes and workshops: dates, applications and the people taking part." />
       <div className="flex gap-2 overflow-x-auto">
         {tabs.map(([key, label]) => (
           <button key={key} type="button" onClick={() => setTab(key)} className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-bold border ${tab === key ? 'bg-[#2b1206] text-white border-[#2b1206]' : 'bg-white text-stone-600 border-stone-200'}`}>{label}</button>

@@ -42,7 +42,7 @@ export default function VendorOperationsPage() {
       <PageHeader title="Operations settings" />
       <Card>
         <h3 className="font-black text-sm mb-1">When do dine-in guests pay?</h3>
-        <p className="text-xs text-stone-500 mb-3">App orders (delivery and takeaway) are always paid in the app first. New orders follow the new rule; open orders keep theirs.</p>
+        <p className="text-xs text-stone-500 mb-3">App orders are always paid in the app first. A change here counts for new orders only.</p>
         <div className="grid sm:grid-cols-2 gap-2">
           {settings.payment_timings.map((t) => (
             <label key={t.id} className={`flex items-start gap-2 rounded-2xl border p-3 cursor-pointer ${settings.payment_timing === t.id ? 'border-[#6d391d] bg-[#faf6f2]' : 'border-stone-200'}`}>
@@ -65,7 +65,7 @@ export default function VendorOperationsPage() {
       {(settings.alert_types || []).length > 0 && (
         <Card className="space-y-3">
           <h3 className="font-black text-sm">Team alerts</h3>
-          <p className="text-xs text-stone-500">Sent to the team inbox of whoever handles them. Each person can also mute kinds for themselves.</p>
+          <p className="text-xs text-stone-500">They go to the inbox of the right people. Each person can turn some off for themselves.</p>
           {settings.alert_types.map((t) => (
             <Toggle
               key={t.id}
@@ -106,7 +106,7 @@ export default function VendorOperationsPage() {
               <input type="number" min="1" max="60" value={settings.delivery.courier_window_minutes ?? 5} onChange={(e) => setSettings((st) => ({ ...st, delivery: { ...st.delivery, courier_window_minutes: e.target.value } }))} className="w-20 rounded-xl border border-stone-200 px-3 py-2 text-sm font-bold text-right" />
             </label>
           )}
-          <p className="text-[11px] text-stone-500">Either way, on Deliveries you can give a waiting nearby order to one of your couriers, or send one back to KitchenLink workers, until a KitchenLink worker accepts it.</p>
+          <p className="text-[11px] text-stone-500">On Deliveries you can still give an order to one of your couriers, or send it to KitchenLink workers, until a KitchenLink worker takes it.</p>
         </Card>
       )}
       {can('settings.operational_rules') && settings.session_close && (
@@ -116,7 +116,7 @@ export default function VendorOperationsPage() {
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>
               <span className="font-bold text-gray-900 block">Warn the managers when an order waits</span>
-              <span className="text-[11px] text-stone-500">Minutes nobody accepts a new order before an urgent alert (and an SMS). 0 = off.</span>
+              <span className="text-[11px] text-stone-500">After how many minutes with nobody accepting a new order we send an urgent alert and an SMS. 0 = never.</span>
             </span>
             <input type="number" min="0" max="60" value={settings.escalate_after_minutes ?? 5} onChange={(e) => setSettings((st) => ({ ...st, escalate_after_minutes: e.target.value }))} className="w-20 rounded-xl border border-stone-200 px-3 py-2 text-sm font-bold text-right" />
           </label>

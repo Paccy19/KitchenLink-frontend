@@ -142,7 +142,7 @@ export default function OrderDetailModal({ order, isOpen, onClose, onAdvance, on
           </div>
 
           <div>
-            <h4 className="text-xs font-black uppercase tracking-wider text-stone-400 mb-2">Order Items</h4>
+            <h4 className="text-xs font-black uppercase tracking-wider text-stone-400 mb-2">Items</h4>
             <div className="rounded-2xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
               {order.items.map((entry, index) => (
                 <div key={index} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -214,7 +214,7 @@ export default function OrderDetailModal({ order, isOpen, onClose, onAdvance, on
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs transition active:scale-95"
             >
               <XIcon className="w-4 h-4" />
-              {order.status === 'New' ? 'Reject Order' : 'Cancel Order'}
+              {order.status === 'New' ? 'Reject order' : 'Cancel Order'}
             </button>}
             {readyHint && (
               <span className="flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-stone-100 text-stone-500 font-bold text-xs">

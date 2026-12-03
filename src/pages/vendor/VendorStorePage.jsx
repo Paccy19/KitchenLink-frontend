@@ -24,7 +24,7 @@ export default function VendorStorePage() {
     <div className="space-y-5">
       <PageHeader
         title="Store"
-        subtitle="Products sold with your menu: same cart, same checkout, same bill. Here: the catalogue, stock, and packing."
+        subtitle="Things you sell next to your food. Customers buy them with the food, on one bill."
       />
       <div className="flex gap-2">
         {TABS.map(([key, label]) => (

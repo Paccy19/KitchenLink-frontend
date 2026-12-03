@@ -4,7 +4,7 @@
  */
 export const VENDOR_SETTINGS_SECTIONS = [
   { id: 'account', label: 'Account details' },
-  { id: 'type', label: 'Vendor type' },
+  { id: 'type', label: 'Kitchen type' },
   { id: 'orders', label: 'How you take orders' },
   // Nationwide events first, then the kitchen's big-event packages.
   { id: 'events', label: 'Events' },

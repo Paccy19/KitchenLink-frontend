@@ -86,7 +86,7 @@ export default function VendorMenuPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Menu Management</h2>
+          <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Menu</h2>
           <p className="text-xs text-stone-500 font-medium">
             {menuItems.length} dishes · {availableCount} available
           </p>
@@ -97,7 +97,7 @@ export default function VendorMenuPage() {
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] hover:from-[#3d1b0c] text-white font-bold text-sm shadow-md shadow-[#2b1206]/20 transition active:scale-95"
         >
           <Plus className="w-4 h-4 text-[#d9bda6]" />
-          Add Dish
+          Add dish
         </button>}
       </div>
 

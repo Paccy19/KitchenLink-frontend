@@ -10,7 +10,7 @@ const label = 'text-[11px] font-bold text-stone-500 uppercase';
 const input = 'px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-[#542813] outline-none bg-white';
 
 /**
- * Vendor dashboard → Delivery Coverage: where the kitchen delivers big-event
+ * Vendor dashboard → Delivery area: where the kitchen delivers big-event
  * orders — with its own, rented or third-party vehicles. Districts and/or
  * "within N km" areas. The kitchen never sets the price: KitchenLink's
  * big-event delivery pricing is shown read-only. Outside these areas
@@ -114,7 +114,7 @@ export default function VendorDeliveryCoveragePage() {
     <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-          <MapPinned className="w-6 h-6 text-[#542813]" /> Delivery Coverage
+          <MapPinned className="w-6 h-6 text-[#542813]" /> Delivery area
         </h1>
         <p className="text-sm text-stone-500 mt-1">
           Where you can deliver big-event orders — with your own vehicle, a rented one or a transport partner. You choose the

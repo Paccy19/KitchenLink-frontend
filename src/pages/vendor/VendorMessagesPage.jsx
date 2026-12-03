@@ -8,7 +8,7 @@ export default function VendorMessagesPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-black text-gray-900 tracking-tight">Messages</h1>
-        <p className="text-sm text-stone-500 mt-0.5">Customers can message you about dishes, orders and delivery. Reply quickly — it helps them order.</p>
+        <p className="text-sm text-stone-500 mt-0.5">Customers write to you about dishes, orders and delivery. Answer quickly: it helps them order.</p>
       </div>
       <ChatCenter
         api={vendorApi.chats}

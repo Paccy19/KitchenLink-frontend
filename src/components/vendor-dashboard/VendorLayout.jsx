@@ -58,6 +58,7 @@ import useSupportUnread from '../../hooks/useSupportUnread';
 import useVendorRealtime from '../../hooks/useVendorRealtime';
 import RoleAccountMenu from '../common/RoleAccountMenu';
 import ThemeToggle from '../common/ThemeToggle';
+import { LanguageSwitch } from '../../i18n/LanguageContext';
 import VendorNotificationBell from './VendorNotificationBell';
 import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS } from '../../data/vendorSettings';
 
@@ -67,7 +68,7 @@ const NAV = [
   { to: '/vendor-dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/vendor-dashboard/inbox', label: 'Team inbox', icon: Inbox, badgeKey: 'inbox' },
   { to: '/vendor-dashboard/orders', label: 'Orders', icon: ClipboardList, badgeKey: 'pendingOrders', perm: ['orders.view', 'orders.receive', 'orders.history', 'delivery.view_orders', 'delivery.history'], route: 'GET /vendor/orders' },
-  { to: '/vendor-dashboard/kitchen', label: 'Preparation', icon: ChefHat, badgeKey: 'queue', perm: ['kitchen.view_queue'], route: 'GET /vendor/kitchen/queue' },
+  { to: '/vendor-dashboard/kitchen', label: 'Cooking', icon: ChefHat, badgeKey: 'queue', perm: ['kitchen.view_queue'], route: 'GET /vendor/kitchen/queue' },
   { to: '/vendor-dashboard/floor', label: 'Floor', icon: LayoutGrid, badgeKey: 'floor', perm: ['tables.seat', 'tables.waitlist', 'tables.sessions_view', 'reservations.check_in'], route: 'GET /vendor/floor' },
   { to: '/vendor-dashboard/my-tables', label: 'My tables', icon: HandPlatter, badgeKey: 'myTables', perm: ['service.view_assigned', 'service.order_for_guests'] },
   { to: '/vendor-dashboard/take-order', label: 'Take order', icon: NotebookPen, perm: ['service.order_for_guests'] },
@@ -80,7 +81,7 @@ const NAV = [
   { to: '/vendor-dashboard/cashier', label: 'Cashier till', icon: Banknote, perm: ['invoices.cashier_sessions', 'invoices.cashier_reports', 'invoices.process_payment', 'invoices.cash'], route: 'GET /vendor/cashier/sessions' },
   { to: '/vendor-dashboard/menu', label: 'Menu', icon: UtensilsCrossed, badgeKey: 'menuCount', perm: ['menu.view'], route: 'GET /vendor/menu' },
   { to: '/vendor-dashboard/promotions', label: 'Promotions', icon: BadgePercent, perm: ['promotions.view'], route: 'GET /vendor/promotions' },
-  { to: '/vendor-dashboard/departments', label: 'Services & departments', icon: Layers, perm: ['departments.view'] },
+  { to: '/vendor-dashboard/departments', label: 'Departments', icon: Layers, perm: ['departments.view'] },
   { to: '/vendor-dashboard/staff', label: 'Staff & roles', icon: Users, perm: ['staff.view', 'roles.view', 'staff.schedules', 'staff.attendance'], route: 'GET /vendor/staff' },
   { to: '/vendor-dashboard/customers', label: 'Customers', icon: HeartHandshake, perm: ['customers.view', 'customers.feedback', 'customers.reviews'], route: 'GET /vendor/customers' },
   { to: '/vendor-dashboard/inventory', label: 'Inventory', icon: Boxes, perm: ['inventory.view', 'inventory.view_alerts', 'inventory.purchase_orders', 'inventory.receive_deliveries'], route: 'GET /vendor/inventory' },
@@ -95,21 +96,94 @@ const NAV = [
   { to: '/vendor-dashboard/messages', label: 'Customer messages', icon: MessageCircle, badgeKey: 'chats', perm: ['customers.complaints'] },
   // Big-event delivery: negotiations with customers, and where the kitchen delivers.
   { to: '/vendor-dashboard/special-deliveries', label: 'Special deliveries', icon: Truck, perm: ['delivery.fees'] },
-  { to: '/vendor-dashboard/delivery-coverage', label: 'Delivery Coverage', icon: MapPinned, perm: ['delivery.settings'] },
+  { to: '/vendor-dashboard/delivery-coverage', label: 'Delivery area', icon: MapPinned, perm: ['delivery.settings'] },
   { to: '/vendor-dashboard/notifications', label: 'Notifications', icon: Bell, badgeKey: 'notifications', perm: ['notifications.view', 'notifications.history'] },
   { to: '/vendor-dashboard/modules', label: 'Modules', icon: Puzzle, perm: ['settings.administrators'] },
   { to: '/vendor-dashboard/operations', label: 'Operations settings', icon: SlidersHorizontal, perm: ['reservations.deposits', 'settings.operational_rules', 'settings.payment_preferences', 'settings.notifications', 'notifications.order_alerts', 'notifications.employee_alerts', 'finance.settings', 'customers.loyalty'], route: 'PUT /vendor/operations' },
   // A group: opens to list the settings pages.
-  { to: VENDOR_SETTINGS_BASE, label: 'Settings', icon: Settings, children: VENDOR_SETTINGS_SECTIONS, perm: ['settings.view_profile', 'settings.edit_profile', 'settings.images', 'settings.contact', 'settings.hours', 'settings.kitchen_settings'] },
-  { to: '/vendor-dashboard/support', label: 'Help & Support', icon: LifeBuoy, badgeKey: 'support', perm: ['settings.kitchen_settings'] },
+  { to: VENDOR_SETTINGS_BASE, label: 'My kitchen', icon: Settings, children: VENDOR_SETTINGS_SECTIONS, perm: ['settings.view_profile', 'settings.edit_profile', 'settings.images', 'settings.contact', 'settings.hours', 'settings.kitchen_settings'] },
+  { to: '/vendor-dashboard/support', label: 'Help', icon: LifeBuoy, badgeKey: 'support', perm: ['settings.kitchen_settings'] },
 ];
+
+/**
+ * Related pages share one menu entry; a row of tabs at the top of the page
+ * switches between them. Each page keeps its address and its own permission:
+ * someone who may open only one of them sees just that page, under its own name.
+ */
+const GROUPS = [
+  { key: 'inbox', label: 'Inbox', icon: Inbox, pages: ['inbox', 'notifications'] },
+  { key: 'tables', label: 'Tables', icon: LayoutGrid, pages: ['floor', 'reservations', 'tables'] },
+  { key: 'my-tables', label: 'My tables', icon: HandPlatter, pages: ['my-tables', 'take-order'] },
+  { key: 'handover', label: 'Handover', icon: ConciergeBell, pages: ['service', 'packing', 'deliveries', 'special-deliveries'] },
+  { key: 'bills', label: 'Bills & till', icon: Receipt, pages: ['invoices', 'cashier'] },
+  { key: 'menu', label: 'Menu', icon: UtensilsCrossed, pages: ['menu', 'promotions'] },
+  { key: 'customers', label: 'Customers', icon: HeartHandshake, pages: ['customers', 'messages'] },
+  { key: 'team', label: 'Team', icon: Users, pages: ['staff', 'departments', 'activity'] },
+  { key: 'money', label: 'Money', icon: Landmark, pages: ['finance', 'wallet'] },
+  { key: 'reports', label: 'Reports', icon: BarChart3, pages: ['reports', 'report-builder'] },
+  { key: 'rules', label: 'Settings', icon: SlidersHorizontal, pages: ['operations', 'modules', 'delivery-coverage'] },
+];
+// The page's name as a tab inside its group.
+const TAB_LABEL = {
+  inbox: 'Team messages', notifications: 'Notifications',
+  floor: 'Floor now', reservations: 'Bookings', tables: 'Tables & QR codes',
+  'my-tables': 'My tables', 'take-order': 'Take an order',
+  service: 'Ready to hand over', packing: 'Packing', deliveries: 'Deliveries', 'special-deliveries': 'Big events',
+  invoices: 'Bills', cashier: 'Cash till',
+  menu: 'Dishes', promotions: 'Offers',
+  customers: 'Customers', messages: 'Messages',
+  staff: 'People & roles', departments: 'Departments', activity: 'Activity',
+  finance: 'Expenses & profit', wallet: 'Wallet',
+  reports: 'Reports', 'report-builder': 'Make a report',
+  operations: 'Rules', modules: 'Extra features', 'delivery-coverage': 'Delivery area',
+};
+const pageKey = (to) => to.replace('/vendor-dashboard', '').replace(/^\//, '').split('/')[0];
+const groupOf = (key) => GROUPS.find((g) => g.pages.includes(key));
+
+/** Menu entries: a group stands where its first page would be; one page alone keeps its own name. */
+function menuEntries(pages) {
+  const out = [];
+  const done = new Set();
+  for (const item of pages) {
+    const group = groupOf(pageKey(item.to));
+    if (!group) { out.push(item); continue; }
+    if (done.has(group.key)) continue;
+    done.add(group.key);
+    const members = pages.filter((p) => group.pages.includes(pageKey(p.to))).sort((x, y) => group.pages.indexOf(pageKey(x.to)) - group.pages.indexOf(pageKey(y.to)));
+    if (members.length === 1) { out.push(item); continue; }
+    out.push({ ...item, to: members[0].to, end: false, label: group.label, icon: group.icon, members, groupKey: group.key });
+  }
+  return out;
+}
+
+/** The tabs over a page that belongs to a group (only the pages this person may open). */
+export function GroupTabs({ pages }) {
+  const { pathname } = useLocation();
+  const group = groupOf(pageKey(pathname));
+  if (!group) return null;
+  const members = pages.filter((p) => group.pages.includes(pageKey(p.to))).sort((x, y) => group.pages.indexOf(pageKey(x.to)) - group.pages.indexOf(pageKey(y.to)));
+  if (members.length < 2) return null;
+  return (
+    <nav aria-label={group.label} className="mb-5 flex gap-2 overflow-x-auto pb-1">
+      {members.map((p) => (
+        <NavLink
+          key={p.to}
+          to={p.to}
+          className={({ isActive }) => `flex-shrink-0 px-4 py-2 rounded-full text-sm font-bold border transition ${isActive ? 'bg-[#2b1206] text-white border-[#2b1206]' : 'bg-white text-stone-600 border-stone-200 hover:bg-[#faf6f2]'}`}
+        >
+          {TAB_LABEL[pageKey(p.to)] || p.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 // Sidebar groups, in order (pages not listed go under Settings).
 const SECTIONS = [
-  ['Today', ['', 'inbox', 'orders', 'kitchen', 'floor', 'my-tables', 'take-order', 'service', 'packing', 'deliveries']],
-  ['Guests', ['tables', 'reservations', 'customers', 'messages', 'programmes']],
-  ['Money', ['invoices', 'cashier', 'finance', 'reports', 'report-builder', 'wallet']],
+  ['Today', ['', 'inbox', 'notifications', 'orders', 'kitchen', 'floor', 'reservations', 'tables', 'my-tables', 'take-order', 'service', 'packing', 'deliveries', 'special-deliveries']],
+  ['Money', ['invoices', 'cashier', 'finance', 'wallet', 'reports', 'report-builder']],
   ['Menu & stock', ['menu', 'promotions', 'inventory', 'store']],
+  ['Guests', ['customers', 'messages', 'programmes']],
   ['Team', ['staff', 'departments', 'activity']],
 ];
 const sectionOf = (to) => {
@@ -177,9 +251,10 @@ export default function VendorLayout() {
   // Unread customer messages.
   const chatUnread = useSupportUnread(vendorApi.chats, { enabled: Boolean(hasToken && isAuthenticated && canChats) });
   // A page shows when the person may load it: the server's own rule for its main request.
-  const visibleNav = useVendorPages()
+  const visiblePages = useVendorPages()
     .map((item, order) => ({ ...item, section: sectionOf(item.to), order }))
     .sort((a, b) => a.section - b.section || a.order - b.order);
+  const visibleNav = menuEntries(visiblePages);
   const staffName = workspace?.actor?.type === 'staff' ? workspace.actor.name : '';
   // New orders and tickets nobody has accepted: a repeating chime and a banner.
   // Deliveries waiting for one of our couriers and new store orders ring the same way.
@@ -231,7 +306,8 @@ export default function VendorLayout() {
     );
   }
 
-  const badgeValue = (item) => {
+  const badgeValue = (item) => (item.members ? item.members.reduce((sum, m) => sum + pageBadge(m), 0) : pageBadge(item));
+  const pageBadge = (item) => {
     if (item.badgeKey === 'pendingOrders') return stats.pendingOrders;
     if (item.badgeKey === 'menuCount') return menuItems.length;
     if (item.badgeKey === 'notifications') return unreadNotifications;
@@ -338,12 +414,13 @@ export default function VendorLayout() {
               </div>
             )];
           }
+          const inGroup = item.members ? item.members.some((m) => pathname === m.to || pathname.startsWith(`${m.to}/`)) : false;
           return [heading, (
             <NavLink
-              key={item.to}
+              key={item.groupKey || item.to}
               to={item.to}
               end={item.end}
-              className={navLinkClass}
+              className={(state) => navLinkClass({ isActive: state.isActive || inGroup })}
               onClick={() => setDrawerOpen(false)}
             >
               <Icon className="w-[18px] h-[18px]" />
@@ -413,7 +490,7 @@ export default function VendorLayout() {
                   <MenuIcon className="w-5 h-5" />
                 </button>
                 <div className="min-w-0">
-                  <h1 className="font-black text-base sm:text-lg text-gray-900 truncate">{staffName ? vendor.name : 'Vendor Dashboard'}</h1>
+                  <h1 className="font-black text-base sm:text-lg text-gray-900 truncate">{staffName ? vendor.name : 'Kitchen dashboard'}</h1>
                   <p className="text-[11px] text-stone-400 font-medium hidden sm:block">
                     {staffName ? `Signed in as ${staffName}` : 'Manage your kitchen, orders and earnings'}
                   </p>
@@ -431,6 +508,7 @@ export default function VendorLayout() {
                   <Radio className={`w-3.5 h-3.5 ${connected ? 'animate-pulse' : ''}`} />
                   {connected ? 'Live' : 'Connecting…'}
                 </span>
+                <LanguageSwitch compact />
                 <ThemeToggle />
                 {can('notifications.view') && <VendorNotificationBell />}
                 <RoleAccountMenu role="vendor" />
@@ -463,6 +541,7 @@ export default function VendorLayout() {
                 </button>
               </div>
             )}
+            <GroupTabs pages={visiblePages} />
             <Outlet />
           </main>
         </div>

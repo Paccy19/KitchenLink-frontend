@@ -261,7 +261,7 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
       >
         <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-stone-100 px-5 sm:px-6 py-4 flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-black text-gray-900">{item ? 'Edit Dish' : 'Add New Dish'}</h3>
+            <h3 className="text-lg font-black text-gray-900">{item ? 'Edit Dish' : 'New dish'}</h3>
             <p className="text-[11px] text-stone-400 font-medium">
               {item ? 'Update details, pricing and availability' : 'Add a dish to your digital menu'}
             </p>
@@ -279,7 +279,7 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
         <div className="p-5 sm:p-6 space-y-5">
           {/* Image */}
           <div>
-            <label className="text-xs font-bold text-stone-500 block mb-1.5">Dish Image</label>
+            <label className="text-xs font-bold text-stone-500 block mb-1.5">Dish photo</label>
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="w-full sm:w-40 h-32 rounded-2xl overflow-hidden border border-stone-200 bg-stone-50 flex items-center justify-center flex-shrink-0">
                 <FadeImage
@@ -330,7 +330,7 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-stone-500 block mb-1.5">Dish Name</label>
+              <label className="text-xs font-bold text-stone-500 block mb-1.5">Dish name</label>
               <input
                 type="text"
                 value={form.name}
@@ -445,7 +445,7 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-stone-500 block mb-1.5">Preparation Time</label>
+              <label className="text-xs font-bold text-stone-500 block mb-1.5">Time to prepare</label>
               <div className="relative">
                 <input
                   type="text"
@@ -514,7 +514,7 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
           <div className="rounded-2xl border border-stone-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-stone-400">Food Options</h4>
+                <h4 className="text-xs font-black uppercase tracking-wider text-stone-400">Choices for this dish</h4>
                 <p className="text-[11px] text-stone-400">e.g. Size · Large, Small · Extras · Extra sauce</p>
               </div>
               <button
@@ -614,7 +614,7 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
             disabled={saving}
             className="disabled:opacity-60 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] hover:from-[#3d1b0c] text-white font-bold text-sm shadow-md transition active:scale-95"
           >
-            {item ? 'Save Changes' : 'Add Dish'}
+            {item ? 'Save Changes' : 'Add dish'}
           </button>
         </div>
       </form>

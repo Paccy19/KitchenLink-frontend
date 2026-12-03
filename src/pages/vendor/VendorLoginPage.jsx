@@ -29,8 +29,8 @@ function AccountBlockedNotice({ block, onBack }) {
             </h1>
             <p className="mt-1 text-sm text-stone-500">
               {suspended
-                ? `You can't sign in to the Vendor Dashboard${since ? ` (suspended on ${since})` : ''}.`
-                : "You can't sign in to the Vendor Dashboard until this is resolved."}
+                ? `You can't sign in to the Kitchen dashboard${since ? ` (suspended on ${since})` : ''}.`
+                : "You can't sign in to the Kitchen dashboard until this is resolved."}
             </p>
           </div>
 

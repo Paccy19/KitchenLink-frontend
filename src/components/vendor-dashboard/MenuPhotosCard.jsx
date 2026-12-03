@@ -81,7 +81,7 @@ export default function MenuPhotosCard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h3 className="font-black text-gray-900 flex items-center gap-2"><Camera className="w-4 h-4 text-[#6d391d]" /> Photos of your menu</h3>
-          <p className="text-xs text-stone-500">Already have a printed menu? Add photos of it so customers can read it. Customers order from the dishes you add below.</p>
+          <p className="text-xs text-stone-500">Have a printed menu? Add photos of it. Customers order from the dishes below.</p>
         </div>
         {canAdd && (
           <>
