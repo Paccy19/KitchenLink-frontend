@@ -52,7 +52,7 @@ export default function DriverHistoryPage() {
       <EmptyState
         icon={<HistoryIcon className="w-8 h-8 text-[#3b5327]" />}
         title="No deliveries yet"
-        message="Your completed and cancelled deliveries will show up here once you start working."
+        message="Your past deliveries show here."
         actionLabel="Refresh"
         onAction={refresh}
       />
@@ -112,9 +112,6 @@ export default function DriverHistoryPage() {
       <p className="text-center text-xs text-stone-400 font-medium">
         Full history and payout reports are managed by your operator platform.
       </p>
-      <Link to="/driver-dashboard" className="block text-center text-xs font-bold text-stone-500 hover:text-[#3b5327]">
-        ← Back to dashboard
-      </Link>
     </div>
   );
 }

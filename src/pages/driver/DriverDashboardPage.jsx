@@ -79,11 +79,11 @@ export default function DriverDashboardPage() {
               {isOnline ? 'You are online' : 'You are offline'}
             </p>
             <h2 className="mt-1 text-2xl sm:text-3xl font-black tracking-tight">
-              {isOnline ? 'Nearby offers will appear below' : 'Go online to start receiving offers'}
+              {isOnline ? 'New deliveries near you show below' : 'Go online to get new deliveries'}
             </h2>
             {!isOnline && (
               <p className="mt-1 text-sm opacity-80 font-medium">
-                Accept, pick up and deliver — earnings are credited instantly on completion.
+                Accept, pick up and deliver. You are paid as soon as you deliver.
               </p>
             )}
           </div>
@@ -106,7 +106,7 @@ export default function DriverDashboardPage() {
             onClick={goOnline}
             className="relative mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-white/80 hover:text-white"
           >
-            <Bell className="w-3.5 h-3.5" /> Tapping Go offline reassigns your active deliveries.
+            <Bell className="w-3.5 h-3.5" /> If you go offline, your deliveries go to someone else.
           </button>
         )}
       </div>
@@ -131,14 +131,14 @@ export default function DriverDashboardPage() {
           icon={Wallet}
           label="Earnings today"
           value={`${stats.earningsToday.toLocaleString()} RWF`}
-          hint="credited on delivery"
+          hint="paid when you deliver"
           tone="amber"
         />
         <StatCard
           icon={Star}
           label="Rating"
           value={stats.rating?.toFixed(1)}
-          hint={sharingLocation ? 'Sharing location…' : 'Your delivery worker score'}
+          hint={sharingLocation ? 'Sharing location…' : 'Your score'}
           tone="sky"
         />
       </div>
@@ -148,7 +148,7 @@ export default function DriverDashboardPage() {
         <div>
           <h3 className="text-lg font-black text-gray-900">Available deliveries</h3>
           <p className="text-xs text-stone-500 font-medium">
-            {isOnline ? 'Offer board refreshes automatically · first accept wins' : 'Go online to see offers near you'}
+            {isOnline ? 'Updates by itself. The first person to accept gets it.' : 'Go online to see deliveries near you'}
           </p>
         </div>
         {availableDeliveries.length > 0 && (
@@ -180,7 +180,7 @@ export default function DriverDashboardPage() {
           message={
             isOnline
               ? 'Orders placed at kitchens within 7.5 km of you show up here the moment they are placed. The first delivery worker to accept gets the delivery.'
-              : 'Flip the big switch above to go online and nearby delivery offers will appear here.'
+              : 'Tap the big switch above to go online. New deliveries near you then show here.'
           }
         />
       )}

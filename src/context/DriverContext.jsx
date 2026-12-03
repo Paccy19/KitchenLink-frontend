@@ -582,7 +582,7 @@ export function DriverProvider({ children }) {
       const [active, av] = await Promise.all([refreshActive(), refreshAvailable()]);
       await refreshStats();
       if (mounted.current) {
-        toast.success(result?.message ? `Delivery accepted. ${result.message}` : 'Delivery accepted — head to the vendor');
+        toast.success(result?.message ? `Delivery accepted. ${result.message}` : 'Delivery accepted. Go to the kitchen.');
         setAvailableDeliveries((prev) => prev.filter((d) => d.id !== id));
       }
       return active || av.find((d) => d.id === id);

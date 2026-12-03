@@ -22,18 +22,18 @@ export const DELIVERY_STATUS_META = {
 export const CONTEXT_ACTIONS = {
   assigned_to_driver: {
     to: 'picked_up',
-    label: 'Arrived at Vendor — Confirm Pickup',
-    hint: 'Check the order items, then confirm you picked everything up',
+    label: 'I have the food',
+    hint: 'Check that everything is there, then tap.',
   },
   picked_up: {
     to: 'out_for_delivery',
-    label: 'Start Delivery (Out for Delivery)',
-    hint: 'Leave the vendor and head to the customer',
+    label: "I'm on my way",
+    hint: 'Go to the customer.',
   },
   out_for_delivery: {
     to: 'delivered',
-    label: 'Arrived at Customer — Confirm Delivery',
-    hint: 'Get the delivery code from the customer to confirm',
+    label: "I'm with the customer",
+    hint: 'Ask the customer for their code.',
   },
 };
 

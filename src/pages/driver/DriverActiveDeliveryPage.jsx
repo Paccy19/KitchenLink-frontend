@@ -17,7 +17,6 @@ import { useDriver } from '../../context/DriverContext';
 import { CONTEXT_ACTIONS } from '../../data/driverOptions';
 import DriverStatusStepper from '../../components/driver-dashboard/DriverStatusStepper';
 import DriverNavigation from '../../components/driver-dashboard/DriverNavigation';
-import OrderProgressPanel from '../../components/driver-dashboard/OrderProgressPanel';
 import PickupClock from '../../components/driver-dashboard/PickupClock';
 import EmptyState from '../../components/common/EmptyState';
 import { useToast } from '../../components/common/Toast';
@@ -58,9 +57,9 @@ function ConfirmDeliveryModal({ delivery, onClose }) {
       <div className="relative w-full sm:max-w-md bg-white sm:rounded-3xl rounded-t-3xl p-6 shadow-2xl space-y-4 animate-fade-in">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-black text-gray-900">Confirm delivery</h3>
-            <p className="text-xs text-stone-500 font-medium">
-              Ask the customer for their 6-digit delivery code.
+            <h3 className="text-lg font-black text-gray-900">Finish the delivery</h3>
+            <p className="text-sm text-stone-600 font-medium">
+              Ask the customer for their code (6 numbers).
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full text-stone-500 hover:bg-stone-100 flex items-center justify-center">
@@ -71,20 +70,19 @@ function ConfirmDeliveryModal({ delivery, onClose }) {
         <div className="flex items-center gap-3 rounded-2xl bg-[#f5f8f2] border border-[#d9e5d0] p-3">
           <ShieldCheck className="w-5 h-5 text-[#3b5327]" />
           <p className="text-xs text-stone-600 font-medium">
-            This code proves the order reached the right customer and releases your earnings.
+            The code shows you gave it to the right person. Then you get paid.
           </p>
         </div>
 
         {/* The code is only ever sent to the customer: ask them for it once they have the food. */}
         {delivery.customerHasNoCodeChannel && (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium">
-            The customer couldn&apos;t be sent a code (no verified email). Ask them to verify their email and tap
-            &quot;Send my delivery code&quot; in their order, or contact support to complete this delivery.
+            The customer did not get a code. Ask them to open their order and tap &quot;Send my delivery code&quot;, or call support.
           </p>
         )}
 
         <div>
-          <label className="text-xs font-bold text-stone-500 block mb-1.5">Delivery code</label>
+          <label className="text-xs font-bold text-stone-500 block mb-1.5">Customer's code</label>
           <input
             type="text"
             inputMode="numeric"
@@ -98,12 +96,12 @@ function ConfirmDeliveryModal({ delivery, onClose }) {
 
         <div>
           <label className="text-xs font-bold text-stone-500 block mb-1.5">
-            Delivery photo <span className="font-medium text-stone-400">(optional)</span>
+            Photo <span className="font-medium text-stone-400">(optional)</span>
           </label>
           <label className="flex items-center gap-3 rounded-2xl border border-dashed border-stone-300 px-4 py-3 cursor-pointer hover:bg-stone-50 transition">
             <Camera className="w-5 h-5 text-[#3b5327]" />
             <span className="text-sm font-bold text-stone-600">
-              {photoBase64 ? 'Photo attached' : 'Tap to capture a proof photo'}
+              {photoBase64 ? 'Photo added' : 'Tap to take a photo'}
             </span>
             <input type="file" accept="image/*" capture="environment" onChange={handlePhoto} className="hidden" />
           </label>
@@ -116,7 +114,7 @@ function ConfirmDeliveryModal({ delivery, onClose }) {
           className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-[#1c2b12] text-white font-black text-sm shadow-md transition active:scale-95 disabled:opacity-60"
         >
           <CheckCircle2 className="w-5 h-5" />
-          {busy ? 'Confirming…' : 'Complete delivery & release earnings'}
+          {busy ? 'Please wait…' : 'Delivered'}
         </button>
       </div>
     </div>
@@ -141,7 +139,7 @@ export default function DriverActiveDeliveryPage() {
         icon={<PackageOpen className="w-8 h-8 text-[#3b5327]" />}
         title="No active delivery"
         message="You have no delivery in progress. Accept a nearby offer from the dashboard to begin."
-        actionLabel="Back to dashboard"
+        actionLabel="See new deliveries"
         onAction={() => navigate('/driver-dashboard')}
       />
     );
@@ -184,9 +182,46 @@ export default function DriverActiveDeliveryPage() {
         </div>
         <span className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-black">
           <Navigation className="w-4 h-4" />
-          {activeDelivery.promisedEarnings.toLocaleString()} RWF your payout
+          {`You earn RWF ${activeDelivery.promisedEarnings.toLocaleString()}`}
         </span>
       </div>
+
+      {/* What to do now comes first: one big button. */}
+      {action ? (
+        <div className="rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5 space-y-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Next step</p>
+            <p className="mt-1 text-sm font-bold text-stone-600">
+              {waitingForKitchen
+                ? "Go to the kitchen and wait. When the food is ready, tap the button."
+                : action.hint}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleAction}
+            disabled={busy || waitingForKitchen}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#1c2b12] via-[#3b5327] to-[#12200b] text-white font-black text-sm shadow-md transition active:scale-95 disabled:opacity-60"
+          >
+            <ArrowRight className="w-4 h-4" />
+            {busy ? 'Updating…' : waitingForKitchen ? 'Waiting for the kitchen…' : action.label}
+          </button>
+          {activeDelivery.status === 'out_for_delivery' && (
+            <p className="text-xs text-stone-400 font-medium text-center">
+              To finish, you need the customer’s code (a photo is optional).
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="rounded-3xl bg-emerald-50 border border-emerald-200 p-5 flex items-center gap-3">
+          <CheckCircle2 className="w-6 h-6 text-emerald-600 flex-shrink-0" />
+          <p className="text-sm font-bold text-emerald-800">
+            {activeDelivery.status === 'completed'
+              ? 'This delivery is done. See your money in My money.'
+              : 'This delivery is finished.'}
+          </p>
+        </div>
+      )}
 
       <PickupClock delivery={activeDelivery} />
 
@@ -195,17 +230,15 @@ export default function DriverActiveDeliveryPage() {
 
       <DriverStatusStepper status={activeDelivery.status} />
 
-      <OrderProgressPanel progress={activeDelivery.orderProgress} />
-
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="space-y-4">
           {/* Vendor */}
           <div className="rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Pickup · Vendor</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Pick up at</p>
               {activeDelivery.vendor.phone && (
                 <a href={`tel:${activeDelivery.vendor.phone}`} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3b5327]">
-                  <Phone className="w-3.5 h-3.5" /> Call vendor
+                  <Phone className="w-3.5 h-3.5" /> Call the kitchen
                 </a>
               )}
             </div>
@@ -234,7 +267,7 @@ export default function DriverActiveDeliveryPage() {
           {/* Customer */}
           <div className="rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Drop-off · Customer</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Bring to</p>
               {activeDelivery.customer.phone && (
                 <a href={`tel:${activeDelivery.customer.phone}`} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3b5327]">
                   <Phone className="w-3.5 h-3.5" /> Call customer
@@ -258,9 +291,13 @@ export default function DriverActiveDeliveryPage() {
             </div>
           </div>
 
+        </div>
+
+        {/* Right column */}
+        <div className="space-y-4">
           {/* Items */}
           <div className="rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-3">Order contents</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-3">What is in the order</p>
             {activeDelivery.items.length === 0 ? (
               <p className="text-sm text-stone-500">No item details available.</p>
             ) : (
@@ -280,52 +317,7 @@ export default function DriverActiveDeliveryPage() {
               </ul>
             )}
           </div>
-        </div>
 
-        {/* Right column */}
-        <div className="space-y-4">
-          {action ? (
-            <div className="rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5 space-y-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Next step</p>
-                <p className="mt-1 text-sm font-bold text-stone-600">
-                  {waitingForKitchen
-                    ? "Go to the kitchen and wait nearby. You can confirm pickup once the kitchen marks the food ready."
-                    : action.hint}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleAction}
-                disabled={busy || waitingForKitchen}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#1c2b12] via-[#3b5327] to-[#12200b] text-white font-black text-sm shadow-md transition active:scale-95 disabled:opacity-60"
-              >
-                <ArrowRight className="w-4 h-4" />
-                {busy ? 'Updating…' : waitingForKitchen ? 'Waiting for the kitchen…' : action.label}
-              </button>
-              {activeDelivery.status === 'out_for_delivery' && (
-                <p className="text-xs text-stone-400 font-medium text-center">
-                  A delivery code + optional photo are required to finish.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-3xl bg-emerald-50 border border-emerald-200 p-5 flex items-center gap-3">
-              <CheckCircle2 className="w-6 h-6 text-emerald-600 flex-shrink-0" />
-              <p className="text-sm font-bold text-emerald-800">
-                {activeDelivery.status === 'completed'
-                  ? 'This delivery is completed. See your payout in Earnings.'
-                  : 'This delivery is finished.'}
-              </p>
-            </div>
-          )}
-
-          <Link
-            to="/driver-dashboard"
-            className="block text-center text-xs font-bold text-stone-500 hover:text-[#3b5327]"
-          >
-            ← Back to dashboard
-          </Link>
         </div>
       </div>
 

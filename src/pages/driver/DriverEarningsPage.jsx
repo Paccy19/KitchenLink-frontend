@@ -99,7 +99,7 @@ export default function DriverEarningsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">Earnings & Wallet</h1>
+          <h1 className="text-2xl font-black text-gray-900 tracking-tight">My money</h1>
           <p className="text-sm font-medium text-stone-500">
             You keep {summary.sharePercent}% of every delivery fee · withdraw to mobile money or your bank anytime
           </p>
@@ -118,16 +118,16 @@ export default function DriverEarningsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           icon={Wallet}
-          label="Available Balance"
+          label="Money you can take out"
           value={money(available)}
-          hint="Ready to withdraw"
+          hint="Ready to take out"
           tone="emerald"
         />
         <StatCard
           icon={Clock}
           label="Processing"
           value={money(wallet?.processing)}
-          hint="Being paid out"
+          hint="Being sent to you"
           tone="amber"
         />
         <StatCard
@@ -154,7 +154,7 @@ export default function DriverEarningsPage() {
               <Banknote className="w-5 h-5 text-[#3b5327]" />
             </div>
             <div>
-              <h3 className="font-black text-sm text-gray-900">Withdraw Funds</h3>
+              <h3 className="font-black text-sm text-gray-900">Take out money</h3>
               <p className="text-[11px] text-stone-400 font-medium">Available {money(available)}</p>
             </div>
           </div>
@@ -216,13 +216,13 @@ export default function DriverEarningsPage() {
         <div className="lg:col-span-2 rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-black text-base text-gray-900">Withdrawals</h3>
-              <p className="text-[11px] text-stone-400 font-medium">Your payout requests</p>
+              <h3 className="font-black text-base text-gray-900">Money taken out</h3>
+              <p className="text-[11px] text-stone-400 font-medium">Money you asked to take out</p>
             </div>
             <span className="text-xs font-bold text-stone-500">Withdrawn {money(wallet?.withdrawn)}</span>
           </div>
           {!wallet || wallet.withdrawals.length === 0 ? (
-            <p className="text-sm text-stone-500 py-8 text-center">No withdrawals yet.</p>
+            <p className="text-sm text-stone-500 py-8 text-center">Nothing taken out yet.</p>
           ) : (
             <ul className="divide-y divide-stone-100">
               {wallet.withdrawals.map((entry) => {
@@ -282,7 +282,7 @@ export default function DriverEarningsPage() {
 
       <div className="rounded-3xl bg-white border border-stone-200/80 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-stone-100">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Earnings breakdown</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">What you earned</p>
         </div>
         {summary.deliveries && summary.deliveries.length > 0 ? (
           <ul className="divide-y divide-stone-100">
@@ -309,14 +309,10 @@ export default function DriverEarningsPage() {
           </ul>
         ) : (
           <p className="px-5 py-8 text-sm text-stone-500 text-center">
-            Completed deliveries with payouts will appear here.
+            Your paid deliveries show here.
           </p>
         )}
       </div>
-
-      <Link to="/driver-dashboard" className="block text-center text-xs font-bold text-stone-500 hover:text-[#3b5327]">
-        ← Back to dashboard
-      </Link>
 
       <ConfirmDialog
         isOpen={confirm}

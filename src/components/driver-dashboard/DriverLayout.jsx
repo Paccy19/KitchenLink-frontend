@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, Navigate, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Navigation,
@@ -23,16 +23,22 @@ import useSupportUnread from '../../hooks/useSupportUnread';
 import useDriverRealtime from '../../hooks/useDriverRealtime';
 import RoleAccountMenu from '../common/RoleAccountMenu';
 import ThemeToggle from '../common/ThemeToggle';
+import { LanguageSwitch } from '../../i18n/LanguageContext';
 import { notificationLink } from '../../utils/notificationLink';
 import NotificationPopups from '../common/NotificationPopups';
 
+// Five places, the same on the sidebar and on the phone's bottom menu.
+// "My money" holds the money and the past deliveries (two tabs).
 const NAV = [
-  { to: '/driver-dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/driver-dashboard/active', label: 'Active Delivery', icon: Navigation, badgeKey: 'activeDeliveries' },
-  { to: '/driver-dashboard/history', label: 'Delivery History', icon: History },
-  { to: '/driver-dashboard/earnings', label: 'Earnings & Wallet', icon: Wallet },
-  { to: '/driver-dashboard/profile', label: 'Profile & Settings', icon: Settings },
-  { to: '/driver-dashboard/support', label: 'Help & Support', icon: LifeBuoy, badgeKey: 'support' },
+  { to: '/driver-dashboard', label: 'Home', icon: LayoutDashboard, end: true },
+  { to: '/driver-dashboard/active', label: 'My delivery', icon: Navigation, badgeKey: 'activeDeliveries' },
+  { to: '/driver-dashboard/earnings', label: 'My money', icon: Wallet, also: ['/driver-dashboard/history'] },
+  { to: '/driver-dashboard/profile', label: 'My account', icon: Settings },
+  { to: '/driver-dashboard/support', label: 'Help', icon: LifeBuoy, badgeKey: 'support' },
+];
+const MONEY_TABS = [
+  ['/driver-dashboard/earnings', 'Money'],
+  ['/driver-dashboard/history', 'Past deliveries'],
 ];
 
 const VEHICLE_LABEL = {
@@ -59,6 +65,7 @@ function formatRelative(iso) {
 }
 
 export default function DriverLayout() {
+  const { pathname } = useLocation();
   const {
     driver,
     stats,
@@ -142,7 +149,7 @@ export default function DriverLayout() {
       <div className="rounded-2xl bg-[#f5f8f2] border border-[#d9e5d0] p-3 mb-4">
         <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
           <Radio className={`w-3.5 h-3.5 ${stats.isOnline ? 'animate-pulse' : ''}`} />
-          {stats.isOnline ? 'Online — receiving offers' : 'Offline — go online to receive offers'}
+          {stats.isOnline ? 'Online: you get new deliveries' : 'Offline: go online to get new deliveries'}
         </div>
         <button
           type="button"
@@ -165,7 +172,7 @@ export default function DriverLayout() {
               key={item.to}
               to={item.to}
               end={item.end}
-              className={navLinkClass}
+              className={(state) => navLinkClass({ isActive: state.isActive || (item.also || []).includes(pathname) })}
               onClick={() => setDrawerOpen(false)}
             >
               <Icon className="w-[18px] h-[18px]" />
@@ -251,7 +258,7 @@ export default function DriverLayout() {
                   <MenuIcon className="w-5 h-5" />
                 </button>
                 <div className="min-w-0">
-                  <h1 className="font-black text-base sm:text-lg text-gray-900 truncate">Delivery Worker App</h1>
+                  <h1 className="font-black text-base sm:text-lg text-gray-900 truncate">KitchenLink delivery</h1>
                   <p className="text-[11px] text-stone-400 font-medium hidden sm:block">
                     Accept, pick up and deliver orders
                   </p>
@@ -345,15 +352,44 @@ export default function DriverLayout() {
                   <Radio className={`w-3.5 h-3.5 ${connected ? 'animate-pulse' : ''}`} />
                   {connected ? 'Live' : 'Connecting…'}
                 </span>
+                <LanguageSwitch compact />
                 <ThemeToggle />
                 <RoleAccountMenu role="driver" />
               </div>
             </div>
           </header>
 
-          <main className="p-4 sm:p-6 pb-16">
+          <main className="p-4 sm:p-6 pb-28 lg:pb-16">
+            {MONEY_TABS.some(([to]) => to === pathname) && (
+              <nav aria-label="My money" className="mb-4 flex gap-2">
+                {MONEY_TABS.map(([to, label]) => (
+                  <NavLink key={to} to={to} className={({ isActive }) => `px-4 py-2.5 rounded-full text-sm font-bold border ${isActive ? 'bg-[#1c2b12] text-white border-[#1c2b12]' : 'bg-white text-stone-600 border-stone-200'}`}>{label}</NavLink>
+                ))}
+              </nav>
+            )}
             <Outlet />
           </main>
+          {/* Phones: the five places, big and always at the bottom. */}
+          <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-stone-200 flex pb-[env(safe-area-inset-bottom)]">
+            {NAV.map((item) => {
+              const Icon = item.icon;
+              const count = item.badgeKey === 'activeDeliveries' ? stats.activeDeliveries : item.badgeKey === 'support' ? supportUnread : 0;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) => `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold ${isActive || (item.also || []).includes(pathname) ? 'text-[#1c2b12]' : 'text-stone-500'}`}
+                >
+                  <span className="relative">
+                    <Icon className="w-6 h-6" />
+                    {count > 0 && <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center">{count}</span>}
+                  </span>
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
         </div>
       </div>
     </div>

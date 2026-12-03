@@ -42,7 +42,7 @@ export default function DriverProfilePage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-black text-gray-900 tracking-tight">Profile & Settings</h1>
+      <h1 className="text-2xl font-black text-gray-900 tracking-tight">My account</h1>
 
       {/* Identity card */}
       <div className="rounded-3xl bg-gradient-to-br from-[#1c2b12] via-[#3b5327] to-[#12200b] text-white shadow-md p-6 sm:p-7">
@@ -153,12 +153,12 @@ export default function DriverProfilePage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-bold text-gray-900">
-                  {stats.isOnline ? 'Online — receiving offers' : 'Offline'}
+                  {stats.isOnline ? 'Online: you get new deliveries' : 'Offline'}
                 </p>
                 <p className="text-xs text-stone-500 font-medium">
                   {stats.isOnline
                     ? `${stats.activeDeliveries} active · max ${driver.maxActiveDeliveries}`
-                    : 'Going offline reassigns your active deliveries'}
+                    : 'If you go offline, your deliveries go to someone else'}
                 </p>
               </div>
               <span
@@ -191,7 +191,7 @@ export default function DriverProfilePage() {
                   <p className="text-sm font-bold text-gray-900">
                     {driver.currentLocation.latitude.toFixed(5)}, {driver.currentLocation.longitude.toFixed(5)}
                   </p>
-                  <p className="text-xs text-stone-500 font-medium">Last location shared</p>
+                  <p className="text-xs text-stone-500 font-medium">Where you were last seen</p>
                 </div>
               </div>
             ) : (
@@ -204,7 +204,7 @@ export default function DriverProfilePage() {
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#f5f8f2] border border-[#d9e5d0] text-[#3b5327] text-sm font-black transition active:scale-95 disabled:opacity-60"
             >
               <Bike className="w-4 h-4" />
-              {sharingLocation ? 'Sharing…' : 'Share my current location'}
+              {sharingLocation ? 'Sharing…' : 'Share where I am now'}
             </button>
           </div>
 
@@ -217,7 +217,7 @@ export default function DriverProfilePage() {
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-3xl bg-red-50 border border-red-200 text-red-700 text-sm font-black hover:bg-red-100 transition active:scale-95"
           >
             <LogOut className="w-4 h-4" />
-            Log out
+            Sign out
           </button>
         </div>
       </div>

@@ -1,14 +1,13 @@
 # Kinyarwanda check
 
-Every phrase of the website in English and the Kinyarwanda it shows. Wrong or unnatural? Correct the Kinyarwanda: customer pages in `src/i18n/rw.js`, the kitchen dashboard in `src/i18n/rw-kitchen.js` (the same English, on the left), and the whole site follows.
+Every phrase of the website in English and the Kinyarwanda it shows. Wrong or unnatural? Correct the Kinyarwanda in the file named for each section (the same English, on the left), and the whole site follows.
 
 Names, dishes and what kitchens write are never translated. Phrases with a number or a name inside are the `patterns` at the end of each file.
 
-## Customer website
+## Customer website (src/i18n/rw.js)
 
 | English | Kinyarwanda | OK? |
 | --- | --- | --- |
-| Home | Ahabanza |  |
 | Kitchens | Ibikoni |  |
 | Basket | Igitebo |  |
 | My orders | Komande zanjye |  |
@@ -43,7 +42,6 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Something went wrong | Habaye ikibazo |  |
 | Reload app | Ongera ufungure |  |
 | Try again | Ongera ugerageze |  |
-| My account | Konti yanjye |  |
 | Saved dishes | Ibiryo nabitse |  |
 | Big event orders | Komande z'ibirori binini |  |
 | Dark screen | Amabara yijimye |  |
@@ -76,7 +74,6 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Recommended | Ibyo tugusabira |  |
 | Price: low to high | Igiciro: gito ujya hejuru |  |
 | Price: high to low | Igiciro: kinini ujya hasi |  |
-| Rating | Amanota |  |
 | Delivery time | Igihe bigeraho |  |
 | Sort | Tondeka |  |
 | Sort by | Tondeka ukurikije |  |
@@ -278,7 +275,6 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Out for delivery | Iri mu nzira |  |
 | Your order is on the way. | Komande yawe iri mu nzira. |  |
 | On the way | Iri mu nzira |  |
-| Delivered | Yagezeho |  |
 | This order has been cancelled. | Iyi komande yahagaritswe. |  |
 | Enjoy your meal! | Ryoherwa! |  |
 | Enjoy your purchase! | Ishimire ibyo waguze! |  |
@@ -290,7 +286,6 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Change my order | Hindura komande yanjye |  |
 | Can't collect? Get it delivered | Ntushobora kuza? Bazakuzanire |  |
 | Order something else | Tumiza ibindi |  |
-| Pick up at | Bifatire kuri |  |
 | You'll get | Uzahabwa |  |
 | Get help | Saba ubufasha |  |
 | Change my details | Hindura amakuru yanjye |  |
@@ -362,7 +357,7 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Tap the map on the place, or move the pin. | Kanda ku ikarita aho hantu, cyangwa wimure akamenyetso. |  |
 | The map could not load. Type the coordinates instead (you can copy them from Google Maps). | Ikarita ntiyabashije kuza. Andika imibare y’aho hantu (wayikura kuri Google Maps). |  |
 
-## Kitchen dashboard
+## Kitchen dashboard (src/i18n/rw-kitchen.js)
 
 | English | Kinyarwanda | OK? |
 | --- | --- | --- |
@@ -1194,7 +1189,7 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Run training programmes, classes, internships or workshops: cohorts with dates and capacity, online applications, participants, attendance and completion. | Tegura amahugurwa cyangwa amasomo: amatariki, imyanya, amasaba n’ubwitabire. |  |
 | Sell physical products (coffee machines, beans, cakes, sauces, merchandise) next to the menu, with categories, variants, stock, a storefront and store orders. | Gurisha ibintu uretse ibiryo (imashini z’ikawa, ikawa, keke…), ufite ububiko n’urupapuro rw’iduka. |  |
 
-## Kitchen permissions and roles
+## Kitchen permissions and roles (src/i18n/rw-kitchen.js)
 
 | English | Kinyarwanda | OK? |
 | --- | --- | --- |
@@ -1533,3 +1528,189 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Coffee Bar | Aho bakora ikawa |  |
 | Coffee | Ikawa |  |
 | Bar | Akabari |  |
+
+## Delivery worker screens (src/i18n/rw-driver.js)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| KitchenLink delivery | Kugeza komande na KitchenLink |  |
+| Loading your delivery worker app… | Biraza… |  |
+| My delivery | Komande ndimo kugeza |  |
+| My money | Amafaranga yanjye |  |
+| Past deliveries | Komande nagejeje |  |
+| My account | Konti yanjye |  |
+| Home | Ahabanza |  |
+| Money | Amafaranga |  |
+| Visit marketplace | Jya ku isoko |  |
+| Delivery worker | Uzana komande |  |
+| Dashboard | Ahabanza |  |
+| Active Delivery | Komande ndimo kugeza |  |
+| Active delivery | Komande ndimo kugeza |  |
+| Delivery History | Komande nagejeje |  |
+| Profile & Settings | Konti yanjye |  |
+| Earnings | Amafaranga yanjye |  |
+| Sign Out | Sohoka |  |
+| Back to dashboard | Subira ahabanza |  |
+| ← Back to dashboard | ← Subira ahabanza |  |
+| See new deliveries | Reba komande nshya |  |
+| You are online | Uri ku murongo |  |
+| Go offline | Va ku murongo |  |
+| Go online | Jya ku murongo |  |
+| You are offline | Nturi ku murongo |  |
+| New deliveries near you show below | Komande nshya ziri hafi yawe ziragaragara hepfo |  |
+| If you go offline, your deliveries go to someone else. | Uvuye ku murongo, komande zawe zihabwa undi. |  |
+| Completed today | Izo wagejeje uyu munsi |  |
+| Earnings today | Ayo winjije uyu munsi |  |
+| paid when you deliver | uhembwa iyo uyigejeje |  |
+| Rating | Amanota |  |
+| Your score | Amanota yawe |  |
+| In progress | Birakomeje |  |
+| All time | Kuva watangira |  |
+| Available deliveries | Komande ziboneka |  |
+| Updates by itself. The first person to accept gets it. | Bivugururwa ubwabyo. Uwa mbere wemeye ni we uyihabwa. |  |
+| No deliveries on the board right now | Nta komande zihari ubu |  |
+| Orders placed at kitchens within 7.5 km of you show up here the moment they are placed. The first delivery worker to accept gets the delivery. | Komande zo mu bikoni biri mu ntera ya km 7.5 zigaragara hano zikimara gutumizwa. Uwa mbere wemeye ni we uyihabwa. |  |
+| Kitchen preparing | Igikoni kirategura |  |
+| earn | uzahembwa |  |
+| km to kitchen | km ugera ku gikoni |  |
+| Accept | Emera |  |
+| Decline | Anga |  |
+| An order | Komande |  |
+| New order to deliver | Komande nshya yo kugeza |  |
+| Collect within | Yifate mu minota |  |
+| min of the food being ready | ibiryo bimaze gutegurwa |  |
+| ; after 30 min the order goes to another delivery worker | ; nyuma y’iminota 30 ihabwa undi |  |
+| ; after 30 minutes the order goes to another delivery worker | ; nyuma y’iminota 30 ihabwa undi |  |
+| Collect it within 15 minutes of the food being ready. After 30 minutes it goes to someone else. | Yifate mu minota 15 ibiryo bimaze gutegurwa. Nyuma y’iminota 30 ihabwa undi. |  |
+| Delivery accepted. Head to the kitchen (0.1 km away) and wait nearby. Once the food is ready: Collect it within 15 minutes of the food being ready; after 30 minutes it goes to another delivery worker. | Komande wayemeye. Jya ku gikoni utegereze hafi. Ibiryo nibimara gutegurwa: yifate mu minota 15; nyuma y’iminota 30 ihabwa undi. |  |
+| Next step | Igikurikira |  |
+| Go to the kitchen and wait. When the food is ready, tap the button. | Jya ku gikoni utegereze. Ibiryo nibimara gutegurwa, kanda buto. |  |
+| Waiting for the kitchen… | Dutegereje igikoni… |  |
+| Updating… | Birahinduka… |  |
+| To finish, you need the customer’s code (a photo is optional). | Kugira ngo urangize, ukeneye kode y’umukiriya (ifoto si ngombwa). |  |
+| This delivery is done. See your money in My money. | Iyi komande yarangiye. Reba amafaranga yawe muri “Amafaranga yanjye”. |  |
+| This delivery is finished. | Iyi komande yarangiye. |  |
+| The kitchen is preparing this order | Igikoni kirimo gutegura iyi komande |  |
+| Head to the kitchen now and wait nearby | Jya ku gikoni ubu utegereze hafi |  |
+| Once it's ready you have | Nibimara gutegurwa ufite |  |
+| minutes to collect it | iminota yo kuyifata |  |
+| Your location is off. Turn it on so the customer can follow you. | Aho uri ntihagaragara. Hafungure kugira ngo umukiriya agukurikire. |  |
+| Location permission is off. Allow location so the customer can follow your delivery. | Aho uri ntihagaragara. Hafungure kugira ngo umukiriya agukurikire. |  |
+| Status: | Aho bigeze: |  |
+| Delivery progress | Aho kugeza bigeze |  |
+| Assigned | Wayihawe |  |
+| To vendor | Ujya ku gikoni |  |
+| To kitchen | Ujya ku gikoni |  |
+| Picked | Wayifashe |  |
+| Heading to vendor | Ujya ku gikoni |  |
+| From you to the kitchen | Kuva aho uri ugera ku gikoni |  |
+| Kitchen to customer | Kuva ku gikoni ugera ku mukiriya |  |
+| Calculating route… | Turashaka inzira… |  |
+| Finding your position… | Turashaka aho uri… |  |
+| Follow me | Nkurikira |  |
+| Full screen | Kuri ecran yose |  |
+| Exit full screen | Va kuri ecran yose |  |
+| Full screen navigation | Inzira kuri ecran yose |  |
+| Navigation | Inzira |  |
+| Navigate | Erekana inzira |  |
+| Google Maps | Google Maps |  |
+| Go through the roundabout | Nyura mu murenge w’umuhanda |  |
+| Drag to rotate map, click to reset north | Kurura uhindukize ikarita, kanda usubize mu cyerekezo |  |
+| Pick up at | Bifatire kuri |  |
+| Bring to | Bigeze kuri |  |
+| Call the kitchen | Hamagara igikoni |  |
+| Call customer | Hamagara umukiriya |  |
+| What is in the order | Ibiri muri komande |  |
+| No item details available. | Nta bisobanuro by’ibintu bihari. |  |
+| No active delivery | Nta komande urimo kugeza |  |
+| You have no delivery in progress. Accept a nearby offer from the dashboard to begin. | Nta komande urimo kugeza. Emera komande iri hafi ahabanza kugira ngo utangire. |  |
+| Order | Komande |  |
+| Pickup confirmed — thanks! | Byemejwe ko wayifashe. Murakoze! |  |
+| Status updated | Byahinduwe |  |
+| You keep all of every delivery fee. Take out your money any time. | Amafaranga yose yo kuzana ni ayawe. Bikuza igihe ushakiye. |  |
+| You keep | Ugumana |  |
+| % of every delivery fee · withdraw to mobile money or your bank anytime | % ya buri giciro cyo kuzana · bikuza kuri mobile money cyangwa banki igihe ushakiye |  |
+| Money you can take out | Amafaranga ushobora kubikuza |  |
+| Ready to take out | Ushobora kuyabikuza |  |
+| Processing | Ari koherezwa |  |
+| Being sent to you | Ari koherezwa |  |
+| Customer reviews | Ibitekerezo by’abakiriya |  |
+| Take out money | Bikuza amafaranga |  |
+| Payment | Ubwishyu |  |
+| We send it within about 24 hours. If it fails, the money comes back to you. | Tuyohereza mu masaha nka 24. Iyo binaniranye, amafaranga agusubira. |  |
+| The amount is reserved right away and sent by the KitchenLink team, usually within 24 hours. If a payout fails, the money returns to your balance. | Tuyohereza mu masaha nka 24. Iyo binaniranye, amafaranga agusubira. |  |
+| Money taken out | Ayo wabikuje |  |
+| Money you asked to take out | Ayo wasabye kubikuza |  |
+| Nothing taken out yet. | Nta mafaranga urabikuza. |  |
+| What you earned | Ayo winjije |  |
+| Your paid deliveries show here. | Komande wahembewe ziragaragara hano. |  |
+| No deliveries yet | Nta komande urageza |  |
+| Your past deliveries show here. | Komande wagejeje ziragaragara hano. |  |
+| trips · | ingendo · |  |
+| Trips | Ingendo |  |
+| Vehicle | Ikinyabiziga |  |
+| Motorcycle | Moto |  |
+| Bicycle | Igare |  |
+| Car | Imodoka |  |
+| Verification | Kwemezwa |  |
+| Availability | Kuboneka |  |
+| Online: you get new deliveries | Uri ku murongo: urabona komande nshya |  |
+| Where you were last seen | Aho uheruka kuboneka |  |
+| Share where I am now | Erekana aho ndi ubu |  |
+| Sharing location… | Turerekana aho uri… |  |
+| Sharing… | Birerekanwa… |  |
+| Update location | Vugurura aho uri |  |
+| New support request | Ikibazo gishya |  |
+| What is it about? | Ni iki kijyanye na cyo? |  |
+| Subject | Umutwe |  |
+| Tell us what happened | Tubwire ibyabaye |  |
+| Send to support | Ohereza ku bufasha |  |
+| Problem using the app | Ikibazo cyo gukoresha porogaramu |  |
+| Something else | Ikindi |  |
+| Accept, pick up and deliver orders | Emera, fata kandi ugeze komande |  |
+| Offline | Nturi ku murongo |  |
+| Nothing in motion | Nta komande urimo kugeza |  |
+| Accept, pick up and deliver. You are paid as soon as you deliver. | Emera, fata kandi ugeze. Uhembwa ukimara kuyigeza. |  |
+| Tap the big switch above to go online. New deliveries near you then show here. | Kanda buto nini iri hejuru ujye ku murongo. Komande nshya ziri hafi yawe zihita zigaragara hano. |  |
+| If you go offline, your deliveries go to someone else | Uvuye ku murongo, komande zawe zihabwa undi |  |
+| Offline: go online to get new deliveries | Nturi ku murongo: jya ku murongo ubone komande nshya |  |
+| Go online to get new deliveries | Jya ku murongo ubone komande nshya |  |
+| Go online to see deliveries near you | Jya ku murongo ubone komande ziri hafi yawe |  |
+| Accept, pick up and deliver — earnings are credited instantly on completion. | Emera, fata kandi ugeze. Uhembwa ukimara kuyigeza. |  |
+| Flip the big switch above to go online and nearby delivery offers will appear here. | Kanda buto nini iri hejuru ujye ku murongo. Komande nshya ziri hafi yawe zihita zigaragara hano. |  |
+| Going offline reassigns your active deliveries | Uvuye ku murongo, komande zawe zihabwa undi |  |
+| Offline — go online to receive offers | Nturi ku murongo: jya ku murongo ubone komande nshya |  |
+| Go online to start receiving offers | Jya ku murongo ubone komande nshya |  |
+| Go online to see offers near you | Jya ku murongo ubone komande ziri hafi yawe |  |
+| Late pickup | Wakererewe kuyifata |  |
+| Collected late. | Wayifashe ukererewe. |  |
+| You still get the full delivery fee. | Uracyahabwa amafaranga yose yo kuzana. |  |
+| Go to the kitchen now and wait nearby. | Jya ku gikoni ubu utegereze hafi. |  |
+| Late: collect it now | Wakererewe: yifate ubu |  |
+| Support has been told. | Ubufasha bwamenyeshejwe. |  |
+| before it goes to someone else | mbere y’uko ihabwa undi |  |
+| The food is ready. Collect it now. | Ibiryo biteguye. Bifate ubu. |  |
+| Food is ready — collect it now | Ibiryo biteguye: bifate ubu |  |
+| left | bisigaye |  |
+| I have the food | Mfite ibiryo |  |
+| Check that everything is there, then tap. | Reba ko byose bihari, hanyuma ukande. |  |
+| I'm on my way | Ndi mu nzira |  |
+| Go to the customer. | Jya ku mukiriya. |  |
+| I'm with the customer | Ndi ku mukiriya |  |
+| Ask the customer for their code. | Saba umukiriya kode ye. |  |
+| New notifications | Amatangazo mashya |  |
+| Close notification | Funga itangazo |  |
+| View | Reba |  |
+| Dismiss | Funga |  |
+| Finish the delivery | Soza kugeza komande |  |
+| Ask the customer for their code (6 numbers). | Saba umukiriya kode ye (imibare 6). |  |
+| The code shows you gave it to the right person. Then you get paid. | Kode yerekana ko wayihaye umuntu nyawe. Hanyuma ugahembwa. |  |
+| The customer did not get a code. Ask them to open their order and tap "Send my delivery code", or call support. | Umukiriya ntiyabonye kode. Musabe gufungura komande ye agakanda “Ohereza kode”, cyangwa uhamagare ubufasha. |  |
+| Customer's code | Kode y’umukiriya |  |
+| Photo | Ifoto |  |
+| Photo added | Ifoto yongewemo |  |
+| Tap to take a photo | Kanda ufate ifoto |  |
+| Delivered | Yagezeho |  |
+| To customer | Ujya ku mukiriya |  |
+| To the customer | Ujya ku mukiriya |  |
+| Delivery accepted. Go to the kitchen. | Komande wayemeye. Jya ku gikoni. |  |

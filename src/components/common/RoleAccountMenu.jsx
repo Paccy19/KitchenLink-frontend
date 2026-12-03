@@ -164,15 +164,15 @@ export default function RoleAccountMenu({ role }) {
             <>
               <Link to="/driver-dashboard" onClick={close} className={LINK_CLASS}>
                 <LayoutDashboard className="w-4 h-4 text-stone-400" />
-                <span>Dashboard</span>
+                <span>Home</span>
               </Link>
               <Link to="/driver-dashboard/active" onClick={close} className={LINK_CLASS}>
                 <Navigation className="w-4 h-4 text-stone-400" />
-                <span>Active Delivery</span>
+                <span>My delivery</span>
               </Link>
               <Link to="/driver-dashboard/history" onClick={close} className={LINK_CLASS}>
                 <History className="w-4 h-4 text-stone-400" />
-                <span>Delivery History</span>
+                <span>Past deliveries</span>
               </Link>
               <Link to="/driver-dashboard/earnings" onClick={close} className={LINK_CLASS}>
                 <Wallet className="w-4 h-4 text-stone-400" />
@@ -180,7 +180,7 @@ export default function RoleAccountMenu({ role }) {
               </Link>
               <Link to="/driver-dashboard/profile" onClick={close} className={LINK_CLASS}>
                 <Settings className="w-4 h-4 text-stone-400" />
-                <span>Profile &amp; Settings</span>
+                <span>My account</span>
               </Link>
               <Link
                 to="/vendors"
@@ -207,7 +207,7 @@ export default function RoleAccountMenu({ role }) {
             className="w-full text-left flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition"
           >
             <LogOut className="w-4 h-4 text-red-500" />
-            <span>Sign Out</span>
+            <span>Sign out</span>
           </button>
         </div>
       )}
