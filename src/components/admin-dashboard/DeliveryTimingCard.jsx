@@ -65,7 +65,7 @@ export default function DeliveryTimingCard() {
   return (
     <Card
       title="Delivery timing"
-      description="For delivery workers who delay collecting an order that is ready. Times count from when the kitchen marks the food ready. Workers see these rules before they accept."
+      description="For delivery workers who are slow to collect ready food. Times count from when the food is ready. Workers see these rules before they accept."
       action={<Timer className="w-5 h-5 text-stone-400" />}
     >
       {query.error ? (
@@ -144,7 +144,7 @@ export default function DeliveryTimingCard() {
             )}
           </div>
           <p className="text-[11px] text-stone-400">
-            Changes apply to orders that become ready after you save. A worker who takes over a late order (assigned by support or re-offered) gets this time again from when they take it.
+            Changes count for orders that become ready after you save.
           </p>
           <p className="text-[11px] text-stone-400">
             Late pickups are never charged: a worker who delivers is always paid the full delivery fee. A worker who is too late only loses the order to another worker.

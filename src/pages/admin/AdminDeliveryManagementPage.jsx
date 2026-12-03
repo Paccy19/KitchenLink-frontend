@@ -143,7 +143,7 @@ function BigEventPricingCard() {
             km of road →{' '}
             <strong>{exampleNegotiated ? `special delivery (formula ${formatRwf(exampleFee)} is not charged)` : formatRwf(exampleFee)}</strong>
           </p>
-          <p className="text-stone-500">A fee above the ceiling is never cut to the ceiling: the customer and kitchen agree a quotation instead.</p>
+          <p className="text-stone-500">Above the ceiling, the customer and the kitchen agree a price instead.</p>
         </div>
 
         {error && <ErrorNote error={error} />}

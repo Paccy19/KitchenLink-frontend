@@ -58,7 +58,7 @@ export default function BankFormatsCard() {
   return (
     <Card
       title="Bank account numbers"
-      description="Banks people can withdraw to and how many digits each bank's account numbers have. The withdraw popup only accepts that many digits."
+      description="Banks people can take money out to, and how many digits their account numbers have."
       action={<Building2 className="w-5 h-5 text-stone-400" />}
     >
       {query.error ? (
@@ -143,8 +143,7 @@ export default function BankFormatsCard() {
             {query.data?.updated_at && <span className="text-[11px] text-stone-400">Last changed {formatDate(query.data.updated_at)}</span>}
           </div>
           <p className="text-[11px] text-stone-400">
-            Bank of Kigali (14 digits) and I&amp;M (16 digits) come from real account numbers; confirm the others with each bank before setting them.
-            Type one number for an exact length, or both for a range. Banks not in the list (“Other bank”) accept 6–30 digits.
+            Bank of Kigali has 14 digits and I&amp;M has 16. Check the others with each bank. Type one number for an exact length, or two for a range. Other banks: 6–30 digits.
           </p>
           {mutation.isError && <ErrorNote error={mutation.error} />}
         </div>

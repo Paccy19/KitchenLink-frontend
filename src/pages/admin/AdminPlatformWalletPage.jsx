@@ -47,7 +47,7 @@ export default function AdminPlatformWalletPage() {
     <div className="space-y-5">
       <PageHeader
         title="Platform Wallet"
-        description="Your commission: what you can withdraw, where it goes, and whether the books match the real account."
+        description="Your commission: what you can take out, where it goes, and whether the books match the real account."
       />
       <SecurityChecklist security={data.security} />
       <BooksCard books={data.books} onChanged={refresh} />
@@ -99,7 +99,7 @@ function BooksCard({ books, onChanged }) {
   return (
     <Card
       title="The books"
-      description="All customer money sits in the platform's account. It must equal what it is made of."
+      description="All customer money is in the platform's account. It must match the books."
       action={books.balanced ? <Badge tone="green">Balanced</Badge> : <Badge tone="red">Off by {formatRwf(books.unreconciled_rwf)}</Badge>}
     >
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -194,7 +194,7 @@ function WithdrawCard({ data, sweepAmount, onChanged }) {
   const invalid = !Number.isInteger(numeric) || numeric <= 0 || numeric > w.max_now_rwf;
 
   return (
-    <Card title="Withdraw commission" description="Requested here, transferred by you, then confirmed with the transfer reference.">
+    <Card title="Withdraw commission" description="Ask here, send the money yourself, then confirm with the transfer reference.">
       <div className="grid grid-cols-2 gap-3 mb-4">
         <StatCard label="Available" value={formatRwf(w.available_rwf)} hint={`After ${w.reserve_percent}% reserve (${formatRwf(w.reserve_rwf)})`} tone="green" />
         <StatCard label="Max now" value={formatRwf(w.max_now_rwf)} hint={`Per withdrawal ≤ ${formatRwf(w.max_per_withdrawal_rwf)}`} />

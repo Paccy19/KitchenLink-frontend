@@ -55,7 +55,7 @@ export default function AdminPlatformBooksPage() {
     <div className="space-y-5">
       <PageHeader
         title="Platform Books"
-        description="The marketplace's money: what the account holds and every ledger entry behind it."
+        description="The marketplace's money: what the account holds and every entry behind it."
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">

@@ -83,7 +83,7 @@ export default function AdminDeliveriesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Deliveries"
-        description="Live operations: who is delivering what, where every delivery worker is, and pickups that ran late."
+        description="Who is delivering what, where each delivery worker is, and late pickups."
       />
 
       <div className="flex flex-wrap gap-2" role="tablist">
@@ -177,7 +177,7 @@ export default function AdminDeliveriesPage() {
       {tab === 'late' && (
         <Card
           title="Late pickups"
-          description="Delivery workers who didn't collect the food within the grace period after it was ready. Late pickups are not charged; if the worker is too late the order goes to another worker. Older records may show charges taken before charges were removed."
+          description="Delivery workers who were late to collect ready food. They are not charged; a worker who is too late loses the order to another worker."
           action={
             <div className="w-44">
               <Select

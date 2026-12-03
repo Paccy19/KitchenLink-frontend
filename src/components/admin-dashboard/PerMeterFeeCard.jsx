@@ -101,7 +101,7 @@ export default function PerMeterFeeCard() {
   return (
     <Card
       title="Delivery fee per meter"
-      description="Customers pay a base fee plus a price for every meter of road from the kitchen to their address. The road distance is measured by a routing service when they check out; the delivery worker's route never changes it."
+      description="Customers pay a starting fee plus a price for each meter of road from the kitchen to them. The road distance is measured when they pay."
       action={<Ruler className="w-5 h-5 text-stone-400" />}
     >
       {query.error ? (
@@ -184,7 +184,7 @@ export default function PerMeterFeeCard() {
             {query.data?.updated_at && <span className="text-[11px] text-stone-400">Last changed {formatDate(query.data.updated_at)}</span>}
           </div>
           <p className="text-[11px] text-stone-400">
-            While this is off, the standard formula is used. If the routing service can't measure a road distance, customers are asked to try again or choose pickup — they are never charged a guess. Orders already placed keep the fee they were charged.
+            While this is off, the standard formula is used. Orders already placed keep their fee.
           </p>
           {mutation.isError && <ErrorNote error={mutation.error} />}
         </div>

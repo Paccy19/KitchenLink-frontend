@@ -46,7 +46,7 @@ export default function DeliveryFeeRecordsCard() {
   return (
     <Card
       title="Delivery fee records"
-      description="Orders charged the standard delivery fee: the road distance approved at checkout, how the fee was calculated, and the delivery worker's tracked trip."
+      description="Orders with the standard delivery fee: the distance, how the fee was worked out, and the worker's trip."
       action={<Route className="w-5 h-5 text-stone-400" />}
     >
       {query.error ? (
@@ -124,7 +124,7 @@ export default function DeliveryFeeRecordsCard() {
           )}
           <Pagination page={data.page} limit={data.limit} total={data.total} onPage={setPage} />
           <p className="text-[11px] text-stone-400">
-            A detour flag is for review only: the customer's fee and the worker's pay were fixed when the order was placed.
+            A long trip is only flagged to look at: the price and the pay were fixed when the order was placed.
           </p>
         </div>
       )}

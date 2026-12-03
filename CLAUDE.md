@@ -49,7 +49,7 @@ Demo sign-ins: any phone number with code `123456` works for customers, `/vendor
 The header switch (EN / RW, remembered in `localStorage.kl_language`) shows the site in Kinyarwanda. Components stay in English: `src/i18n/domTranslator.js` swaps any on-screen text (and `placeholder`, `aria-label`, `title`) found in `src/i18n/rw.js` (`phrases`: exact English → Kinyarwanda; `patterns`: phrases with a name or number). Anything not in the dictionary (dish and kitchen names) stays as is; mark text that must never change with `data-no-translate`. For strings built in code (toasts, `confirm`), use `useLanguage().t('English')`.
 
 - New or changed customer wording: add it to `rw.js`. In dev, switch to RW, open the page and run `window.__klMissing()` in the console to list English still without Kinyarwanda.
-- The kitchen dashboard's Kinyarwanda is in `src/i18n/rw-kitchen.js` and the delivery worker screens' in `src/i18n/rw-driver.js` (both merged into `rw.js`; customer wording wins where they define the same phrase). A pattern's function also gets `translate`, to translate the rest of a sentence.
+- The kitchen dashboard's Kinyarwanda is in `src/i18n/rw-kitchen.js`, the delivery worker screens' in `src/i18n/rw-driver.js` and the admin panel's in `src/i18n/rw-admin.js` (all merged into `rw.js`; customer wording wins where they define the same phrase). A pattern's function also gets `translate`, to translate the rest of a sentence.
 - `KINYARWANDA_CHECK.md` lists every phrase side by side for a native speaker to check.
 - Write English simply: short sentences, everyday words ("Bring it to me", "Order and pay").
 

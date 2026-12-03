@@ -88,7 +88,7 @@ export default function AdminOverviewPage() {
             <AttentionLink to="/admin-dashboard/drivers" label="Delivery workers ready for orders" value={data.operations.drivers_matchable} />
           </div>
           <p className="mt-3 text-[11px] text-stone-400">
-            {data.operations.pickup_orders_last_24h} customer pickup order{data.operations.pickup_orders_last_24h === 1 ? '' : 's'} in the last 24 hours.
+            {`Customer pickup orders in the last 24 hours: ${data.operations.pickup_orders_last_24h}`}
           </p>
         </Card>
       )}

@@ -13,6 +13,7 @@ import {
 import { useAdmin } from '../../context/AdminContext';
 import RoleAccountMenu from '../common/RoleAccountMenu';
 import ThemeToggle from '../common/ThemeToggle';
+import { LanguageSwitch } from '../../i18n/LanguageContext';
 import AdminNotificationBell from './AdminNotificationBell';
 import { allowed, itemForPath, visibleSections } from './adminNav';
 
@@ -209,6 +210,7 @@ export default function AdminLayout() {
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3">
+                <LanguageSwitch compact />
                 <ThemeToggle />
                 <AdminNotificationBell />
                 <RoleAccountMenu role="admin" />

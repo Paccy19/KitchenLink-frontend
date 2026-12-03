@@ -9,6 +9,7 @@
  */
 import { kitchenPhrases, kitchenAccessPhrases, kitchenPatterns } from './rw-kitchen.js';
 import { driverPhrases, driverPatterns } from './rw-driver.js';
+import { adminPhrases, adminPatterns } from './rw-admin.js';
 
 const customerPhrases = {
   // Menus and buttons used everywhere
@@ -399,7 +400,7 @@ const customerPhrases = {
 };
 
 // One dictionary for the whole site; where both define a phrase, the customer wording wins.
-export const phrases = { ...kitchenAccessPhrases, ...kitchenPhrases, ...driverPhrases, ...customerPhrases, Notifications: 'Amatangazo' };
+export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhrases, ...driverPhrases, ...customerPhrases, Notifications: 'Amatangazo' };
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
@@ -430,4 +431,4 @@ export const patternsCustomer = [
   [/^Delivery fee \((.+)\)$/, (m) => `Igiciro cyo kukuzanira (${m[1]})`],
 ];
 
-export const patterns = [...patternsCustomer, ...driverPatterns, ...kitchenPatterns];
+export const patterns = [...patternsCustomer, ...driverPatterns, ...kitchenPatterns, ...adminPatterns];

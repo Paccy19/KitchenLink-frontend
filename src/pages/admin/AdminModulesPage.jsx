@@ -26,7 +26,7 @@ export default function AdminModulesPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Kitchen modules" description="Optional features kitchens add on top of KitchenLink. Turning one off never deletes a kitchen's records." />
+      <PageHeader title="Kitchen modules" description="Extra features kitchens can add. Turning one off never deletes a kitchen's records." />
       <ErrorNote error={overview.error || platform.error} />
       {overview.isLoading ? <LoadingBlock /> : (
         <>
