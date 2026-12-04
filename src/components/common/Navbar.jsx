@@ -19,8 +19,7 @@ import {
   History,
   Settings,
   ShieldCheck,
-  LifeBuoy
-} from 'lucide-react';
+  LifeBuoy, PartyPopper } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -268,6 +267,16 @@ export default function Navbar() {
             >
               <Store className="w-3.5 h-3.5 text-[#6d391d]" />
               <span>Kitchens</span>
+            </Link>
+
+            {/* Big events: weddings, parties, office events (every screen size). */}
+            <Link
+              to="/vendors?events=1"
+              aria-label="Big events"
+              className="theme-primary-pill flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#f28c18] to-[#e07b0c] hover:from-[#e07b0c] hover:to-[#c9690a] shadow-sm transition"
+            >
+              <PartyPopper className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Big events</span>
             </Link>
 
             <LanguageSwitch compact />

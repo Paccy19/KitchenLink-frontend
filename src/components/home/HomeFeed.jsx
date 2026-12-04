@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import HeroSlider from './HeroSlider';
+import BigEventsBanner from './BigEventsBanner';
 import KitchensRow from './KitchensRow';
 import AllDishes from './AllDishes';
 
@@ -138,7 +139,12 @@ export default function HomeFeed() {
             )
           )}
 
-          {/* Big events, Tomorrow's Specials and Offer Days, one slide each. */}
+          {/* Big events: always here, whether or not any kitchen has a special today. */}
+          <div className="kl-reveal">
+            <BigEventsBanner />
+          </div>
+
+          {/* Tomorrow's Specials and Offer Days, one slide each. */}
           {hasSpecials && (
             <section aria-label="Specials" className="kl-reveal">
               <SectionTitle kicker="Limited" title="Today's specials" to="/vendors?filter=preorder" linkLabel="All specials" />

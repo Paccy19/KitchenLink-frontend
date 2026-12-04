@@ -5,6 +5,7 @@ import { UtensilsCrossed } from 'lucide-react';
 // Explicit colours (not stone-*), so the dark theme leaves the footer as it is.
 const LINKS = [
   { to: '/vendors', label: 'Kitchens' },
+  { to: '/vendors?events=1', label: 'Big events' },
   { to: '/orders', label: 'My orders' },
   { to: '/support', label: 'Help' },
   { to: '/vendor-register', label: 'Sell on KitchenLink' },

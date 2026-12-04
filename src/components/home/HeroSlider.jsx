@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CalendarClock, ChevronLeft, ChevronRight, Clock, Gift } from 'lucide-react';
-import BigEventsBanner from './BigEventsBanner';
 import VendorTypeBadge from '../common/VendorTypeBadge';
 import { useCart } from '../../context/CartContext';
 import { buildPreorderSpecial, formatScheduledFor } from '../../utils/schedule';
@@ -140,7 +139,7 @@ function OfferSlide({ offer }) {
 }
 
 /**
- * The homepage hero carousel: the Big Events banner first, then one slide per
+ * The homepage hero carousel: one slide per
  * Tomorrow's Special and Offer Day (the same lists the specials page shows).
  * Auto-advances every `intervalMs` in a ping-pong (to the last slide, then
  * back to the first), pauses on hover or keyboard focus, never
@@ -155,7 +154,6 @@ function OfferSlide({ offer }) {
  */
 export default function HeroSlider({ specials = [], offers = [], intervalMs = 6000, fill = false, className = '' }) {
   const slides = [
-    { key: 'big-events', label: 'KitchenLink Big Events', kitchen: 'Big Events', node: <BigEventsBanner compact /> },
     ...specials
       .filter((entry) => entry?.vendor?.id && entry.special)
       .map((entry) => ({
@@ -230,7 +228,7 @@ export default function HeroSlider({ specials = [], offers = [], intervalMs = 60
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Big Events and Tomorrow's Specials"
+      aria-label="Tomorrow's Specials and Offer Days"
       className={`flex flex-col ${className}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
