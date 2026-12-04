@@ -4,7 +4,6 @@ import { ConciergeBell, MapPin, Star, Truck, UtensilsCrossed } from 'lucide-reac
 import { VendorAvatar } from './VendorCard';
 import VendorTypeBadge from '../common/VendorTypeBadge';
 import usePrefetchVendor from '../../hooks/usePrefetchVendor';
-import { rangeLabel } from '../../utils/distanceFeeRanges';
 
 const rwf = (value) => `${Math.round(Number(value) || 0).toLocaleString()} RWF`;
 // Price rows: the label wraps if it must, the amount never breaks across lines.
@@ -135,26 +134,26 @@ export default function EventVendorCard({ vendor, pickup = false }) {
         ))}
       </div>
 
-      {/* Delivery is the same for every package. */}
+      {/* Delivery is the same for every package. KitchenLink prices it by road distance. */}
       {!pickup && (
         <div className="px-4 pt-3 space-y-1.5 text-xs text-stone-600">
           <div className="flex gap-2">
             <Truck className="w-4 h-4 text-[#8a5332] flex-shrink-0" aria-hidden="true" />
-            <p>
-              <span className="font-bold text-gray-800">The kitchen brings the food</span>
-              {event.delivery_details && ` — ${event.delivery_details}`}
-            </p>
+            {event.delivers ? (
+              <p>
+                <span className="font-bold text-gray-800">The kitchen brings the food</span>
+                {event.delivery_details && ` — ${event.delivery_details}`}
+                {anyQuote?.delivery_fee_rwf == null && (
+                  <span className="block text-[11px] text-stone-500">The delivery fee depends on the road distance to your venue. You see it before you pay.</span>
+                )}
+              </p>
+            ) : (
+              <p>
+                <span className="font-bold text-gray-800">Pick-up only</span>
+                <span className="block text-[11px] text-stone-500">This kitchen doesn't deliver events: you collect the food.</span>
+              </p>
+            )}
           </div>
-          {/* Without the customer's location the fee can't be picked: show every range. */}
-          {anyQuote?.delivery_fee_rwf == null && event.delivery_fee_ranges.length > 0 && (
-            <ul className="pl-6 space-y-0.5 text-[11px] text-stone-500">
-              {event.delivery_fee_ranges.map((range) => (
-                <li key={range.from_km}>
-                  {rangeLabel(range.from_km, range.to_km)}: <strong className="text-stone-700">{rwf(range.fee_rwf)}</strong>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       )}
 

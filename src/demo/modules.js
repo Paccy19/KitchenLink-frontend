@@ -8,6 +8,7 @@
 const MODULES = [
   { key: 'store', label: 'Product store', description: 'Sell things next to your food (coffee machines, beans, cakes…), with stock and a shop page.', requires: [], default_on: false, areas: ['Products & categories', 'Variants & stock', 'Storefront & cart', 'Store orders & fulfilment'] },
   { key: 'programmes', label: 'Programmes & cohorts', description: 'Run training, classes or workshops: dates, places, applications and attendance.', requires: [], default_on: false, areas: ['Programmes', 'Cohorts', 'Applications', 'Participants & attendance'] },
+  { key: 'big_events', label: 'Big events', description: 'Cater weddings, parties and office events: event packages, deposits and delivery to the venue.', requires: [], default_on: true, areas: ['Event packages & prices per plate', 'Event orders (deposit, then balance)', 'Delivery area & special deliveries'] },
   { key: 'advanced_reports', label: 'Advanced reports', description: 'Make detailed reports, download them as PDF or Excel, and keep copies.', requires: [], default_on: true, areas: ['Report preview by category', 'Excel export', 'Saved reports'] },
 ];
 const CORE = ['Kitchen profile & settings', 'Staff, roles & permissions', 'Customers & loyalty', 'Menu', 'Orders & payments', 'Tables & QR ordering', 'Inventory, suppliers & purchase orders', 'Reservations', 'Delivery', 'Cashier tills', 'Reports'];

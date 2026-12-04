@@ -356,6 +356,22 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Toggle attribution | Erekana inkomoko y’ikarita |  |
 | Tap the map on the place, or move the pin. | Kanda ku ikarita aho hantu, cyangwa wimure akamenyetso. |  |
 | The map could not load. Type the coordinates instead (you can copy them from Google Maps). | Ikarita ntiyabashije kuza. Andika imibare y’aho hantu (wayikura kuri Google Maps). |  |
+| Prices for | Ibiciro by’ |  |
+| /plate | /isahani |  |
+| plates | amasahani |  |
+| Back to all kitchens | Subira ku bikoni byose |  |
+| Back to event kitchens | Subira ku bikoni by’ibirori |  |
+| your event venue | aho ibirori byawe bibera |  |
+| Collect from | Fata kuri |  |
+| Balance, | Asigaye, |  |
+| a day before the event | umunsi umwe mbere y’ibirori |  |
+| . Book at least | . Tumiza nibura |  |
+| days ahead — even months before your event. | iminsi mbere — ndetse n’amezi mbere y’ibirori. |  |
+| Pay now ( | Ishyura ubu ( |  |
+| Pick-up only | Kuza gufata gusa |  |
+| This kitchen doesn't deliver events: you collect the food. | Iki gikoni ntikizana ibirori: uza gufata ibiryo. |  |
+| The delivery fee depends on the road distance to your venue. You see it before you pay. | Amafaranga yo kuzana aterwa n’intera y’umuhanda ugera aho ibirori bibera. Uyabona mbere yo kwishyura. |  |
+| The kitchen brings the food | Igikoni kizana ibiryo |  |
 
 ## Kitchen dashboard (src/i18n/rw-kitchen.js)
 
@@ -1188,6 +1204,21 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Report previews for every area, Excel export and saved report snapshots. The everyday Reports page works without it. | Kora raporo zirambuye, uzikuremo nka PDF cyangwa Excel, kandi ubike kopi. |  |
 | Run training programmes, classes, internships or workshops: cohorts with dates and capacity, online applications, participants, attendance and completion. | Tegura amahugurwa cyangwa amasomo: amatariki, imyanya, amasaba n’ubwitabire. |  |
 | Sell physical products (coffee machines, beans, cakes, sauces, merchandise) next to the menu, with categories, variants, stock, a storefront and store orders. | Gurisha ibintu uretse ibiryo (imashini z’ikawa, ikawa, keke…), ufite ububiko n’urupapuro rw’iduka. |  |
+| Packages | Amapaki |  |
+| Weddings, parties and office events. Customers book a package, pay half now and the rest a day before. | Ubukwe, ibirori n’amafunguro y’akazi. Abakiriya batumiza ipaki, bakishyura kimwe cya kabiri ubu, asigaye bakayishyura umunsi umwe mbere. |  |
+| How customers find you | Uko abakiriya bakubona |  |
+| In the Big events card below, tick the box marked | Mu gice cy’Ibirori binini hepfo, kanda agasanduku kanditseho |  |
+| so it says On. | kugira ngo handike Birakora. |  |
+| Add a package with at least one guest range, a price per plate and a menu, and keep it on. | Ongeraho ipaki ifite nibura icyiciro kimwe cy’abashyitsi, igiciro kuri buri sahani n’ibiryo, kandi uyireke ikore. |  |
+| Save. You then show in | Bika. Hanyuma ugaragara muri |  |
+| on the website and the app for parties your ranges cover. | ku rubuga no muri porogaramu ku birori ibyiciro byawe bireba. |  |
+| Where you deliver events | Aho ugeza ibirori |  |
+| Special delivery requests | Ibyifuzo byo kuzana bidasanzwe |  |
+| Cater weddings, parties and office events: event packages, deposits and delivery to the venue. | Gaburira ubukwe, ibirori n’amafunguro y’akazi: amapaki, avansi no kuzana aho bibera. |  |
+| Event packages & prices per plate | Amapaki n’ibiciro kuri buri sahani |  |
+| Event orders (deposit, then balance) | Komande z’ibirori (avansi, hanyuma asigaye) |  |
+| Delivery area & special deliveries | Aho ugeza no kuzana bidasanzwe |  |
+| This kitchen does not offer big events. | Iki gikoni nticyakira ibirori binini. |  |
 
 ## Kitchen permissions and roles (src/i18n/rw-kitchen.js)
 
@@ -2327,6 +2358,18 @@ Wording only the phone app uses. The app also uses every phrase above. Phrases w
 
 | English | Kinyarwanda | OK? |
 | --- | --- | --- |
+| Pick-up only | Kuza gufata gusa |  |
+| This kitchen doesn't deliver events: you collect the food. | Iki gikoni ntikizana ibirori: uza gufata ibiryo. |  |
+| The delivery fee depends on the road distance to your venue. You see it before you pay. | Amafaranga yo kuzana aterwa n'intera y'umuhanda ugera aho ibirori bibera. Uyabona mbere yo kwishyura. |  |
+| The kitchen brings the food | Igikoni kizana ibiryo |  |
+| Big events | Ibirori binini |  |
+| Weddings, parties and office events | Ubukwe, ibirori n'amafunguro y'akazi |  |
+| Big events, store, programmes, reports | Ibirori binini, iduka, amahugurwa, raporo |  |
+| Cater weddings, parties and office events: event packages, deposits and delivery to the venue. | Gaburira ubukwe, ibirori n'amafunguro y'akazi: amapaki, avansi no kuzana aho bibera. |  |
+| Event packages & prices per plate | Amapaki n'ibiciro kuri buri sahani |  |
+| Event orders (deposit, then balance) | Komande z'ibirori (avansi, hanyuma asigaye) |  |
+| Delivery area & special deliveries | Aho ugeza no kuzana bidasanzwe |  |
+| This kitchen does not offer big events. | Iki gikoni nticyakira ibirori binini. |  |
 | Motorcycle | Moto |  |
 | Bicycle | Igare |  |
 | Car | Imodoka |  |

@@ -18,8 +18,6 @@ import VendorTypeBadge from '../../components/common/VendorTypeBadge';
 import KitchenLocationCard from '../../components/vendor-dashboard/KitchenLocationCard';
 import VendorTypeCard from '../../components/vendor-dashboard/VendorTypeCard';
 import OrderingRulesCard from '../../components/vendor-dashboard/OrderingRulesCard';
-import NationwideEventsCard from '../../components/vendor-dashboard/NationwideEventsCard';
-import BigEventsCard from '../../components/vendor-dashboard/BigEventsCard';
 import FadeImage from '../../components/common/FadeImage';
 import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS } from '../../data/vendorSettings';
 import { NAME_MAX_LENGTH, formatNameInput, PHONE_ERROR, PHONE_MAX_LENGTH, PHONE_PLACEHOLDER, isValidRwandaPhone, sanitizePhoneInput } from '../../utils/validation';
@@ -56,6 +54,8 @@ export default function VendorProfilePage() {
 
   // /vendor-dashboard/profile (or an unknown section) opens Account details.
   const current = VENDOR_SETTINGS_SECTIONS.find((s) => s.id === section);
+  // Events moved to their own page (Big events).
+  if (section === 'events') return <Navigate to="/vendor-dashboard/big-events" replace />;
   if (!current) return <Navigate to={`${VENDOR_SETTINGS_BASE}/account`} replace />;
   if (!vendor) return null;
 
@@ -253,12 +253,6 @@ export default function VendorProfilePage() {
 
       {section === 'type' && <VendorTypeCard />}
       {section === 'orders' && <OrderingRulesCard />}
-      {section === 'events' && (
-        <>
-          <NationwideEventsCard />
-          <BigEventsCard />
-        </>
-      )}
       {section === 'location' && <KitchenLocationCard />}
 
       <button

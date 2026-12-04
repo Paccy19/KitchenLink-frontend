@@ -117,6 +117,7 @@ const UnifiedLoginPage = lazy(() => import('./pages/UnifiedLoginPage'));
 const VendorModulesPage = lazy(() => import('./pages/vendor/VendorModulesPage'));
 const VendorStorePage = lazy(() => import('./pages/vendor/VendorStorePage'));
 const VendorProgrammesPage = lazy(() => import('./pages/vendor/VendorProgrammesPage'));
+const VendorBigEventsPage = lazy(() => import('./pages/vendor/VendorBigEventsPage'));
 const VendorReportBuilderPage = lazy(() => import('./pages/vendor/VendorReportBuilderPage'));
 const AdminModulesPage = lazy(() => import('./pages/admin/AdminModulesPage'));
 const StorefrontPage = lazy(() => import('./pages/StorefrontPage'));
@@ -259,6 +260,7 @@ export default function App() {
                 <Route path="profile/:section" element={<VendorProfilePage />} />
                 <Route path="support" element={<VendorSupportPage />} />
                 <Route path="messages" element={<VendorMessagesPage />} />
+                <Route path="big-events" element={<VendorBigEventsPage />} />
                 <Route path="special-deliveries" element={<VendorSpecialDeliveriesPage />} />
                 <Route path="delivery-coverage" element={<VendorDeliveryCoveragePage />} />
                 <Route path="kitchen" element={<VendorKitchenQueuePage />} />

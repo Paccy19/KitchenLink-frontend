@@ -3,6 +3,24 @@
  * exactly as it shows, then its Kinyarwanda). Merged into rw.js.
  */
 export const kitchenPhrases = {
+  // Big events (module)
+  'Big events': 'Ibirori binini',
+  'Packages': 'Amapaki',
+  'Special deliveries': 'Kuzana bidasanzwe',
+  'Weddings, parties and office events. Customers book a package, pay half now and the rest a day before.': 'Ubukwe, ibirori n’amafunguro y’akazi. Abakiriya batumiza ipaki, bakishyura kimwe cya kabiri ubu, asigaye bakayishyura umunsi umwe mbere.',
+  'How customers find you': 'Uko abakiriya bakubona',
+  'In the Big events card below, tick the box marked': 'Mu gice cy’Ibirori binini hepfo, kanda agasanduku kanditseho',
+  'so it says On.': 'kugira ngo handike Birakora.',
+  'Add a package with at least one guest range, a price per plate and a menu, and keep it on.': 'Ongeraho ipaki ifite nibura icyiciro kimwe cy’abashyitsi, igiciro kuri buri sahani n’ibiryo, kandi uyireke ikore.',
+  'Save. You then show in': 'Bika. Hanyuma ugaragara muri',
+  'on the website and the app for parties your ranges cover.': 'ku rubuga no muri porogaramu ku birori ibyiciro byawe bireba.',
+  'Where you deliver events': 'Aho ugeza ibirori',
+  'Special delivery requests': 'Ibyifuzo byo kuzana bidasanzwe',
+  'Cater weddings, parties and office events: event packages, deposits and delivery to the venue.': 'Gaburira ubukwe, ibirori n’amafunguro y’akazi: amapaki, avansi no kuzana aho bibera.',
+  'Event packages & prices per plate': 'Amapaki n’ibiciro kuri buri sahani',
+  'Event orders (deposit, then balance)': 'Komande z’ibirori (avansi, hanyuma asigaye)',
+  'Delivery area & special deliveries': 'Aho ugeza no kuzana bidasanzwe',
+  'This kitchen does not offer big events.': 'Iki gikoni nticyakira ibirori binini.',
   // Menu, header and the tabs of each group
   'Kitchen dashboard': 'Ikibaho cy’igikoni',
   'Manage your kitchen, orders and earnings': 'Cunga igikoni cyawe, komande n’amafaranga winjiza',
