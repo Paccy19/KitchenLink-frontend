@@ -77,6 +77,8 @@ const NAV = [
   { to: '/vendor-dashboard/tables', label: 'Tables & QR', icon: QrCode, perm: ['tables.view'], route: 'GET /vendor/tables' },
   { to: '/vendor-dashboard/packing', label: 'Packing', icon: PackageOpen, badgeKey: 'packing', perm: ['packing.view'], route: 'GET /vendor/packing' },
   { to: '/vendor-dashboard/deliveries', label: 'Deliveries', icon: Bike, badgeKey: 'deliveries', perm: ['delivery.view_orders', 'delivery.assign_workers', 'delivery.create_assignments', 'delivery.change_assignments', 'delivery.track', 'delivery.drive'], route: 'GET /vendor/deliveries' },
+  // Bookings: tables in use, booked tables and big events with their exact times.
+  { to: '/vendor-dashboard/bookings', label: 'Bookings', icon: CalendarClock, perm: ['reservations.view', 'tables.sessions_view', 'reservations.active_sessions', 'tables.seat', 'events.view', 'events.orders'] },
   { to: '/vendor-dashboard/reservations', label: 'Reservations', icon: CalendarClock, badgeKey: 'bookings', perm: ['reservations.view', 'reservations.active_sessions', 'reservations.table_availability'], route: 'GET /vendor/reservations' },
   { to: '/vendor-dashboard/invoices', label: 'Invoices & payments', icon: Receipt, badgeKey: 'invoices', perm: ['invoices.view', 'invoices.outstanding'], route: 'GET /vendor/invoices' },
   { to: '/vendor-dashboard/cashier', label: 'Cashier till', icon: Banknote, perm: ['invoices.cashier_sessions', 'invoices.cashier_reports', 'invoices.process_payment', 'invoices.cash'], route: 'GET /vendor/cashier/sessions' },
@@ -96,9 +98,9 @@ const NAV = [
   { to: '/vendor-dashboard/wallet', label: 'Wallet', icon: Wallet, perm: ['account.wallet'] },
   { to: '/vendor-dashboard/messages', label: 'Customer messages', icon: MessageCircle, badgeKey: 'chats', perm: ['customers.complaints'] },
   // Big events (module): packages, where the kitchen delivers events, and negotiations with customers.
-  { to: '/vendor-dashboard/big-events', label: 'Big events', icon: PartyPopper, module: 'big_events', perm: ['settings.kitchen_settings', 'settings.view_profile'] },
-  { to: '/vendor-dashboard/special-deliveries', label: 'Special deliveries', icon: Truck, module: 'big_events', perm: ['delivery.fees'] },
-  { to: '/vendor-dashboard/delivery-coverage', label: 'Delivery area', icon: MapPinned, module: 'big_events', perm: ['delivery.settings'] },
+  { to: '/vendor-dashboard/big-events', label: 'Big events', icon: PartyPopper, module: 'big_events', perm: ['settings.kitchen_settings', 'settings.view_profile', 'events.packages', 'events.view'] },
+  { to: '/vendor-dashboard/special-deliveries', label: 'Special deliveries', icon: Truck, module: 'big_events', perm: ['delivery.fees', 'events.packages'] },
+  { to: '/vendor-dashboard/delivery-coverage', label: 'Delivery area', icon: MapPinned, module: 'big_events', perm: ['delivery.settings', 'events.packages'] },
   { to: '/vendor-dashboard/notifications', label: 'Notifications', icon: Bell, badgeKey: 'notifications', perm: ['notifications.view', 'notifications.history'] },
   { to: '/vendor-dashboard/modules', label: 'Modules', icon: Puzzle, perm: ['settings.administrators'] },
   { to: '/vendor-dashboard/operations', label: 'Operations settings', icon: SlidersHorizontal, perm: ['reservations.deposits', 'settings.operational_rules', 'settings.payment_preferences', 'settings.notifications', 'notifications.order_alerts', 'notifications.employee_alerts', 'finance.settings', 'customers.loyalty'], route: 'PUT /vendor/operations' },
@@ -114,7 +116,7 @@ const NAV = [
  */
 const GROUPS = [
   { key: 'inbox', label: 'Inbox', icon: Inbox, pages: ['inbox', 'notifications'] },
-  { key: 'tables', label: 'Tables', icon: LayoutGrid, pages: ['floor', 'reservations', 'tables'] },
+  { key: 'tables', label: 'Bookings & tables', icon: LayoutGrid, pages: ['bookings', 'floor', 'reservations', 'tables'] },
   { key: 'my-tables', label: 'My tables', icon: HandPlatter, pages: ['my-tables', 'take-order'] },
   { key: 'handover', label: 'Handover', icon: ConciergeBell, pages: ['service', 'packing', 'deliveries'] },
   { key: 'events', label: 'Big events', icon: PartyPopper, pages: ['big-events', 'special-deliveries', 'delivery-coverage'] },
@@ -129,7 +131,7 @@ const GROUPS = [
 // The page's name as a tab inside its group.
 const TAB_LABEL = {
   inbox: 'Team messages', notifications: 'Notifications',
-  floor: 'Floor now', reservations: 'Bookings', tables: 'Tables & QR codes',
+  bookings: 'All bookings', floor: 'Floor now', reservations: 'Table bookings', tables: 'Tables & QR codes',
   'my-tables': 'My tables', 'take-order': 'Take an order',
   service: 'Ready to hand over', packing: 'Packing', deliveries: 'Deliveries',
   'big-events': 'Packages', 'special-deliveries': 'Special deliveries',

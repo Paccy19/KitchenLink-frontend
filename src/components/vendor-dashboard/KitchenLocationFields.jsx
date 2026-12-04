@@ -86,12 +86,36 @@ export default function KitchenLocationFields({
   currentLocationHint = 'At your kitchen now? Tap “Use where I am now”. Otherwise, type your area and street, or tap the map.',
   // Customers: the map only, no coordinate boxes.
   simple = false,
+  // Pin the first match of what is typed, without picking it from the list,
+  // until the person places the pin themselves (an event venue).
+  autoPin = false,
+  areaPlaceholder = 'e.g. Kimironko',
+  addressPlaceholder = 'e.g. KG 11 Ave',
 }) {
   const [focus, setFocus] = useState(null);
   const [areaCenter, setAreaCenter] = useState(null);
   const [notice, setNotice] = useState('');
   const [failed, setFailed] = useState('');
   const [locating, setLocating] = useState(false);
+  // The person moved the pin (or used their position): typing no longer moves it.
+  const pinnedByHand = React.useRef(false);
+
+  /** Typing only: the best match moves the map and the pin there. */
+  const autoPlace = async (suggestions, kind) => {
+    if (!autoPin || pinnedByHand.current || !suggestions.length) return;
+    const first = suggestions[0];
+    const placeFound = await resolvePlace(first);
+    if (!placeFound || pinnedByHand.current) return;
+    const center = { lat: placeFound.lat, lng: placeFound.lng };
+    onChange({ coords: { lat: Number(placeFound.lat).toFixed(6), lng: Number(placeFound.lng).toFixed(6) } });
+    if (kind === 'area') {
+      setAreaCenter(center);
+      setFocus(placeFound.bounds ? { bounds: placeFound.bounds, center, zone: placeFound.zone ?? null, maxZoom: 16 } : { center, zoom: 15 });
+    } else {
+      setFocus({ center, zoom: 17, line: placeFound.line ?? null });
+    }
+    setNotice(`Pin placed on ${first.name}${first.secondary ? `, ${first.secondary}` : ''}. Not right? Pick another from the list, or drag the pin.`);
+  };
 
   // Optional: the vendor is at the kitchen now and lets the device detect it.
   const useCurrentLocation = async () => {
@@ -99,6 +123,7 @@ export default function KitchenLocationFields({
     setLocating(true);
     try {
       const here = await detectPosition();
+      pinnedByHand.current = true;
       onChange({ coords: { lat: here.lat.toFixed(6), lng: here.lng.toFixed(6) } });
       setAreaCenter({ lat: here.lat, lng: here.lng });
       setFocus({ center: { lat: here.lat, lng: here.lng }, zoom: 17 });
@@ -129,17 +154,19 @@ export default function KitchenLocationFields({
   const pickArea = async (suggestion) => {
     onChange({ area: suggestion.name });
     setFailed('');
-    const place = await resolvePlace(suggestion);
-    if (!place) {
+    const found = await resolvePlace(suggestion);
+    if (!found) {
       setFailed('We could not show that area. Move the map to it yourself.');
       return;
     }
-    const center = { lat: place.lat, lng: place.lng };
+    const center = { lat: found.lat, lng: found.lng };
     setAreaCenter(center);
-    if (place.zone) {
-      setFocus({ bounds: place.bounds, center, zone: place.zone, maxZoom: 16 });
-    } else if (place.bounds && place.kind === 'area') {
-      setFocus({ bounds: place.bounds, center, maxZoom: 16 });
+    // An event venue: the area alone already places the pin (the street makes it exact).
+    if (autoPin && !pinnedByHand.current) onChange({ coords: { lat: Number(found.lat).toFixed(6), lng: Number(found.lng).toFixed(6) } });
+    if (found.zone) {
+      setFocus({ bounds: found.bounds, center, zone: found.zone, maxZoom: 16 });
+    } else if (found.bounds && found.kind === 'area') {
+      setFocus({ bounds: found.bounds, center, maxZoom: 16 });
     } else {
       setFocus({ center, zoom: 14, zone: approxCircle(center, APPROX_AREA_KM) });
     }
@@ -150,13 +177,14 @@ export default function KitchenLocationFields({
     const where = (suggestion.secondary || '').split(', ').find((part) => part && part !== suggestion.name);
     onChange({ address: where ? `${suggestion.name}, ${where}` : suggestion.name });
     setFailed('');
-    const place = await resolvePlace(suggestion);
-    if (!place) {
+    const found = await resolvePlace(suggestion);
+    if (!found) {
       setFailed(`We could not find that street on the map. Tap ${place} on the map instead.`);
       return;
     }
-    onChange({ coords: { lat: Number(place.lat).toFixed(6), lng: Number(place.lng).toFixed(6) } });
-    setFocus({ center: { lat: place.lat, lng: place.lng }, zoom: 17, line: place.line ?? null });
+    pinnedByHand.current = true;
+    onChange({ coords: { lat: Number(found.lat).toFixed(6), lng: Number(found.lng).toFixed(6) } });
+    setFocus({ center: { lat: found.lat, lng: found.lng }, zoom: 17, line: found.line ?? null });
     setNotice(
       `Pin placed on ${suggestion.name}. Drag it (or tap the map) to ${placeSpot}.`,
     );
@@ -186,7 +214,8 @@ export default function KitchenLocationFields({
             value={area}
             onChange={(text) => onChange({ area: text })}
             onSelect={pickArea}
-            placeholder="e.g. Kimironko"
+            onResults={(found) => autoPlace(found, 'area')}
+            placeholder={areaPlaceholder}
             maxLength={120}
             className={inputClass(errors.area)}
           />
@@ -198,8 +227,9 @@ export default function KitchenLocationFields({
             value={address}
             onChange={(text) => onChange({ address: text })}
             onSelect={pickStreet}
+            onResults={(found) => autoPlace(found, 'street')}
             near={areaCenter}
-            placeholder="e.g. KG 11 Ave"
+            placeholder={addressPlaceholder}
             maxLength={200}
             className={inputClass(errors.address)}
           />
@@ -223,7 +253,10 @@ export default function KitchenLocationFields({
 
       <KitchenCoordinatesPicker
         value={coords}
-        onChange={(next) => onChange({ coords: next })}
+        onChange={(next) => {
+          pinnedByHand.current = true;
+          onChange({ coords: next });
+        }}
         focus={focus}
         error={errors.coords}
         inputClass={inputClass(errors.coords)}

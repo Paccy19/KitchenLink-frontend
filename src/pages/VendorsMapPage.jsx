@@ -19,7 +19,7 @@ import {
   NavigationControl,
   Popup,
 } from 'maplibre-gl';
-import { CARTO_API_KEY, CARTO_STYLE_URL } from '../lib/mapStyle';
+import { CARTO_API_KEY, CARTO_STYLE_URL, SatelliteToggle } from '../lib/mapStyle';
 import { fetchMapVendors } from '../api/endpoints';
 import { normalizeVendor, pickList } from '../api/normalize';
 import { useLocation } from '../context/LocationContext';
@@ -192,6 +192,7 @@ export default function VendorsMapPage() {
       // CARTO's style already carries the OpenStreetMap/CARTO attribution.
       attributionControl: { compact: true },
     });
+    map.addControl(new SatelliteToggle(), 'top-left');
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new FullscreenControl(), 'top-right');
     map.on('load', () => {

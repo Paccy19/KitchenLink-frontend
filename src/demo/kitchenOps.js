@@ -584,6 +584,7 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['/vendor/inbox/preferences', () => ({ muted: [], alert_types: [] })],
       ['/vendor/customers', () => ({ customers: [], meta: { page: 1, limit: 30, total: 0 } })],
       ['/vendor/feedback', () => ({ feedback: [], average_rating: null, count: 0 })],
+      ['/vendor/bookings', () => ({ from: new Date(), to: new Date(Date.now() + 30 * 86400000), reservations: [], tables_in_use: [], events: [], sections: { tables: true, events: true } })],
       ['/vendor/reservations', () => ({ reservations: [] })],
       ['/vendor/reservations/availability', (r) => ({ at: new Date(), tables: mine(r).tables.map((t) => ({ id: t.id, label: t.label, capacity: t.capacity, is_active: t.is_active !== false, fits: true, free: t.is_active !== false, booked_by: null })) })],
       ['/vendor/sessions', () => ({ sessions: [] })],

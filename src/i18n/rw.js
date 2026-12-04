@@ -13,6 +13,15 @@ import { adminPhrases, adminPatterns } from './rw-admin.js';
 
 const customerPhrases = {
   // Big Events list: delivery by road distance, or pick-up only.
+  'Area of the venue': 'Agace aho ibirori bibera',
+  'Street or venue name': 'Umuhanda cyangwa izina ry’aho bibera',
+  'At the venue now? Tap “Use where I am now”. Otherwise type the area or street: the map finds it and drops the pin.': 'Uri aho ibirori bibera ubu? Kanda “Koresha aho ndi ubu”. Bitabaye ibyo andika agace cyangwa umuhanda: ikarita irahabona igashyiraho akamenyetso.',
+  'Enter the area or street of the event venue.': 'Andika agace cyangwa umuhanda w’aho ibirori bibera.',
+  'Type the area or street of the venue so it shows on the map.': 'Andika agace cyangwa umuhanda w’aho bibera kugira ngo bigaragare ku ikarita.',
+  'Satellite': 'Icyogajuru',
+  'Map': 'Ikarita',
+  'Show satellite photos': 'Erekana amafoto y’icyogajuru',
+  'Show the street map': 'Erekana ikarita y’imihanda',
   'Kitchens for Big Events': 'Ibikoni by’ibirori binini',
   'Plan a big event': 'Tegura ibirori binini',
   'Prices for': 'Ibiciro by’',
@@ -447,6 +456,8 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
+  // The venue pin, placed from what was typed.
+  [/^Pin placed on (.+)\. Not right\? Pick another from the list, or drag the pin\.$/, (m) => `Akamenyetso kashyizwe kuri ${m[1]}. Si ho? Hitamo ahandi ku rutonde, cyangwa ukurure akamenyetso.`],
   [/^Add (.+) to basket$/, (m) => `Shyira ${m[1]} mu gitebo`],
   [/^Add (.+) to cart$/, (m) => `Shyira ${m[1]} mu gitebo`],
   [/^(.+) added\. Tap Basket to pay\.$/, (m) => `${m[1]} cyashyizwe mu gitebo. Kanda Igitebo wishyure.`],

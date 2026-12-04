@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl';
-import { CARTO_STYLE_URL, KIGALI_CENTER } from '../../lib/mapStyle';
+import { CARTO_STYLE_URL, KIGALI_CENTER, SatelliteToggle } from '../../lib/mapStyle';
 
 const MARKER_COLOR = '#8a5332';
 const FOCUS_SOURCE = 'kitchen-focus';
@@ -102,6 +102,7 @@ export default function KitchenCoordinatesPicker({ value, onChange, error, input
       zoom: coords ? 16 : 12,
       attributionControl: { compact: true },
     });
+    map.addControl(new SatelliteToggle(), 'top-left');
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     let styleFetched = false;
     map.once('styledata', () => {

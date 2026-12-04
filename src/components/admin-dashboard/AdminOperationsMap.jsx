@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup } from 'maplibre-gl';
-import { CARTO_STYLE_URL, KIGALI_CENTER } from '../../lib/mapStyle';
+import { CARTO_STYLE_URL, KIGALI_CENTER, SatelliteToggle } from '../../lib/mapStyle';
 
 const LINKS = 'ops-links';
 
@@ -56,6 +56,7 @@ export default function AdminOperationsMap({ data, className = 'h-[65vh] min-h-[
       zoom: 12,
       attributionControl: { compact: true },
     });
+    map.addControl(new SatelliteToggle(), 'top-left');
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.on('load', () => {
       map.addSource(LINKS, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

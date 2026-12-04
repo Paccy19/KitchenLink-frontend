@@ -10,7 +10,8 @@ import useDebounce from '../hooks/useDebounce';
 import StepCard from '../components/checkout/StepCard';
 import PaymentSection from '../components/checkout/PaymentSection';
 import { EMPTY_PAYMENT_INPUTS, buildPaymentDetails } from '../components/checkout/paymentMethods';
-import KitchenCoordinatesPicker, { parseCoords } from '../components/vendor-dashboard/KitchenCoordinatesPicker';
+import { parseCoords } from '../components/vendor-dashboard/KitchenCoordinatesPicker';
+import KitchenLocationFields from '../components/vendor-dashboard/KitchenLocationFields';
 import { ErrorState } from '../components/common/EmptyState';
 
 const rwf = (value) => `${Math.round(Number(value) || 0).toLocaleString()} RWF`;
@@ -70,6 +71,9 @@ export default function EventOrderPage() {
     source !== 'default' && coords ? { lat: coords.lat.toFixed(6), lng: coords.lng.toFixed(6) } : { lat: '', lng: '' },
   );
   const [venueAddress, setVenueAddress] = useState('');
+  const [venueArea, setVenueArea] = useState('');
+  // What is sent: the street / venue, with the area when both were typed.
+  const venueText = [venueAddress.trim(), venueArea.trim()].filter(Boolean).join(', ');
   const [note, setNote] = useState('');
 
   const accountPhone = sanitizePhoneInput(user?.phone);
@@ -195,7 +199,7 @@ export default function EventOrderPage() {
     if (Number.isNaN(when.getTime()) || eventAt < minEvent) {
       return setErrorMsg(`Big events must be booked at least ${leadDays} days ahead. Pick a later date.`);
     }
-    if (!pickup && !venueAddress.trim()) return setErrorMsg('Enter the address of the event venue.');
+    if (!pickup && !venueText) return setErrorMsg('Enter the area or street of the event venue.');
     if (!pickup && !pin) return setErrorMsg('Pin the event venue on the map.');
     const { error: paymentError, details: paymentDetails } = buildPaymentDetails(paymentMethod, paymentInputs);
     if (paymentError) return setErrorMsg(paymentError);
@@ -210,7 +214,7 @@ export default function EventOrderPage() {
         event_at: when.toISOString(),
         delivery_location: pickup
           ? { note: '' }
-          : { address: venueAddress.trim(), latitude: pin.latitude, longitude: pin.longitude },
+          : { address: venueText, latitude: pin.latitude, longitude: pin.longitude },
         note,
         ...(agreed ? { special_delivery_request_id: agreement.id } : {}),
         payment_method: paymentMethod,
@@ -233,7 +237,7 @@ export default function EventOrderPage() {
       return;
     }
     if (!eventAt) return setRequestError({ message: 'Choose the date and time of your event first.' });
-    if (!venueAddress.trim() || !pin) return setRequestError({ message: 'Enter the venue address and pin it on the map.' });
+    if (!venueText || !pin) return setRequestError({ message: 'Type the area or street of the venue so it shows on the map.' });
     setRequesting(true);
     try {
       const request = await specialDeliveryApi.create({
@@ -241,7 +245,7 @@ export default function EventOrderPage() {
         package_id: packageId || quote.package_id,
         guests: guestCount,
         event_at: new Date(eventAt).toISOString(),
-        delivery_location: { address: venueAddress.trim(), latitude: pin.latitude, longitude: pin.longitude },
+        delivery_location: { address: venueText, latitude: pin.latitude, longitude: pin.longitude },
         instructions: specialNote.trim(),
       });
       navigate(`/special-deliveries/${request.id}`);
@@ -382,18 +386,9 @@ export default function EventOrderPage() {
               </div>
             ) : (
               <div className="space-y-3">
-                <label className="block">
-                  <span className="text-[11px] font-bold text-stone-500 uppercase">Event venue address</span>
-                  <input
-                    type="text"
-                    maxLength={200}
-                    value={venueAddress}
-                    readOnly={agreed}
-                    onChange={(e) => setVenueAddress(e.target.value)}
-                    placeholder="e.g. Kigali Serena Hotel, KN 3 Ave"
-                    className={`${inputClass} mt-1`}
-                  />
-                </label>
+                {agreed && (
+                  <p className="text-sm font-bold text-[#3d1b0c]">{venueAddress}</p>
+                )}
                 {agreed ? (
                   <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2">
                     <Handshake className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -403,11 +398,25 @@ export default function EventOrderPage() {
                     </span>
                   </div>
                 ) : (
-                  <KitchenCoordinatesPicker
-                    value={venue}
-                    onChange={setVenue}
-                    inputClass={inputClass}
+                  <KitchenLocationFields
+                    area={venueArea}
+                    address={venueAddress}
+                    coords={venue}
+                    onChange={(patch) => {
+                      if ('area' in patch) setVenueArea(patch.area);
+                      if ('address' in patch) setVenueAddress(patch.address);
+                      if ('coords' in patch) setVenue(patch.coords);
+                    }}
+                    inputClass={() => inputClass}
+                    areaLabel="Area of the venue"
+                    addressLabel="Street or venue name"
+                    areaPlaceholder="e.g. Kimihurura"
+                    addressPlaceholder="e.g. Kigali Serena Hotel, KN 3 Ave"
                     place="your event venue"
+                    placeSpot="the venue's entrance"
+                    currentLocationHint="At the venue now? Tap “Use where I am now”. Otherwise type the area or street: the map finds it and drops the pin."
+                    simple
+                    autoPin
                   />
                 )}
                 {offer.delivery_details && <p className="text-[11px] text-stone-500">{offer.delivery_details}</p>}

@@ -42,7 +42,7 @@ Demo sign-ins: any phone number with code `123456` works for customers, `/vendor
 
 **Content Security Policy.** Production builds inject a CSP `<meta>` tag (`vite.config.js`). Connections are allowed only to `VITE_API_BASE_URL` and CARTO tiles, and images only to the API and uploads origin (`VITE_UPLOADS_ORIGIN`, defaulting to `VITE_API_PROXY`). A new outside service has to be added there, or the browser blocks it in production even though it works in dev.
 
-**Maps.** The kitchens map (`/vendors?view=map`, the List / Map switch on Kitchens) uses MapLibre GL with CARTO Voyager tiles (`src/lib/mapStyle.js`, optional `VITE_CARTO_API_KEY`). Location comes from GPS. If permission is denied it falls back to Kigali centre (`-1.9441, 30.0619`), or the user picks a neighbourhood manually. The choice persists in `localStorage` (`ofk_location_v1`).
+**Maps.** The kitchens map (`/vendors?view=map`, the List / Map switch on Kitchens) uses MapLibre GL with CARTO Voyager tiles (`src/lib/mapStyle.js`, optional `VITE_CARTO_API_KEY`). Location comes from GPS. If permission is denied it falls back to Kigali centre (`-1.9441, 30.0619`), or the user picks a neighbourhood manually. The choice persists in `localStorage` (`ofk_location_v1`). Every map has a Satellite / Map button (`SatelliteToggle` in `src/lib/mapStyle.js`): Esri World Imagery under CARTO's names, allowed in the CSP (`server.arcgisonline.com`). Location forms (`KitchenLocationFields`) suggest areas and streets as you type; with `autoPin` (the big-event venue) the best match places the pin by itself until the person moves it.
 
 ## Kinyarwanda
 

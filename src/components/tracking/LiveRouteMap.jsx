@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl';
-import { CARTO_STYLE_URL } from '../../lib/mapStyle';
+import { CARTO_STYLE_URL, SatelliteToggle } from '../../lib/mapStyle';
 
 const ROUTE_SOURCE = 'live-route';
 const GLIDE_MS = 1200;
@@ -70,6 +70,7 @@ export default function LiveRouteMap({
       zoom: 14,
       attributionControl: { compact: true },
     });
+    map.addControl(new SatelliteToggle(), 'top-left');
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     let styleFetched = false;
     map.once('styledata', () => {

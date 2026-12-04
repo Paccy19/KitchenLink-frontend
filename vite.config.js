@@ -33,7 +33,7 @@ function contentSecurityPolicy(env) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     `img-src 'self' data: blob: https: ${api} ${uploads}`.replace(/\s+/g, ' ').trim(),
-    `connect-src 'self' ${api} https://*.cartocdn.com`.replace(/\s+/g, ' '),
+    `connect-src 'self' ${api} https://*.cartocdn.com https://server.arcgisonline.com`.replace(/\s+/g, ' '),
     "worker-src 'self' blob:",
     'child-src blob:',
     "frame-src 'none'",

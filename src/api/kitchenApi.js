@@ -159,6 +159,8 @@ export const kitchenApi = {
   feedback: (params) => vendorRequest(`/vendor/feedback${qs(params)}`),
   replyFeedback: (feedbackId, reply) => vendorRequest(`/vendor/feedback/${id(feedbackId)}/reply`, { method: 'POST', body: { reply } }),
 
+  // Bookings: table bookings, tables in use and big events, with their exact times.
+  bookings: (params) => vendorRequest(`/vendor/bookings${qs(params)}`),
   reservations: (params) => vendorRequest(`/vendor/reservations${qs(params)}`),
   createReservation: (body) => vendorRequest('/vendor/reservations', { method: 'POST', body }),
   updateReservation: (reservationId, body) => vendorRequest(`/vendor/reservations/${id(reservationId)}`, { method: 'PATCH', body }),

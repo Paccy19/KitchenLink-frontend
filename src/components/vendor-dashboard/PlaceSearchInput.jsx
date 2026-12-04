@@ -20,6 +20,8 @@ export default function PlaceSearchInput({
   className,
   maxLength,
   autoComplete = 'off',
+  // Optional: called with the suggestions each time a search answers (e.g. to pin the first one).
+  onResults,
 }) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState([]);
@@ -31,6 +33,9 @@ export default function PlaceSearchInput({
   const typedRef = useRef(false);
   const requestRef = useRef(0);
   const blurTimer = useRef(null);
+
+  const onResultsRef = useRef(onResults);
+  onResultsRef.current = onResults;
 
   const nearLat = near?.lat;
   const nearLng = near?.lng;
@@ -50,6 +55,7 @@ export default function PlaceSearchInput({
         const data = await fetchPlaceSuggestions({ q: text, lat: nearLat, lng: nearLng });
         if (request !== requestRef.current) return;
         setSuggestions(data?.suggestions ?? []);
+        onResultsRef.current?.(data?.suggestions ?? [], text);
         setFailed(false);
         setActive(-1);
       } catch {

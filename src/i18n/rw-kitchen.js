@@ -3,6 +3,55 @@
  * exactly as it shows, then its Kinyarwanda). Merged into rw.js.
  */
 export const kitchenPhrases = {
+  'Fully paid': 'Byishyuwe byose',
+  'To confirm': 'Bitegereje kwemezwa',
+  'Arrived': 'Bageze',
+  'Seated': 'Bicaye',
+  'Being prepared': 'Biri gutegurwa',
+  'On its way': 'Biri mu nzira',
+  'Big Events': 'Ibirori binini',
+  'Customers anywhere in Rwanda can order from you. Within': 'Abakiriya aho bari hose mu Rwanda bashobora kugutumiza. Mu ntera ya',
+  'of your kitchen a KitchenLink delivery worker brings the order as usual. Farther away,': 'uvuye ku gikoni, uzana komande wa KitchenLink ayizana nk’uko bisanzwe. Kure yaho,',
+  'you bring it yourself': 'uyizana ubwawe',
+  ": the customer pays your travel fee, you keep all of it, and you finish the order by entering the customer's code when you hand the food over. Far orders are always scheduled ahead.": ': umukiriya yishyura amafaranga y’urugendo, ukayatwara yose, ukarangiza komande wandika kode y’umukiriya umuhaye ibiryo. Komande za kure zitumizwa mbere buri gihe.',
+  'Save travel fee': 'Bika amafaranga y’urugendo',
+  'On — customers can find me': 'Birakora — abakiriya barambona',
+  'Example: an event': 'Urugero: ibirori biri',
+  'km away pays': 'km bishyura',
+  'travel fee, on top of the food.': 'y’urugendo, hiyongereyeho ibiryo.',
+  'KitchenLink calculates the delivery fee from the road distance.': 'KitchenLink ibara amafaranga yo kuzana ikurikije intera y’umuhanda.',
+  'Total if they pick it up': 'Byose niba baje gufata',
+  'Total with delivery': 'Byose hamwe no kuzana',
+  'KitchenLink big-event delivery:': 'Kuzana ibirori binini kwa KitchenLink:',
+  'km of road)': 'km z’umuhanda)',
+  'Delivery (about': 'Kuzana (hafi',
+  'Pin the venue': 'Shyira aho bibera ku ikarita',
+  'Place': 'Ahantu',
+  // Bookings page
+  'Bookings': 'Ibyafashwe',
+  'All bookings': 'Ibyafashwe byose',
+  'Table bookings': 'Ameza yafashwe',
+  'Bookings & tables': 'Ibyafashwe n’ameza',
+  'Tables in use now, booked tables and big events, with their exact times. You are reminded an hour before a table and a day before an event.': 'Ameza ari gukoreshwa ubu, ameza yafashwe n’ibirori binini, n’amasaha yabyo. Wibutswa isaha imwe mbere y’ameza n’umunsi umwe mbere y’ibirori.',
+  'Tables in use now': 'Ameza ari gukoreshwa ubu',
+  'No table is in use right now.': 'Nta meza ari gukoreshwa ubu.',
+  'Booked': 'Yafashwe',
+  'No table yet': 'Nta meza arahabwa',
+  'until': 'kugeza',
+  'Customer collects': 'Umukiriya araza gufata',
+  'Delivered to the venue': 'Bizanwa aho ibirori bibera',
+  'fully paid': 'byishyuwe byose',
+  'Nothing booked in these dates': 'Nta byafashwe muri aya matariki',
+  'Table bookings and big events show here, day by day.': 'Ameza yafashwe n’ibirori binini bigaragara hano, umunsi ku wundi.',
+  'Big event': 'Ibirori binini',
+  // New permissions, role and alert
+  'Big Events (module)': 'Ibirori binini (igikoresho)',
+  'See booked events and their dates': 'Kureba ibirori byafashwe n’amatariki yabyo',
+  'Handle big-event orders: new bookings, balances and the day of the event': 'Gucunga komande z’ibirori binini: ibishya, asigaye n’umunsi w’ibirori',
+  'Edit event packages, where events are delivered and special delivery requests': 'Guhindura amapaki y’ibirori, aho bigezwa n’ibyifuzo byo kuzana bidasanzwe',
+  'Events Manager': 'Ushinzwe ibirori',
+  'Runs big events: new event bookings and their dates, balances, packages, where events are delivered and special delivery requests.': 'Ayobora ibirori binini: ibirori bishya n’amatariki yabyo, asigaye, amapaki, aho bigezwa n’ibyifuzo byo kuzana bidasanzwe.',
+  'Big events: new event bookings, and a reminder a day before each event': 'Ibirori binini: ibirori bishya byafashwe, no kwibutsa umunsi umwe mbere ya buri birori',
   // Big events (module)
   'Big events': 'Ibirori binini',
   'Packages': 'Amapaki',
@@ -1226,6 +1275,21 @@ export const kitchenAccessPhrases = {
 
 /** Kitchen phrases with a number or a name inside. */
 export const kitchenPatterns = [
+  [/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)$/, (m) => {
+    const days = { Monday: 'Ku wa mbere', Tuesday: 'Ku wa kabiri', Wednesday: 'Ku wa gatatu', Thursday: 'Ku wa kane', Friday: 'Ku wa gatanu', Saturday: 'Ku wa gatandatu', Sunday: 'Ku cyumweru' };
+    const months = { January: 'Mutarama', February: 'Gashyantare', March: 'Werurwe', April: 'Mata', May: 'Gicurasi', June: 'Kamena', July: 'Nyakanga', August: 'Kanama', September: 'Nzeri', October: 'Ukwakira', November: 'Ugushyingo', December: 'Ukuboza' };
+    return `${days[m[1]]}, ${m[2]} ${months[m[3]]}`;
+  }],
+  [/^(\d+) guests?$/, (m) => `abashyitsi ${m[1]}`],
+  [/^Table (.+)$/, (m) => `Ameza ${m[1]}`],
+  [/^Until (\d{1,2}:\d{2})$/, (m) => `Kugeza saa ${m[1]}`],
+  [/^Balance (RWF [\d,]+) not paid yet$/, (m) => `Asigaye ${m[1]} ntarishyurwa`],
+  [/^Delivery \((?:about )?([\d.]+) km\)$/, (m) => `Kuzana (km ${m[1]})`],
+  [/^\(([\d.]+) km\)$/, (m) => `(km ${m[1]})`],
+  [/^New big event: (\d+) guests$/, (m) => `Ibirori binini bishya: abashyitsi ${m[1]}`],
+  [/^Tomorrow: big event, (\d+) guests$/, (m) => `Ejo: ibirori binini, abashyitsi ${m[1]}`],
+  [/^Tables in use now \((\d+)\)$/, (m) => `Ameza ari gukoreshwa ubu (${m[1]})`],
+  [/^Big event · (\d+) guests · (.+)$/, (m) => `Ibirori binini · abashyitsi ${m[1]} · ${m[2]}`],
   [/^(\d+) unread$/, (m) => `${m[1]} bitarasomwa`],
   [/^(\d+) items?$/, (m) => `ibintu ${m[1]}`],
   [/^(\d+) items? sold$/, (m) => `ibintu ${m[1]} byagurishijwe`],

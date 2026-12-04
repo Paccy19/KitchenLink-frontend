@@ -372,6 +372,14 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | This kitchen doesn't deliver events: you collect the food. | Iki gikoni ntikizana ibirori: uza gufata ibiryo. |  |
 | The delivery fee depends on the road distance to your venue. You see it before you pay. | Amafaranga yo kuzana aterwa n’intera y’umuhanda ugera aho ibirori bibera. Uyabona mbere yo kwishyura. |  |
 | The kitchen brings the food | Igikoni kizana ibiryo |  |
+| Area of the venue | Agace aho ibirori bibera |  |
+| Street or venue name | Umuhanda cyangwa izina ry’aho bibera |  |
+| At the venue now? Tap “Use where I am now”. Otherwise type the area or street: the map finds it and drops the pin. | Uri aho ibirori bibera ubu? Kanda “Koresha aho ndi ubu”. Bitabaye ibyo andika agace cyangwa umuhanda: ikarita irahabona igashyiraho akamenyetso. |  |
+| Enter the area or street of the event venue. | Andika agace cyangwa umuhanda w’aho ibirori bibera. |  |
+| Type the area or street of the venue so it shows on the map. | Andika agace cyangwa umuhanda w’aho bibera kugira ngo bigaragare ku ikarita. |  |
+| Satellite | Icyogajuru |  |
+| Show satellite photos | Erekana amafoto y’icyogajuru |  |
+| Show the street map | Erekana ikarita y’imihanda |  |
 
 ## Kitchen dashboard (src/i18n/rw-kitchen.js)
 
@@ -1219,6 +1227,29 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Event orders (deposit, then balance) | Komande z’ibirori (avansi, hanyuma asigaye) |  |
 | Delivery area & special deliveries | Aho ugeza no kuzana bidasanzwe |  |
 | This kitchen does not offer big events. | Iki gikoni nticyakira ibirori binini. |  |
+| All bookings | Ibyafashwe byose |  |
+| Bookings & tables | Ibyafashwe n’ameza |  |
+| Tables in use now, booked tables and big events, with their exact times. You are reminded an hour before a table and a day before an event. | Ameza ari gukoreshwa ubu, ameza yafashwe n’ibirori binini, n’amasaha yabyo. Wibutswa isaha imwe mbere y’ameza n’umunsi umwe mbere y’ibirori. |  |
+| No table is in use right now. | Nta meza ari gukoreshwa ubu. |  |
+| Booked | Yafashwe |  |
+| No table yet | Nta meza arahabwa |  |
+| Delivered to the venue | Bizanwa aho ibirori bibera |  |
+| Fully paid | Byishyuwe byose |  |
+| Nothing booked in these dates | Nta byafashwe muri aya matariki |  |
+| Table bookings and big events show here, day by day. | Ameza yafashwe n’ibirori binini bigaragara hano, umunsi ku wundi. |  |
+| Events Manager | Ushinzwe ibirori |  |
+| Runs big events: new event bookings and their dates, balances, packages, where events are delivered and special delivery requests. | Ayobora ibirori binini: ibirori bishya n’amatariki yabyo, asigaye, amapaki, aho bigezwa n’ibyifuzo byo kuzana bidasanzwe. |  |
+| Big events: new event bookings, and a reminder a day before each event | Ibirori binini: ibirori bishya byafashwe, no kwibutsa umunsi umwe mbere ya buri birori |  |
+| See booked events and their dates | Kureba ibirori byafashwe n’amatariki yabyo |  |
+| Handle big-event orders: new bookings, balances and the day of the event | Gucunga komande z’ibirori binini: ibishya, asigaye n’umunsi w’ibirori |  |
+| Edit event packages, where events are delivered and special delivery requests | Guhindura amapaki y’ibirori, aho bigezwa n’ibyifuzo byo kuzana bidasanzwe |  |
+| Big Events (module) | Ibirori binini (igikoresho) |  |
+| Customers anywhere in Rwanda can order from you. Within | Abakiriya aho bari hose mu Rwanda bashobora kugutumiza. Mu ntera ya |  |
+| you bring it yourself | uyizana ubwawe |  |
+| On — customers can find me | Birakora — abakiriya barambona |  |
+| KitchenLink calculates the delivery fee from the road distance. | KitchenLink ibara amafaranga yo kuzana ikurikije intera y’umuhanda. |  |
+| Total if they pick it up | Byose niba baje gufata |  |
+| Total with delivery | Byose hamwe no kuzana |  |
 
 ## Kitchen permissions and roles (src/i18n/rw-kitchen.js)
 
@@ -2358,6 +2389,28 @@ Wording only the phone app uses. The app also uses every phrase above. Phrases w
 
 | English | Kinyarwanda | OK? |
 | --- | --- | --- |
+| Bookings | Ibyafashwe |  |
+| Tables in use, booked tables and big events | Ameza ari gukoreshwa, ameza yafashwe n'ibirori binini |  |
+| Tables in use now, booked tables and big events, with their exact times. You are reminded an hour before a table and a day before an event. | Ameza ari gukoreshwa ubu, ameza yafashwe n'ibirori binini, n'amasaha yabyo. Wibutswa isaha imwe mbere y'ameza n'umunsi umwe mbere y'ibirori. |  |
+| No table is in use right now. | Nta meza ari gukoreshwa ubu. |  |
+| Booked | Yafashwe |  |
+| No table yet | Nta meza arahabwa |  |
+| Nothing booked in these dates | Nta byafashwe muri aya matariki |  |
+| Table bookings and big events show here, day by day. | Ameza yafashwe n'ibirori binini bigaragara hano, umunsi ku wundi. |  |
+| Delivered to the venue | Bizanwa aho ibirori bibera |  |
+| Team inbox | Ubutumwa bw'itsinda |  |
+| Alerts for your role and team messages | Amatangazo y'inshingano zawe n'ubutumwa bw'itsinda |  |
+| Nothing here yet | Nta kintu kirahari |  |
+| Alerts for your role and messages from your kitchen show here. | Amatangazo y'inshingano zawe n'ubutumwa bw'igikoni cyawe bigaragara hano. |  |
+| Event venue: area or street | Aho ibirori bibera: agace cyangwa umuhanda |  |
+| e.g. Kimihurura, or Kigali Serena Hotel | urugero Kimihurura, cyangwa Kigali Serena Hotel |  |
+| Type the area or street of the venue so it shows on the map. | Andika agace cyangwa umuhanda w'aho bibera kugira ngo bigaragare ku ikarita. |  |
+| Enter the area or street of the event venue. | Andika agace cyangwa umuhanda w'aho ibirori bibera. |  |
+| Satellite | Icyogajuru |  |
+| Map | Ikarita |  |
+| Show satellite photos | Erekana amafoto y'icyogajuru |  |
+| Show the street map | Erekana ikarita y'imihanda |  |
+| VIEW | REBA |  |
 | Pick-up only | Kuza gufata gusa |  |
 | This kitchen doesn't deliver events: you collect the food. | Iki gikoni ntikizana ibirori: uza gufata ibiryo. |  |
 | The delivery fee depends on the road distance to your venue. You see it before you pay. | Amafaranga yo kuzana aterwa n'intera y'umuhanda ugera aho ibirori bibera. Uyabona mbere yo kwishyura. |  |
