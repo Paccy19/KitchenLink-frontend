@@ -116,6 +116,8 @@ export const OrderProvider = ({ children }) => {
     fulfillment = 'delivery',
     scheduledFor = null,
     specialText = '',
+    // Which basket to check out: 'food' or 'grocery'.
+    service = 'food',
   }) => {
     if (!apiEnabled) {
       const error = new Error('Sign in before placing an order.');
@@ -132,6 +134,7 @@ export const OrderProvider = ({ children }) => {
         fulfillment,
         scheduled_for: scheduledFor,
         special_text: specialText,
+        service,
       });
       const order = normalizeOrder(result);
       setOrders((current) => [order, ...current.filter((item) => item.id !== order.id)]);

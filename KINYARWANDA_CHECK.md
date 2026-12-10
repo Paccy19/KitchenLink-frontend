@@ -4172,3 +4172,140 @@ Wording only the phone app uses. The app also uses every phrase above. Phrases w
 | — not collected within the grace period | — ntiyafashwe mu gihe cyagenwe |  |
 | — still not collected: the order is taken away and offered to other nearby workers | — iracyafatwa: komande yamburwa igahabwa abandi bari hafi |  |
 | — too old to be offered orders | — bishaje cyane ngo ahabwe komande |  |
+
+## Added for groceries and taxi (December 2026)
+New phrases, not yet checked by a native speaker.
+
+### Customer website: taxi and groceries (src/i18n/rw.js)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Taxi | Tagisi |  |
+| Find a ride | Shaka urugendo |  |
+| My rides | Ingendo zanjye |  |
+| Drive | Twara |  |
+| Find rides | Shaka ingendo |  |
+| Searching… | Birashakishwa… |  |
+| Where are you? | Uri he? |  |
+| Where are you going? | Ujya he? |  |
+| Seats | Imyanya |  |
+| Give or take | Hafi aho |  |
+| Request a seat | Saba umwanya |  |
+| Send request | Ohereza ubusabe |  |
+| Seat requested. The driver will answer soon. | Umwanya wasabwe. Umushoferi arasubiza vuba. |  |
+| No driver is going your way yet | Nta mushoferi uragana iyo ujya |  |
+| Post a ride request | Tangaza ko ushaka urugendo |  |
+| None of these? Post a ride request | Nta na kimwe? Tangaza ko ushaka urugendo |  |
+| Ride request posted. Drivers going your way will be told. | Byatangajwe. Abashoferi bagana iyo ujya baramenyeshwa. |  |
+| Confirm my seat | Emeza umwanya wanjye |  |
+| Confirm your seat | Emeza umwanya wawe |  |
+| Pay for your seat | Ishyura umwanya wawe |  |
+| Mobile money now | Mobile money ubu |  |
+| Cash in the car | Amafaranga mu modoka |  |
+| Pay the driver when you get in. | Wishyura umushoferi winjiye mu modoka. |  |
+| Confirm and pay | Emeza wishyure |  |
+| Seat confirmed. | Umwanya wemejwe. |  |
+| Your pickup code: show it to the driver | Kode yo kugufata: yereke umushoferi |  |
+| Drop-off | Aho ugera |  |
+| Driver at your pickup | Umushoferi azagera aho ufatirwa |  |
+| You contribute | Utanga |  |
+| Cancel my seat | Hagarika umwanya wanjye |  |
+| Seat cancelled. | Umwanya wahagaritswe. |  |
+| Rate your driver | Ha amanota umushoferi |  |
+| Thank you for rating. | Urakoze gutanga amanota. |  |
+| Share my ride | Sangiza urugendo rwanjye |  |
+| Send report | Ohereza ikirego |  |
+| Emergency | Ubutabazi |  |
+| Call 112 (police) | Hamagara 112 (polisi) |  |
+| Call 912 (ambulance) | Hamagara 912 (imbangukiragutabara) |  |
+| Alert KitchenLink and my emergency contact | Menyesha KitchenLink n’uwo nahisemo kumenyeshwa |  |
+| Safety | Umutekano |  |
+| Add an emergency contact | Ongeraho uwo kumenyesha mu bihe bikomeye |  |
+| Messages with your driver | Ubutumwa n’umushoferi wawe |  |
+| No messages yet. Phone numbers are hidden: talk here. | Nta butumwa buraza. Nimero za telefone zirahishwe: muvuganire hano. |  |
+| Write a message | Andika ubutumwa |  |
+| Publish a journey | Tangaza urugendo |  |
+| My journeys | Ingendo zanjye |  |
+| My earnings | Amafaranga yanjye |  |
+| Become a driver | Ba umushoferi |  |
+| Apply to drive | Saba gutwara |  |
+| Send for verification | Ohereza bigenzurwe |  |
+| KitchenLink is checking your documents | KitchenLink irimo kugenzura impapuro zawe |  |
+| Start journey | Tangira urugendo |  |
+| Finish journey | Soza urugendo |  |
+| Cancel journey | Hagarika urugendo |  |
+| Starting from | Utangirira |  |
+| Going to | Ujya |  |
+| I am leaving now | Ndagiye ubu |  |
+| Free seats | Imyanya irimo ubusa |  |
+| Contribution a seat (RWF) | Igiciro cy’umwanya (RWF) |  |
+| Publish | Tangaza |  |
+| Save draft | Bika nk’umushinga |  |
+| Passengers | Abagenzi |  |
+| No seat requests yet. | Nta busabe bw’umwanya buraza. |  |
+| Offer a seat | Tanga umwanya |  |
+| Get paid | Habwa amafaranga |  |
+| Balance | Asigaye |  |
+| Rides | Ingendo |  |
+| Share a ride going your way | Sangira urugendo n’abagana iyo ujya |  |
+| Coming soon | Biraje vuba |  |
+| If the shop runs out | Niba iduka ribuze iki gicuruzwa |  |
+| Replace with something similar | Musimbuze ikindi gisa na cyo |  |
+| Don't replace, refund me | Ntimugisimbuze, munsubize amafaranga |  |
+| You never pay more than this item. | Ntuzigera wishyura ibirenze iki gicuruzwa. |  |
+| If out, replace with something similar | Nibibura, musimbuze ikindi gisa na cyo |  |
+| Search products or shops: rice, milk, tomatoes… | Shakisha ibicuruzwa cyangwa amaduka: umuceri, amata, inyanya… |  |
+| Search products or shops | Shakisha ibicuruzwa cyangwa amaduka |  |
+| Products · cheapest per kg, litre or piece first | Ibicuruzwa · ibihendutse kuri kilo, litiro cyangwa igice mbere |  |
+| Shops | Amaduka |  |
+| Nothing matches your search | Nta kintu gihuye n’ibyo washakishije |  |
+| How was it? Rate the shop. | Byagenze bite? Ha amanota iduka. |  |
+| How was it? Rate the kitchen. | Byagenze bite? Ha amanota igikoni. |  |
+| A few words (optional) | Amagambo make (si ngombwa) |  |
+| Send | Ohereza |  |
+| Sending… | Birimo koherezwa… |  |
+| Rating | Amanota |  |
+
+### Kitchen dashboard: grocery shops (src/i18n/rw-kitchen.js)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Shop | Iduka |  |
+| Your products, their stock and your orders. Sell by the piece, the kg or the litre. | Ibicuruzwa byawe, ububiko bwabyo n’amakomande. Gurisha ku gice, kuri kilo cyangwa kuri litiro. |  |
+| Your products, their stock and your orders | Ibicuruzwa byawe, ububiko bwabyo n’amakomande |  |
+| Sold by | Bigurishwa ku |  |
+| Step | Urugero |  |
+| The price of each step is worked out from this. | Igiciro cya buri rugero kibarwa hakurikijwe iki. |  |
+| Stock history | Amateka y’ububiko |  |
+| No stock changes yet | Ububiko ntiburahinduka |  |
+| Substitution | Gusimbuza |  |
+| Opening stock | Ububiko bwa mbere |  |
+| Find a similar product | Shaka igicuruzwa gisa na cyo |  |
+| Pick | Hitamo |  |
+| Picked | Byatoranyijwe |  |
+| Take it off the order | Bikure kuri komande |  |
+| If out: replace with something similar | Nibibura: simbuza igisa na cyo |  |
+| If out: do not replace | Nibibura: ntusimbuze |  |
+| Not available: taken off the order | Ntibihari: byakuwe kuri komande |  |
+| The customer has been told. | Umukiriya yamenyeshejwe. |  |
+
+### Admin panel: groceries and taxi (src/i18n/rw-admin.js)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Grocery products | Ibicuruzwa by’amaduka |  |
+| Kitchens & shops | Ibikoni n’amaduka |  |
+| Food and groceries | Ibiryo n’ibiribwa |  |
+| Food (kitchens) | Ibiryo (ibikoni) |  |
+| Groceries (shops) | Ibiribwa (amaduka) |  |
+| Hide it | Bihishe |  |
+| Show again | Ongera ubigaragaze |  |
+| All shops | Amaduka yose |  |
+| Taxi drivers | Abashoferi ba tagisi |  |
+| Bookings & disputes | Ibyasabwe n’impaka |  |
+| Safety reports | Ibirego by’umutekano |  |
+| Driver payouts | Kwishyura abashoferi |  |
+| Verify driver | Emeza umushoferi |  |
+| Ask for changes | Saba impinduka |  |
+| Mark sent | Byoherejwe |  |
+| Decide | Fata icyemezo |  |

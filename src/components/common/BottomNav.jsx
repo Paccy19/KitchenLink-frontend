@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
  * bottom of the screen (big targets, an icon and one word each).
  */
 export default function BottomNav() {
-  const { totalItemCount, setIsCartOpen } = useCart();
+  const { allItemCount: totalItemCount, goToBasket } = useCart();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const item = ({ isActive }) => `flex-1 flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold ${isActive ? 'text-[#2b1206]' : 'text-stone-500'}`;
@@ -19,7 +19,7 @@ export default function BottomNav() {
       <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-stone-200 flex pb-[env(safe-area-inset-bottom)]">
         <NavLink to="/" end className={item}><Home className="w-5 h-5" /><span>Home</span></NavLink>
         <NavLink to="/vendors" className={item}><Store className="w-5 h-5" /><span>Kitchens</span></NavLink>
-        <button type="button" onClick={() => (totalItemCount > 0 ? navigate('/checkout') : setIsCartOpen(true))} className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold text-stone-500 relative">
+        <button type="button" onClick={() => goToBasket(navigate)} className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold text-stone-500 relative">
           <span className="relative">
             <ShoppingBag className="w-5 h-5" />
             {totalItemCount > 0 && <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 rounded-full bg-[#f28c18] text-white text-[10px] font-black flex items-center justify-center">{totalItemCount}</span>}

@@ -4,7 +4,7 @@ import { addCartItem as addRemoteCartItem, addCartProduct as addRemoteCartProduc
 import { useAuth } from './AuthContext';
 import { useLocation } from './LocationContext';
 import { useToast } from '../components/common/Toast';
-import { orderingRulesFor } from '../data/vendorTypes';
+import { orderingRulesFor, vendorTypeLabel } from '../data/vendorTypes';
 import { scheduleDayOptions, scheduleTimeSlots } from '../utils/schedule';
 import { formatDistance } from '../utils/distance';
 
@@ -34,6 +34,12 @@ export const CartProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
 
+  // One cart, one basket per service: the basket on screen ('food' or
+  // 'grocery') and how many items each basket holds (from the server).
+  const [cartService, setCartService] = useState(() => (accessToken && localStorage.getItem('ofk_cart_service') === 'grocery' ? 'grocery' : 'food'));
+  const serviceRef = useRef(cartService);
+  const [basketCounts, setBasketCounts] = useState({ food: 0, grocery: 0 });
+
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orderType, setOrderType] = useState('immediate'); // 'immediate' | 'scheduled' | 'preorder'
   // 'delivery' (a delivery worker brings it) | 'pickup' (collected at the kitchen, no delivery fee)
@@ -55,18 +61,28 @@ export const CartProvider = ({ children }) => {
   const pendingRemote = useRef(0);
   const syncFailed = useRef(false);
 
+  const vendorFromPayload = (payload) => (payload.vendor
+    ? {
+        id: payload.vendor.id,
+        name: payload.vendor.name,
+        type: payload.vendor.vendor_type_label || vendorTypeLabel(payload.vendor.vendor_type),
+        typeCode: payload.vendor.vendor_type,
+        service: payload.vendor.service || payload.service || 'food',
+        ordering: payload.vendor.ordering,
+        location: '',
+        deliveryFee: payload.delivery_fee_rwf,
+      }
+    : null);
+
   const applyRemoteCart = (payload) => {
-    const vendor = payload.vendor
-      ? {
-          id: payload.vendor.id,
-          name: payload.vendor.name,
-          type: payload.vendor.vendor_type,
-          typeCode: payload.vendor.vendor_type,
-          ordering: payload.vendor.ordering,
-          location: '',
-          deliveryFee: payload.delivery_fee_rwf,
-        }
-      : null;
+    const vendor = vendorFromPayload(payload);
+    const service = payload.service === 'grocery' ? 'grocery' : 'food';
+    serviceRef.current = service;
+    setCartService(service);
+    localStorage.setItem('ofk_cart_service', service);
+    if (Array.isArray(payload.services)) {
+      setBasketCounts(Object.fromEntries(payload.services.map((basket) => [basket.service, basket.item_count || 0])));
+    }
     setActiveVendor(vendor);
     setCartItems((payload.items ?? []).map((item) => ({
       // A store product has no dish id: its cart line id changes or removes it.
@@ -76,6 +92,11 @@ export const CartProvider = ({ children }) => {
       itemType: item.item_type || 'menu',
       productId: item.product_id || null,
       variantName: item.variant_name || '',
+      // Groceries: sold in steps (0.5 kg…), and what to do if the shop runs out.
+      unit: item.unit || 'piece',
+      unitAmount: item.unit_amount || 1,
+      quantityLabel: item.quantity_label || '',
+      substitution: item.substitution || null,
       stockLeft: item.stock_left ?? null,
       name: item.name,
       price: item.price_rwf,
@@ -104,7 +125,8 @@ export const CartProvider = ({ children }) => {
     if (cartSyncToken.current === accessToken) return;
     cartSyncToken.current = accessToken;
     setIsSyncing(true);
-    fetchCart()
+    // A guest basket (dishes) joins the food basket; otherwise the basket last shown.
+    fetchCart(guestCartForSync.current.length ? 'food' : serviceRef.current)
       .then(async (payload) => {
         let cart = payload;
         if (!(payload.items ?? []).length && guestCartForSync.current.length) {
@@ -141,7 +163,7 @@ export const CartProvider = ({ children }) => {
         syncFailed.current = true;
         setApiError(error.message);
         toast.error(error.message);
-        return fetchCart().catch(() => null);
+        return fetchCart(serviceRef.current).catch(() => null);
       }),
     );
     remoteQueue.current = step;
@@ -190,11 +212,37 @@ export const CartProvider = ({ children }) => {
     });
   };
 
+  /**
+   * Shows the other service's basket (signed in only: guests have a food
+   * basket). Resolves to that basket's vendor and size, or null on failure.
+   */
+  const switchBasket = async (service) => {
+    const wanted = service === 'grocery' ? 'grocery' : 'food';
+    if (wanted === serviceRef.current) return { vendor: activeVendor, count: cartItems.length };
+    if (!accessToken) return wanted === 'food' ? { vendor: activeVendor, count: cartItems.length } : null;
+    await waitForCartSync();
+    try {
+      const payload = await fetchCart(wanted);
+      applyRemoteCart(payload);
+      return { vendor: vendorFromPayload(payload), count: (payload.items ?? []).length };
+    } catch (error) {
+      toast.error(error.message);
+      return null;
+    }
+  };
+
   const addToCart = async (dish, vendor, selectedOptions = {}, quantity = 1, specialInstructions = '') => {
     const safeQuantity = Math.max(1, Math.min(MAX_CART_QUANTITY, Math.floor(Number(quantity) || 1)));
 
+    // Dishes go in the food basket: show it first if groceries are on screen.
+    let current = { vendor: activeVendor, count: cartItems.length };
+    if (serviceRef.current !== 'food') {
+      current = await switchBasket('food');
+      if (!current) return false;
+    }
+
     // Check if adding from different vendor
-    if (activeVendor && activeVendor.id !== vendor.id && cartItems.length > 0) {
+    if (current.vendor && current.vendor.id !== vendor.id && current.count > 0) {
       setIsCartOpen(true);
       setVendorConflict({
         incomingDish: dish,
@@ -202,12 +250,12 @@ export const CartProvider = ({ children }) => {
         incomingOptions: selectedOptions,
         incomingQuantity: safeQuantity,
         incomingInstructions: specialInstructions,
-        currentVendor: activeVendor
+        currentVendor: current.vendor
       });
       return false;
     }
 
-    if (!activeVendor) {
+    if (!current.vendor) {
       setActiveVendor({
         id: vendor.id,
         name: vendor.name,
@@ -241,19 +289,22 @@ export const CartProvider = ({ children }) => {
    * (one checkout, one order, one bill). Products need an account, since
    * their stock is checked by the server.
    */
-  const addProductToCart = async (product, vendor, { variantId = null, quantity = 1 } = {}) => {
+  const addProductToCart = async (product, vendor, { variantId = null, quantity = 1, substitution } = {}) => {
     if (!accessToken) {
       toast.info('Sign in to add products to your cart.');
       return false;
     }
-    if (activeVendor && activeVendor.id !== vendor.id && cartItems.length > 0) {
-      toast.error(`Your cart has items from ${activeVendor.name}. Finish or clear that order first.`);
+    // A grocery shop's products go in the grocery basket, a kitchen's in the food one.
+    const current = await switchBasket(vendor.service === 'grocery' ? 'grocery' : 'food');
+    if (!current) return false;
+    if (current.vendor && current.vendor.id !== vendor.id && current.count > 0) {
+      toast.error(`Your ${vendor.service === 'grocery' ? 'grocery basket' : 'cart'} has items from ${current.vendor.name}. Finish or clear that order first.`);
       setIsCartOpen(true);
       return false;
     }
     const safeQuantity = Math.max(1, Math.min(MAX_CART_QUANTITY, Math.floor(Number(quantity) || 1)));
     syncFailed.current = false;
-    await syncRemote(() => addRemoteCartProduct(product.id, variantId, safeQuantity));
+    await syncRemote(() => addRemoteCartProduct(product.id, variantId, safeQuantity, substitution));
     if (syncFailed.current) return false;
     toast.success(`${product.name} added. Tap Basket to pay.`);
     return true;
@@ -266,7 +317,7 @@ export const CartProvider = ({ children }) => {
     const itemKey = accessToken ? incomingDish.id : `${incomingDish.id}-${JSON.stringify(incomingOptions)}`;
     if (accessToken) {
       syncRemote(async () => {
-        await clearRemoteCart();
+        await clearRemoteCart('food');
         return addRemoteCartItem(incomingDish.id, incomingQuantity);
       });
     }
@@ -320,6 +371,15 @@ export const CartProvider = ({ children }) => {
     return true;
   };
 
+  /** Groceries: 'similar' (the shop may replace it if it runs out) or 'none'. */
+  const setSubstitution = async (itemKey, substitution) => {
+    const item = cartItems.find((cartItem) => cartItem.itemKey === itemKey);
+    if (!item || !accessToken) return false;
+    setCartItems((prev) => prev.map((line) => (line.itemKey === itemKey ? { ...line, substitution } : line)));
+    syncRemote(() => updateRemoteCartItem(item.dishId, item.quantity, substitution));
+    return true;
+  };
+
   const removeFromCart = async (itemKey) => {
     const item = cartItems.find((cartItem) => cartItem.itemKey === itemKey);
     if (!item) return false;
@@ -335,13 +395,16 @@ export const CartProvider = ({ children }) => {
   };
 
   const clearCart = async () => {
-    if (accessToken) syncRemote(clearRemoteCart);
+    const service = serviceRef.current;
+    if (accessToken) syncRemote(() => clearRemoteCart(service));
     setCartItems([]);
     setActiveVendor(null);
     return true;
   };
 
   const clearAfterCheckout = () => {
+    // The server emptied the basket just checked out; the other one stays.
+    setBasketCounts((counts) => ({ ...counts, [serviceRef.current]: 0 }));
     setCartItems([]);
     setActiveVendor(null);
     setFulfillment('delivery');
@@ -389,6 +452,24 @@ export const CartProvider = ({ children }) => {
   };
   const grandTotal = subtotal + (deliveryFee ?? 0);
   const totalItemCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  // Both baskets (the badge): this one as shown, the other as the server counted it.
+  const otherService = cartService === 'grocery' ? 'food' : 'grocery';
+  const otherCount = accessToken ? basketCounts[otherService] || 0 : 0;
+  const allItemCount = totalItemCount + otherCount;
+
+  /**
+   * The Basket button: with both baskets in use, the drawer (to pick one);
+   * otherwise straight to the checkout of whichever basket has items.
+   */
+  const goToBasket = async (navigate) => {
+    if (totalItemCount > 0 && otherCount > 0) return setIsCartOpen(true);
+    if (totalItemCount > 0) return navigate('/checkout');
+    if (otherCount > 0) {
+      if (await switchBasket(otherService)) navigate('/checkout');
+      return undefined;
+    }
+    return setIsCartOpen(true);
+  };
 
   // The kitchen type's ordering rules (advance-only, notice, days ahead,
   // minimum order, basket size) — the server enforces the same at checkout.
@@ -426,6 +507,7 @@ export const CartProvider = ({ children }) => {
       addToCart,
       addProductToCart,
       updateQuantity,
+      setSubstitution,
       removeFromCart,
       clearCart,
       clearAfterCheckout,
@@ -436,6 +518,11 @@ export const CartProvider = ({ children }) => {
       setCheckoutPoint,
       grandTotal,
       totalItemCount,
+      allItemCount,
+      goToBasket,
+      cartService,
+      basketCounts: { ...basketCounts, [cartService]: totalItemCount },
+      switchBasket,
       orderType,
       setOrderType,
       fulfillment,

@@ -154,6 +154,9 @@ export const adminApi = {
   getChat: (id, params) => adminRequest(`/admin/chats/${encodeURIComponent(id)}${qs(params)}`),
 
   listVendors: (params) => adminRequest(`/admin/vendors${qs(params)}`),
+  // GROCERIES: products of every grocery shop; hide one (with a reason the shop sees) or show it again.
+  groceryProducts: (params) => adminRequest(`/admin/grocery/products${qs(params)}`),
+  setGroceryProductStatus: (id, body) => adminRequest(`/admin/grocery/products/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
   vendorCounts: () => adminRequest('/admin/vendors/counts'),
   getVendor: (id) => adminRequest(`/admin/vendors/${encodeURIComponent(id)}`),
   reviewVendorDocuments: (id) =>

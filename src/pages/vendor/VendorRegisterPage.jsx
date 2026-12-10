@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Store,
   User,
@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useVendor } from '../../context/VendorContext';
 import { useToast } from '../../components/common/Toast';
-import { VENDOR_TYPES, vendorTypeLabel, vendorTypeTitle } from '../../data/vendorTypes';
+import { ALL_SELLER_TYPES, SERVICES, typesForService, vendorTypeLabel, vendorTypeTitle } from '../../data/vendorTypes';
 import { fetchVendorTypes } from '../../api/endpoints';
 import VendorTypeProfile from '../../components/common/VendorTypeProfile';
 import { parseCoords } from '../../components/vendor-dashboard/KitchenCoordinatesPicker';
@@ -63,6 +63,8 @@ const STEPS = [
 ];
 
 const INITIAL = {
+  // What the seller sells: 'food' (a kitchen) or 'grocery' (a shop).
+  service: 'food',
   name: '',
   // Kitchen type code (home_cook, restaurant, …); the vendor must pick one.
   type: '',
@@ -88,7 +90,11 @@ export default function VendorRegisterPage() {
   const { success, error } = useToast();
 
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState(INITIAL);
+  // /vendor-register?service=grocery opens on Groceries.
+  const [searchParams] = useSearchParams();
+  const [form, setForm] = useState(() => ({ ...INITIAL, service: searchParams.get('service') === 'grocery' ? 'grocery' : 'food' }));
+  const isGrocery = form.service === 'grocery';
+  const serviceTypes = typesForService(form.service);
   const [errors, setErrors] = useState({});
   const [created, setCreated] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -98,7 +104,7 @@ export default function VendorRegisterPage() {
   const [typeDefaults, setTypeDefaults] = useState({});
   useEffect(() => {
     let alive = true;
-    fetchVendorTypes()
+    fetchVendorTypes('all')
       .then((data) => {
         if (!alive) return;
         const byCode = {};
@@ -126,7 +132,7 @@ export default function VendorRegisterPage() {
     const next = {};
     if (current === 1) {
       if (!form.name.trim()) next.name = 'Business name is required.';
-      if (!form.type) next.type = 'Choose the type of food business you run.';
+      if (!form.type) next.type = isGrocery ? 'Choose the type of grocery business you run.' : 'Choose the type of food business you run.';
       if (!form.ownerName.trim()) next.ownerName = 'Owner name is required.';
       if (!form.phone.trim()) next.phone = 'Phone number is required.';
       else if (!isValidRwandaPhone(form.phone)) next.phone = PHONE_ERROR;
@@ -241,7 +247,7 @@ export default function VendorRegisterPage() {
           Turn your cooking into a business
         </span>
         <h1 className="mt-3 text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
-          Become a Vendor
+          {isGrocery ? 'Register your grocery shop' : 'Become a Vendor'}
         </h1>
         <p className="mt-1 text-sm text-stone-500 max-w-lg mx-auto">
           Create your digital storefront on KitchenLink in a few steps — no restaurant required.
@@ -290,6 +296,33 @@ export default function VendorRegisterPage() {
         {step === 1 && (
           <div className="space-y-4 animate-fade-in">
             <StepHeader title="Business details" />
+            {/* Food or Groceries first: they are separate services with their own customers. */}
+            <div>
+              <p className="text-xs font-bold text-stone-500 mb-1.5">What do you sell?</p>
+              <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="What you sell">
+                {SERVICES.filter((service) => service.code !== 'taxi').map(({ code, label, description, icon: Icon }) => {
+                  const selected = form.service === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => update({ service: code, type: selected ? form.type : '' })}
+                      className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.99] ${
+                        selected ? 'border-[#542813] bg-[#faf6f2] ring-2 ring-[#542813]/20' : 'border-stone-200 bg-white hover:bg-stone-50'
+                      }`}
+                    >
+                      <span className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-[#fbeee0]"><Icon className="w-4 h-4 text-[#b5652b]" aria-hidden="true" /></span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-extrabold text-gray-900">{code === 'food' ? 'Food (a kitchen)' : 'Groceries (a shop)'}</span>
+                        <span className="block text-[11px] text-stone-500 leading-snug mt-0.5">{description}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <Field label="Business / vendor name" error={errors.name} icon={Store}>
               <input
                 type="text"
@@ -303,9 +336,9 @@ export default function VendorRegisterPage() {
 
             {/* Kitchen type: required. Menu categories are not limited by it. */}
             <div>
-              <p className="text-xs font-bold text-stone-500 mb-1.5">What kind of food business are you?</p>
-              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Kitchen type">
-                {VENDOR_TYPES.map((type) => {
+              <p className="text-xs font-bold text-stone-500 mb-1.5">{isGrocery ? 'What kind of grocery business are you?' : 'What kind of food business are you?'}</p>
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5" role="radiogroup" aria-label={isGrocery ? 'Shop type' : 'Kitchen type'}>
+                {serviceTypes.map((type) => {
                   const Icon = type.icon;
                   const selected = form.type === type.code;
                   return (
@@ -336,7 +369,7 @@ export default function VendorRegisterPage() {
               {/* The chosen type's profile: what it does well and what it's less suited for. */}
               {form.type && (
                 <div className="mt-2 rounded-2xl border border-[#ebd7c5] bg-[#faf6f2] px-3.5 py-3">
-                  <p className="text-xs font-black text-gray-900 mb-2">{vendorTypeTitle(VENDOR_TYPES.find((type) => type.code === form.type))}</p>
+                  <p className="text-xs font-black text-gray-900 mb-2">{vendorTypeTitle(ALL_SELLER_TYPES.find((type) => type.code === form.type))}</p>
                   <VendorTypeProfile type={form.type} />
                 </div>
               )}
@@ -345,7 +378,7 @@ export default function VendorRegisterPage() {
                 <div className="mt-2 rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5">
                   <p className="text-[11px] font-bold text-stone-600">Other is for kitchens like:</p>
                   <ul className="mt-1 grid sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] text-stone-500 list-disc pl-4">
-                    {VENDOR_TYPES.find((type) => type.code === 'other').examples.map((example) => (
+                    {ALL_SELLER_TYPES.find((type) => type.code === 'other').examples.map((example) => (
                       <li key={example}>{example}</li>
                     ))}
                   </ul>
@@ -356,7 +389,7 @@ export default function VendorRegisterPage() {
               {form.type && autoCategories.length > 0 && (
                 <div className="mt-2 rounded-2xl border border-stone-200 bg-white px-3.5 py-3">
                   <p className="text-[11px] font-bold text-stone-600 mb-1.5">
-                    Your food categories (added automatically for {vendorTypeLabel(form.type)} kitchens)
+                    Your {isGrocery ? 'product' : 'food'} categories (added automatically for {vendorTypeLabel(form.type)} {isGrocery ? 'shops' : 'kitchens'})
                   </p>
                   <div className="flex flex-wrap gap-1.5" aria-label="Food categories added automatically">
                     {autoCategories.map((category) => (

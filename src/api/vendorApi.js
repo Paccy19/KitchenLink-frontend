@@ -179,6 +179,8 @@ export function mapVendorAccount(raw = {}) {
     name: raw.name || 'Your Kitchen',
     type: raw.vendor_type_label || vendorTypeLabel(raw.vendor_type),
     typeCode: toVendorTypeCode(raw.vendor_type),
+    // 'food' (a kitchen) or 'grocery' (a shop): grocery shops sell through their store.
+    service: raw.service === 'grocery' ? 'grocery' : 'food',
     // Ordering rules of the kitchen type (raw API shape; see orderingRulesFor).
     ordering: raw.ordering || null,
     // A type change the vendor asked for, waiting for an admin (null when none).

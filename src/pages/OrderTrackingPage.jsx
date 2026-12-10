@@ -27,6 +27,7 @@ import RefundCard from '../components/orders/RefundCard';
 import DeliveryCodeCard from '../components/orders/DeliveryCodeCard';
 import EventBalanceCard from '../components/orders/EventBalanceCard';
 import MobileMoneyPending from '../components/orders/MobileMoneyPending';
+import OrderReviewCard from '../components/orders/OrderReviewCard';
 import SwitchToDeliveryModal from '../components/orders/SwitchToDeliveryModal';
 import CallKitchenButton from '../components/orders/CallKitchenButton';
 import KitchenDirectionsModal from '../components/orders/KitchenDirectionsModal';
@@ -373,6 +374,8 @@ export default function OrderTrackingPage() {
         </div>
       )}
 
+      {apiEnabled && isDeliveredOrDone && <OrderReviewCard order={order} />}
+
       {/* Delivery confirmation code: where it was sent (never the code itself) */}
       <DeliveryCodeCard order={order} />
       {order.deliveryConfirmed && (
@@ -497,7 +500,8 @@ export default function OrderTrackingPage() {
               {order.items.map((item, idx) => (
                 <div key={idx} className={`flex justify-between text-xs ${item.cancelled ? 'opacity-50 line-through' : ''}`}>
                   <div>
-                    <span className="font-bold text-gray-900">{item.quantity}x {item.name}{item.cancelled ? ' (removed)' : ''}</span>
+                    <span className="font-bold text-gray-900">{item.unit !== 'piece' && item.quantityLabel ? item.quantityLabel : `${item.quantity}x`} {item.name}{item.cancelled ? (order.service === 'grocery' ? ' (not available, refunded)' : ' (removed)') : ''}</span>
+                    {item.substitutedFor && <p className="text-[10px] text-blue-700">Replaces {item.substitutedFor} (out of stock)</p>}
                     {item.selectedOptions && Object.keys(item.selectedOptions).length > 0 && (
                       <p className="text-[10px] text-stone-400">
                         {Object.values(item.selectedOptions).join(', ')}

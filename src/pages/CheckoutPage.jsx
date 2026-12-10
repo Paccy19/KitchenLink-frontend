@@ -36,6 +36,7 @@ export default function CheckoutPage() {
     orderingRules,
     totalItemCount,
     setCheckoutPoint,
+    cartService,
   } = useCart();
   const { user, isAuthenticated, openAuthModal, addAddress, updateAddress } = useAuth();
   const { placeOrder, apiEnabled, apiError, clearApiError } = useOrders();
@@ -198,6 +199,7 @@ export default function CheckoutPage() {
         scheduledFor,
         scheduledInfo: { date: scheduledDate, time: scheduledTime },
         specialText: orderType === 'preorder' ? preorderSpecial?.text ?? '' : '',
+        service: cartService,
         pricing: { subtotal, deliveryFee: deliveryFee ?? 0, total: grandTotal },
         specialNotes: orderNotes
       });

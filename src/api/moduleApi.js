@@ -47,6 +47,10 @@ export const kitchenModulesApi = {
   addProductImage: (productId, file) => vendorRequest(`/vendor/store/products/${id(productId)}/images`, { method: 'POST', ...withImage({}, file) }),
   removeProductImage: (productId, imageUrl) => vendorRequest(`/vendor/store/products/${id(productId)}/images`, { method: 'DELETE', body: { image_url: imageUrl } }),
   adjustProductStock: (productId, body) => vendorRequest(`/vendor/store/products/${id(productId)}/stock`, { method: 'POST', body }),
+  productStockHistory: (productId) => vendorRequest(`/vendor/store/products/${id(productId)}/stock-history`),
+  // GROCERIES: an item ran out. With substitute_product_id it is replaced (only
+  // if the customer allowed it, never for more); without, it is taken off and refunded.
+  itemUnavailable: (orderId, itemId, body = {}) => vendorRequest(`/vendor/store/orders/${id(orderId)}/items/${id(itemId)}/unavailable`, { method: 'POST', body }),
   storeOrders: (params) => vendorRequest(`/vendor/store/orders${qs(params)}`),
   // The store part of a normal order: confirm, pack, ready (payment and handover are the order's).
   advanceStoreOrder: (orderId, body) => vendorRequest(`/vendor/store/orders/${id(orderId)}/status`, { method: 'PATCH', body }),

@@ -252,8 +252,59 @@ const VENDORS = [
     total_sales_rwf: 0,
     hours: HOURS('12:00', '23:00'),
     created_at: '2026-10-25T15:20:00.000Z',
+  },  // Groceries: a shop selling through its store (service 'grocery').
+  {
+    id: 'g1',
+    name: 'Kigali Fresh Market',
+    vendor_type: 'supermarket',
+    owner_name: 'Aline Uwase',
+    phone: '0788100009',
+    description: 'Fresh fruits, vegetables and everyday groceries, delivered or ready for pickup.',
+    rating: 4.6,
+    reviews_count: 41,
+    estimated_prep_time: '20–40 min',
+    neighborhood: 'Kimihurura',
+    address: 'KG 7 Ave, Kimihurura',
+    latitude: -1.9536,
+    longitude: 30.0921,
+    banner: IMAGES.salad,
+    avatar: IMAGES.salad,
+    categories: [],
+    is_open: true,
+    status: 'approved',
+    total_sales_rwf: 0,
+    hours: HOURS('07:00', '21:00'),
+    created_at: '2026-11-20T08:00:00.000Z',
   },
 ];
+
+// The grocery shop's store: switched on, with a few products.
+// [name, category, price of one step, stock in steps, description, unit, step]
+const GROCERY_PRODUCTS = [
+  ['Rice (5 kg bag)', 'Grains', 8500, 40, 'Long-grain rice.', 'pack', 1],
+  ['Rice (loose)', 'Grains', 1500, 100, 'Local rice, weighed for you.', 'kg', 1],
+  ['Fresh milk', 'Dairy', 1000, 60, 'Fresh pasteurised milk.', 'litre', 1],
+  ['Eggs (30)', 'Dairy', 5500, 25, 'Farm eggs, one tray.', 'tray', 1],
+  ['Tomatoes', 'Vegetables', 600, 50, 'Ripe local tomatoes, by the half kilo.', 'kg', 0.5],
+  ['Irish potatoes', 'Vegetables', 700, 80, 'Washed potatoes.', 'kg', 1],
+  ['Bananas', 'Fruits', 1500, 30, 'Sweet bananas.', 'bunch', 1],
+  ['Cooking oil', 'Cooking', 3500, 20, 'Sunflower cooking oil.', 'litre', 1],
+];
+const groceryModuleData = () => {
+  const categories = [...new Set(GROCERY_PRODUCTS.map((p) => p[1]))].map((name, i) => ({ id: `gcat-${i + 1}`, vendor_id: 'g1', name, description: '', sort_order: i }));
+  return {
+    kitchens: { g1: { enabled: ['store'], disabled: [], restricted: [], settings: {}, history: [] } },
+    unavailable: [],
+    categories,
+    products: GROCERY_PRODUCTS.map(([name, cat, price, stock, description, unit, unitAmount], i) => ({
+      id: `gprod-${i + 1}`, vendor_id: 'g1', name, description, category_id: categories.find((c) => c.name === cat).id,
+      unit, unit_amount: unitAmount,
+      brand: '', sku: '', price_rwf: price, image_url: '', images: [], track_stock: true, stock, low_stock_threshold: 5,
+      is_featured: i < 2, status: 'published', sold_count: 0, rating_avg: 0, rating_count: 0, variants: [], created_at: '2026-11-20T08:00:00.000Z',
+    })),
+    programmes: [], cohorts: [], applications: [], participants: [], attendance: [], saved: [],
+  };
+};
 
 // [vendor, name, price, category, image, description, popular, prep minutes]
 const MENU = [
@@ -471,7 +522,7 @@ export function createSeed() {
   const inThreeDays = new Date(now + 3 * 24 * 3600_000).toISOString().slice(0, 10);
 
   return {
-    version: 2,
+    version: 3,
     categories: CATEGORIES.map((category, index) => ({ ...category, sort_order: index, is_active: true })),
     vendors: VENDORS.map((vendor) => ({ ...vendor })),
     menuItems,
@@ -479,6 +530,9 @@ export function createSeed() {
     drivers: DRIVERS.map((driver) => ({ ...driver })),
     orders: buildOrders(now, menuByVendor),
     carts: {},
+    // Grocery baskets (the cart holds one basket per service).
+    groceryCarts: {},
+    moduleData: groceryModuleData(),
     wishlists: {},
     specials: {
       v3: {

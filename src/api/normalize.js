@@ -93,6 +93,8 @@ export function normalizeVendor(raw = {}) {
     name,
     type: toText(raw.vendor_type_label, vendorTypeLabel(raw.vendor_type ?? raw.type ?? raw.kitchen_type)),
     typeCode: toVendorTypeCode(raw.vendor_type ?? raw.type ?? raw.kitchen_type),
+    // 'food' kitchen or 'grocery' shop.
+    service: raw.service === 'grocery' ? 'grocery' : 'food',
     // How this kitchen type takes orders (advance-only, notice, limits).
     ordering: orderingRulesFor(raw.ordering, raw.vendor_type ?? raw.type ?? raw.kitchen_type),
     advanceOnly: raw.advance_only != null ? Boolean(raw.advance_only) : !orderingRulesFor(raw.ordering, raw.vendor_type ?? raw.type ?? raw.kitchen_type).orderNow,
@@ -345,7 +347,13 @@ export function normalizeOrder(raw = {}) {
       lineId: toText(item.id),
       change: item.change ?? null,
       cancelled: item.service_status === 'cancelled',
+      // Groceries: "1.5 kg" for things sold by weight, and what replaced what.
+      unit: toText(item.unit, 'piece'),
+      quantityLabel: toText(item.quantity_label),
+      substitutedFor: toText(item.substituted_for),
     })),
+    service: toText(raw.service, 'food'),
+    myReview: raw.my_review ?? null,
     pricing: {
       subtotal: toNumber(raw.subtotal_rwf),
       deliveryFee: toNumber(raw.delivery_fee_rwf),

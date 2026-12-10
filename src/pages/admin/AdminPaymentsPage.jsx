@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Percent, Plus, Trash2 } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
-import { VENDOR_TYPES } from '../../data/vendorTypes';
+import { ALL_SELLER_TYPES as VENDOR_TYPES } from '../../data/vendorTypes';
 import { useAdmin } from '../../context/AdminContext';
 import {
   Badge,

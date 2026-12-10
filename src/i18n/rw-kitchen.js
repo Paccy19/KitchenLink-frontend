@@ -932,6 +932,25 @@ export const kitchenPhrases = {
   'Report previews for every area, Excel export and saved report snapshots. The everyday Reports page works without it.': 'Kora raporo zirambuye, uzikuremo nka PDF cyangwa Excel, kandi ubike kopi.',
   'Run training programmes, classes, internships or workshops: cohorts with dates and capacity, online applications, participants, attendance and completion.': 'Tegura amahugurwa cyangwa amasomo: amatariki, imyanya, amasaba n’ubwitabire.',
   'Sell physical products (coffee machines, beans, cakes, sauces, merchandise) next to the menu, with categories, variants, stock, a storefront and store orders.': 'Gurisha ibintu uretse ibiryo (imashini z’ikawa, ikawa, keke…), ufite ububiko n’urupapuro rw’iduka.',
+  // Groceries: a shop's products sold by weight, stock history, items out of stock
+  Shop: 'Iduka',
+  'Your products, their stock and your orders. Sell by the piece, the kg or the litre.': 'Ibicuruzwa byawe, ububiko bwabyo n’amakomande. Gurisha ku gice, kuri kilo cyangwa kuri litiro.',
+  'Your products, their stock and your orders': 'Ibicuruzwa byawe, ububiko bwabyo n’amakomande',
+  'Sold by': 'Bigurishwa ku',
+  Step: 'Urugero',
+  'The price of each step is worked out from this.': 'Igiciro cya buri rugero kibarwa hakurikijwe iki.',
+  'Stock history': 'Amateka y’ububiko',
+  'No stock changes yet': 'Ububiko ntiburahinduka',
+  Substitution: 'Gusimbuza',
+  'Opening stock': 'Ububiko bwa mbere',
+  'Find a similar product': 'Shaka igicuruzwa gisa na cyo',
+  Pick: 'Hitamo',
+  Picked: 'Byatoranyijwe',
+  'Take it off the order': 'Bikure kuri komande',
+  'If out: replace with something similar': 'Nibibura: simbuza igisa na cyo',
+  'If out: do not replace': 'Nibibura: ntusimbuze',
+  'Not available: taken off the order': 'Ntibihari: byakuwe kuri komande',
+  'The customer has been told.': 'Umukiriya yamenyeshejwe.',
 };
 
 /** Permissions, groups and the ready-made roles (the role form). */

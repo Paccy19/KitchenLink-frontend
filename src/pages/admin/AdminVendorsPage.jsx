@@ -36,13 +36,13 @@ import { KIGALI_CENTER } from '../../lib/mapStyle';
 import VendorTypeBadge from '../../components/common/VendorTypeBadge';
 import VendorTypeFilter from '../../components/common/VendorTypeFilter';
 import FadeImage from '../../components/common/FadeImage';
-import { VENDOR_TYPES, getVendorType } from '../../data/vendorTypes';
+import { ALL_SELLER_TYPES as VENDOR_TYPES, getVendorType } from '../../data/vendorTypes';
 
 const EMPTY = { items: [], total: 0, page: 1, limit: 20 };
 
 export default function AdminVendorsPage() {
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState({ status: '', search: '' });
+  const [filters, setFilters] = useState({ status: '', search: '', service: '' });
   // Vendor type filter (codes) and whether the table is grouped by type.
   const [vendorTypes, setVendorTypes] = useState([]);
   const [groupByType, setGroupByType] = useState(false);
@@ -207,7 +207,7 @@ export default function AdminVendorsPage() {
       )}
 
       <Card title="Filters" bodyClassName="p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -229,6 +229,11 @@ export default function AdminVendorsPage() {
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
             <option value="suspended">Suspended</option>
+          </Select>
+          <Select value={filters.service} aria-label="Service" onChange={(event) => applyFilter({ service: event.target.value })}>
+            <option value="">Food and groceries</option>
+            <option value="food">Food (kitchens)</option>
+            <option value="grocery">Groceries (shops)</option>
           </Select>
         </div>
         <VendorTypeFilter

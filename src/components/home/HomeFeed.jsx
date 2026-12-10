@@ -8,6 +8,7 @@ import AllDishes from './AllDishes';
 
 import PullToRefreshIndicator from './PullToRefreshIndicator';
 import HomeHero from './HomeHero';
+import ServiceSwitcher from './ServiceSwitcher';
 import { PopularDishes, OrderBand, SectionTitle } from './HomeSections';
 import useReveal from '../../hooks/useReveal';
 import { ErrorState } from '../common/EmptyState';
@@ -102,6 +103,9 @@ export default function HomeFeed() {
         ready={pull.ready}
         refreshing={pull.refreshing}
       />
+
+      {/* Food, Groceries, Taxi: the home page is the Food marketplace. */}
+      <ServiceSwitcher active="food" className="mb-4 sm:mb-6" />
 
       {/* ── Hero: headline, search, order / kitchens ─────────────── */}
       <HomeHero

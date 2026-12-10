@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus } from 'lucide-react';
+import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus, History, PackageX, Repeat } from 'lucide-react';
 import { kitchenModulesApi } from '../../api/moduleApi';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, Stat, inputClass, useLoad, useAction, when, money } from '../../components/vendor-dashboard/ops/ui';
@@ -17,14 +17,15 @@ const TABS = [
  * Opens on Products for whoever manages the catalogue, on Orders for packers.
  */
 export default function VendorStorePage() {
-  const { can } = useVendor();
+  const { can, vendor } = useVendor();
+  const grocery = vendor?.service === 'grocery';
   const [picked, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab'));
   const tab = picked || (can('store.products') ? 'products' : 'orders');
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Store"
-        subtitle="Things you sell next to your food. Customers buy them with the food, on one bill."
+        title={grocery ? 'Shop' : 'Store'}
+        subtitle={grocery ? 'Your products, their stock and your orders. Sell by the piece, the kg or the litre.' : 'Things you sell next to your food. Customers buy them with the food, on one bill.'}
       />
       <div className="flex gap-2">
         {TABS.map(([key, label]) => (
@@ -48,11 +49,13 @@ const STEP_TONE = { pending: 'amber', accepted: 'blue', preparing: 'blue', ready
  * ready; the order then goes out like any other (pickup code or delivery).
  */
 function OrdersTab() {
+  const { can } = useVendor();
   const [status, setStatus] = useState('open');
   const [search, setSearch] = useState('');
   const { data, error, loading, reload } = useLoad(() => kitchenModulesApi.storeOrders({ status, search, limit: 100 }), [status, search]);
   const action = useAction();
   const counts = data?.counts || {};
+  const [missing, setMissing] = useState(null); // { order, line }
   const advance = (order, next) => action.run(`${order.id}:${next}`, async () => {
     await kitchenModulesApi.advanceStoreOrder(order.id, { status: next });
     reload();
@@ -96,10 +99,19 @@ function OrdersTab() {
                 </div>
                 <div className="mt-3 rounded-2xl border border-stone-200 divide-y divide-stone-100">
                   {o.lines.map((l) => (
-                    <div key={l.id} className="flex items-center gap-3 p-2.5 text-sm">
+                    <div key={l.id} className={`flex items-center gap-3 p-2.5 text-sm ${l.cancelled ? 'opacity-50' : ''}`}>
                       {l.image_url ? <img src={l.image_url} alt="" className="w-9 h-9 rounded-lg object-cover" /> : <div className="w-9 h-9 rounded-lg bg-stone-100 flex items-center justify-center"><Package className="w-4 h-4 text-stone-400" /></div>}
-                      <span className="flex-1"><b>{l.quantity}×</b> {l.name}{l.sku ? <span className="text-[11px] text-stone-400"> · {l.sku}</span> : null}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className={l.cancelled ? 'line-through' : ''}><b>{l.quantity_label && l.unit !== 'piece' ? l.quantity_label : `${l.quantity}×`}</b> {l.name}{l.variant_name ? ` · ${l.variant_name}` : ''}</span>
+                        {l.sku ? <span className="text-[11px] text-stone-400"> · {l.sku}</span> : null}
+                        {l.substituted_for && <span className="block text-[11px] text-blue-700">Replaces {l.substituted_for}</span>}
+                        {l.cancelled && <span className="block text-[11px] text-red-600">Not available: taken off the order</span>}
+                        {!l.cancelled && !l.substituted_for && l.substitution && <span className="block text-[11px] text-stone-500">{l.substitution === 'similar' ? 'If out: replace with something similar' : 'If out: do not replace'}</span>}
+                      </span>
                       <span className="font-bold">{money(l.subtotal_rwf)}</span>
+                      {!l.cancelled && !l.substituted_for && can('store.orders') && ['pending', 'accepted', 'preparing'].includes(t.status) && (
+                        <button type="button" title="Not available" aria-label={`${l.name} is not available`} className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50" onClick={() => setMissing({ order: o, line: l })}><PackageX className="w-4 h-4" /></button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -116,7 +128,75 @@ function OrdersTab() {
           })}
         </div>
       )}
+      {missing && <UnavailableForm order={missing.order} line={missing.line} onClose={() => setMissing(null)} onSaved={() => { setMissing(null); reload(); }} />}
     </div>
+  );
+}
+
+/**
+ * An item ran out: replace it with a similar product (only when the customer
+ * allowed it; the server never charges more than the original) or take it
+ * off the order (refunded if paid).
+ */
+function UnavailableForm({ order, line, onClose, onSaved }) {
+  const { can } = useVendor();
+  const allowed = line.substitution === 'similar';
+  const [search, setSearch] = useState('');
+  const [pick, setPick] = useState(null); // { product, variant_id }
+  const [result, setResult] = useState(null);
+  const products = useLoad(() => (allowed ? kitchenModulesApi.products({ search, limit: 30 }) : Promise.resolve({ products: [] })), [search, allowed]);
+  const action = useAction();
+  const choices = (products.data?.products || []).filter((p) => p.id !== line.product_id && p.status === 'published' && p.in_stock);
+  const send = (body) => action.run('s', async () => setResult(await kitchenModulesApi.itemUnavailable(order.id, line.id, body)));
+  if (result) {
+    return (
+      <Modal title="Done" onClose={onSaved}>
+        <div className="space-y-3 text-sm">
+          <p>{result.cancelled ? 'Nothing was left in the order, so it was cancelled.' : pick ? `${line.name} was replaced by ${pick.product.name}.` : `${line.name} was taken off the order.`}</p>
+          {result.refund_rwf > 0 && <p className="font-bold">{money(result.refund_rwf)} goes back to the customer.</p>}
+          <p className="text-stone-500">The customer has been told.</p>
+          <Button className="w-full" onClick={onSaved}>OK</Button>
+        </div>
+      </Modal>
+    );
+  }
+  return (
+    <Modal title={`${line.name} is not available`} onClose={onClose}>
+      <div className="space-y-3 text-sm">
+        <p className="text-stone-600">{order.order_number} · {line.quantity_label || `${line.quantity}×`} · {money(line.subtotal_rwf)}</p>
+        {allowed ? (
+          <>
+            <p>The customer said: <b>replace it with something similar</b>. Pick a replacement, or take it off. They never pay more than they ordered: a cheaper one refunds the difference.</p>
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-3 text-stone-400" />
+              <input className={`${inputClass} pl-9`} placeholder="Find a similar product" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <div className="max-h-64 overflow-y-auto rounded-2xl border border-stone-200 divide-y divide-stone-100">
+              {products.loading && !products.data ? <Loading /> : !choices.length ? <p className="p-3 text-stone-400">No other products in stock{search ? ' for this search' : ''}.</p> : choices.map((p) => (
+                <div key={p.id} className="p-2.5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex-1">{p.name} <span className="text-[11px] text-stone-400">{money(p.price_rwf)} / {p.step_label}</span></span>
+                    {!p.has_variants && <Button variant={pick?.product.id === p.id ? 'success' : 'secondary'} className="!py-1 !text-xs" onClick={() => setPick({ product: p, variant_id: null })}>{pick?.product.id === p.id ? 'Picked' : 'Pick'}</Button>}
+                  </div>
+                  {p.has_variants && (
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                      {p.variants.filter((v) => v.in_stock !== false).map((v) => <Button key={v.id} variant={pick?.variant_id === v.id ? 'success' : 'secondary'} className="!py-1 !text-xs" onClick={() => setPick({ product: p, variant_id: v.id })}>{v.name}</Button>)}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p>The customer said: <b>do not replace it</b>. It will be taken off the order{order.payment_status === 'paid' ? ' and refunded' : ''}.</p>
+        )}
+        <ErrorNote message={action.error || products.error} />
+        <div className="flex flex-col sm:flex-row gap-2">
+          {allowed && <Button className="flex-1" disabled={!pick || !can('store.orders')} busy={action.busy === 's' && Boolean(pick)} onClick={() => send({ substitute_product_id: pick.product.id, ...(pick.variant_id ? { substitute_variant_id: pick.variant_id } : {}) })}><Repeat className="w-4 h-4" /> Replace</Button>}
+          <Button variant="danger" className="flex-1" busy={action.busy === 's' && !pick} onClick={() => { setPick(null); send({}); }}><PackageX className="w-4 h-4" /> Take it off the order</Button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -128,6 +208,7 @@ function ProductsTab() {
   const [stock, setStock] = useState('');
   const [editing, setEditing] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
+  const [history, setHistory] = useState(null);
   const { data, error, loading, reload } = useLoad(() => kitchenModulesApi.products({ search, stock, limit: 200 }), [search, stock]);
   const categories = useLoad(() => kitchenModulesApi.storeCategories(), []);
   const action = useAction();
@@ -154,12 +235,13 @@ function ProductsTab() {
                 <div className="flex-1 min-w-0">
                   <p className="font-black truncate">{p.name}</p>
                   <p className="text-xs text-stone-500">{[p.category_name, p.brand, p.sku].filter(Boolean).join(' · ') || 'Uncategorised'}</p>
-                  <p className="text-sm font-bold mt-1">{p.price_range.from === p.price_range.to ? money(p.price_range.from) : `${money(p.price_range.from)} – ${money(p.price_range.to)}`}</p>
+                  <p className="text-sm font-bold mt-1">{p.price_range.from === p.price_range.to ? money(p.price_range.from) : `${money(p.price_range.from)} – ${money(p.price_range.to)}`}{p.unit && p.unit !== 'piece' ? <span className="text-xs text-stone-500 font-semibold"> / {p.step_label}</span> : null}</p>
+                  {p.sold_by_measure && p.unit_amount !== 1 && <p className="text-[11px] text-stone-500">{money(p.unit_price_rwf)} per {p.unit}</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5 mt-3">
                 <Badge tone={p.status === 'published' ? 'emerald' : p.status === 'archived' ? 'stone' : 'amber'}>{p.status === 'published' ? 'In the store' : p.status === 'archived' ? 'Archived' : 'Draft'}</Badge>
-                {p.track_stock ? <Badge tone={!p.in_stock ? 'red' : p.low_stock ? 'amber' : 'stone'}>{p.stock} in stock</Badge> : <Badge>Stock not counted</Badge>}
+                {p.track_stock ? <Badge tone={!p.in_stock ? 'red' : p.low_stock ? 'amber' : 'stone'}>{p.unit && p.unit !== 'piece' && p.stock_label ? p.stock_label : p.stock} in stock</Badge> : <Badge>Stock not counted</Badge>}
                 {p.has_variants && <Badge tone="blue">{p.variants.length} options</Badge>}
                 {p.is_featured && <Badge tone="brown">Featured</Badge>}
                 <Badge>{p.sold_count} sold</Badge>
@@ -168,6 +250,7 @@ function ProductsTab() {
                 <div className="flex gap-2 mt-3">
                   <Button variant="secondary" className="flex-1 !py-1.5 !text-xs" onClick={() => setEditing(p)}><Pencil className="w-3.5 h-3.5" /> Edit</Button>
                   {p.track_stock && <Button variant="soft" className="!py-1.5 !text-xs" onClick={() => setAdjusting(p)}><Boxes className="w-3.5 h-3.5" /> Stock</Button>}
+                  {p.track_stock && <Button variant="soft" className="!py-1.5 !px-2.5" aria-label={`Stock history of ${p.name}`} title="Stock history" onClick={() => setHistory(p)}><History className="w-3.5 h-3.5" /></Button>}
                   <Button variant="danger" className="!py-1.5 !px-2.5" aria-label={`Remove ${p.name}`} onClick={() => window.confirm(`Remove ${p.name}? If it was ever ordered it is archived (its orders keep it).`) && action.run(p.id, async () => { await kitchenModulesApi.deleteProduct(p.id); reload(); })}><Trash2 className="w-3.5 h-3.5" /></Button>
                 </div>
               )}
@@ -176,8 +259,38 @@ function ProductsTab() {
         </div>
       )}
       {editing && <ProductForm product={editing} categories={categories.data?.categories || []} onCategoryAdded={categories.reload} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+      {history && <StockHistory product={history} onClose={() => setHistory(null)} />}
       {adjusting && <StockForm product={adjusting} onClose={() => setAdjusting(null)} onSaved={() => { setAdjusting(null); reload(); }} />}
     </div>
+  );
+}
+
+const UNIT_OPTIONS = [['piece', 'piece'], ['kg', 'kg'], ['g', 'g'], ['litre', 'litre'], ['ml', 'ml'], ['pack', 'pack'], ['tray', 'tray'], ['bunch', 'bunch'], ['dozen', 'dozen']];
+const MEASURES = ['kg', 'g', 'litre', 'ml'];
+/** "0.5 kg", "1 piece": wording only (prices come from the server). */
+const stepText = (unit, amount) => `${Number(amount) || 1} ${unit}`;
+
+/** Every stock change of a product: sales, deliveries, corrections, substitutions. */
+function StockHistory({ product, onClose }) {
+  const { data, error, loading } = useLoad(() => kitchenModulesApi.productStockHistory(product.id), [product.id]);
+  return (
+    <Modal title={`Stock history: ${product.name}`} onClose={onClose}>
+      <ErrorNote message={error} />
+      {loading && !data ? <Loading /> : !(data?.movements || []).length ? <Empty icon={History} title="No stock changes yet" /> : (
+        <div className="max-h-[60vh] overflow-y-auto divide-y divide-stone-100">
+          {data.movements.map((m) => (
+            <div key={m.id} className="flex items-start gap-3 py-2.5 text-sm">
+              <span className={`w-20 font-black ${m.delta > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{m.delta_label}</span>
+              <span className="flex-1">
+                <b>{m.reason_label}</b>{m.variant_name ? ` · ${m.variant_name}` : ''}{m.order_number ? ` · ${m.order_number}` : ''}
+                {m.note && <span className="block text-[11px] text-stone-500">{m.note}</span>}
+                <span className="block text-[11px] text-stone-400">{when(m.at)}{m.by ? ` · ${m.by}` : ''}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Modal>
   );
 }
 
@@ -194,6 +307,9 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
     brand: product.brand || '',
     sku: product.sku || '',
     price_rwf: product.price_rwf ?? '',
+    unit: product.unit || 'piece',
+    unit_amount: product.unit_amount ?? 1,
+    unit_price_rwf: product.unit_price_rwf ?? '',
     track_stock: product.track_stock ?? true,
     stock: 0,
     low_stock_threshold: product.low_stock_threshold ?? 0,
@@ -220,8 +336,13 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
   });
   const setVariant = (i, key, value) => setVariants((list) => list.map((v, j) => (j === i ? { ...v, [key]: value } : v)));
   const save = () => action.run('s', async () => {
+    const byMeasure = MEASURES.includes(form.unit);
+    const { unit_price_rwf: perUnit, ...rest } = form;
     const body = {
-      ...form,
+      ...rest,
+      unit_amount: Number(form.unit_amount || 1),
+      // By kg / litre the shop gives the price per unit; the server works out the step's price.
+      ...(byMeasure && !variants.length ? { unit_price_rwf: Number(perUnit || 0) } : {}),
       price_rwf: Number(form.price_rwf || 0),
       low_stock_threshold: Number(form.low_stock_threshold || 0),
       category_id: form.category_id || null,
@@ -253,7 +374,19 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
               </div>
             )}
           </Field>
-          <Field label="Price (RWF)" hint={variants.length ? 'Each option below has its own price.' : 'Needed before it shows in the store; a draft can wait.'}><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
+          <Field label="Sold by" hint={`Customers buy it in steps of ${stepText(form.unit, form.unit_amount)}.`}>
+            <div className="flex gap-2">
+              <input className={`${inputClass} w-24`} type="number" min="0" step="any" aria-label="Step" value={form.unit_amount} onChange={set('unit_amount')} />
+              <select className={inputClass} aria-label="Unit" value={form.unit} onChange={set('unit')}>
+                {UNIT_OPTIONS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </div>
+          </Field>
+          {MEASURES.includes(form.unit) && !variants.length ? (
+            <Field label={`Price per ${form.unit} (RWF)`} hint="The price of each step is worked out from this."><input className={inputClass} type="number" min="0" value={form.unit_price_rwf} onChange={set('unit_price_rwf')} /></Field>
+          ) : (
+            <Field label={form.unit === 'piece' && Number(form.unit_amount) === 1 ? 'Price (RWF)' : `Price per ${stepText(form.unit, form.unit_amount)} (RWF)`} hint={variants.length ? 'Each option below has its own price.' : 'Needed before it shows in the store; a draft can wait.'}><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
+          )}
           <Field label="Brand (optional)"><input className={inputClass} value={form.brand} onChange={set('brand')} /></Field>
           <Field label="SKU (optional)"><input className={inputClass} value={form.sku} onChange={set('sku')} /></Field>
           <Field label="Shown in the store">
@@ -272,7 +405,7 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
         </div>
         {form.track_stock && (
           <div className="grid sm:grid-cols-2 gap-3">
-            {isNew && !variants.length && <Field label="Opening stock (optional)"><input className={inputClass} type="number" min="0" value={form.stock} onChange={set('stock')} /></Field>}
+            {isNew && !variants.length && <Field label="Opening stock (optional)" hint={form.unit !== 'piece' || Number(form.unit_amount) !== 1 ? `Counted in steps of ${stepText(form.unit, form.unit_amount)}.` : undefined}><input className={inputClass} type="number" min="0" value={form.stock} onChange={set('stock')} /></Field>}
             <Field label="Warn me at (low stock, optional)"><input className={inputClass} type="number" min="0" value={form.low_stock_threshold} onChange={set('low_stock_threshold')} /></Field>
           </div>
         )}
@@ -337,8 +470,8 @@ function StockForm({ product, onClose, onSaved }) {
             </select>
           </Field>
         )}
-        {!product.has_variants && <p className="text-sm">{product.stock} in stock now.</p>}
-        <Field label="Change" hint="Positive adds stock (e.g. 5), negative removes it (e.g. -2).">
+        {!product.has_variants && <p className="text-sm">{product.unit && product.unit !== 'piece' && product.stock_label ? product.stock_label : product.stock} in stock now.</p>}
+        <Field label="Change" hint={product.unit && product.unit !== 'piece' ? `Counted in steps of ${product.step_label}: 4 adds ${stepText(product.unit, 4 * (product.unit_amount || 1))}, -2 removes two steps.` : 'Positive adds stock (e.g. 5), negative removes it (e.g. -2).'}>
           <input className={inputClass} type="number" value={form.delta} onChange={set('delta')} />
         </Field>
         <Field label="Why">

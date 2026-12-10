@@ -24,6 +24,8 @@ export default function useAllVendors({
   sort = 'distance',
   perPage = 9,
   enabled = true,
+  // 'food' kitchens (the default) or 'grocery' shops.
+  service = 'food',
 } = {}) {
   const { coords, source, isTracking } = useLocation();
   // The Kigali-centre fallback is not the customer's position: don't rank by it.
@@ -33,13 +35,14 @@ export default function useAllVendors({
   const typeParam = vendorTypes.length ? vendorTypes.join(',') : undefined;
 
   return useInfiniteQuery({
-    queryKey: ['home', 'vendors', 'all', lat, lng, categoryId ?? 'all', typeParam ?? 'all-types', eventsOnly, guests, sort, perPage],
+    queryKey: ['home', 'vendors', 'all', service, lat, lng, categoryId ?? 'all', typeParam ?? 'all-types', eventsOnly, guests, sort, perPage],
     enabled,
     queryFn: ({ pageParam = 1 }) =>
       fetchAllVendors({
         ...(located ? { lat: coords.lat, lng: coords.lng } : {}),
         category_id: categoryId ?? undefined,
         vendor_type: typeParam,
+        service: service === 'food' ? undefined : service,
         events: eventsOnly ? 1 : undefined,
         guests: eventsOnly && guests ? guests : undefined,
         sort,

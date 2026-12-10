@@ -18,7 +18,7 @@ import {
   Table,
   Textarea,
 } from '../../components/admin-dashboard/ui';
-import { VENDOR_TYPES, vendorTypeLabel } from '../../data/vendorTypes';
+import { ALL_SELLER_TYPES as VENDOR_TYPES, vendorTypeLabel } from '../../data/vendorTypes';
 
 const empty = { name: '', description: '', icon_url: '', sort_order: 0, is_active: true, vendor_types: [] };
 

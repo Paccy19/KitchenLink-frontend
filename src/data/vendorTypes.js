@@ -1,15 +1,33 @@
 import {
+  Apple,
+  Beef,
   Cake,
+  CarFront,
   ChefHat,
   Coffee,
   CupSoda,
   Home,
+  Milk,
   PartyPopper,
   Salad,
+  ShoppingBasket,
+  ShoppingCart,
   Store,
   Truck,
   UtensilsCrossed,
 } from 'lucide-react';
+
+/**
+ * KitchenLink's customer services (same as the backend's SERVICES). A seller
+ * is either a FOOD kitchen or a GROCERY shop, decided by its business type;
+ * TAXI drivers are customers in driver mode.
+ */
+export const SERVICES = [
+  { code: 'food', label: 'Food', sellerLabel: 'Kitchen', description: 'Meals from kitchens, restaurants and home cooks.', icon: UtensilsCrossed },
+  { code: 'grocery', label: 'Groceries', sellerLabel: 'Grocery shop', description: 'Fresh food and everyday groceries from shops near you.', icon: ShoppingBasket },
+  { code: 'taxi', label: 'Taxi', sellerLabel: 'Driver', description: 'Share a ride with drivers going your way.', icon: CarFront },
+];
+export const serviceLabel = (code) => SERVICES.find((service) => service.code === code)?.label || 'Food';
 
 /**
  * Vendor (kitchen) business types. `code` is what the API stores and filters
@@ -50,6 +68,24 @@ export const VENDOR_TYPES = [
     badge: 'bg-stone-100 text-stone-700 border-stone-200',
   },
 ];
+
+/** Grocery shop types (service 'grocery'), same codes as the backend. */
+export const GROCERY_TYPES = [
+  { code: 'supermarket', label: 'Supermarket', description: 'A large shop with groceries and household goods.', icon: ShoppingCart, badge: 'bg-teal-100 text-teal-800 border-teal-200' },
+  { code: 'grocery_shop', label: 'Grocery Shop', description: 'A neighbourhood shop (alimentation) with everyday groceries.', icon: Store, badge: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
+  { code: 'fresh_produce', label: 'Fruits & Vegetables', description: 'Fresh fruits and vegetables from a market stall or shop.', icon: Apple, badge: 'bg-green-100 text-green-800 border-green-200' },
+  { code: 'butchery', label: 'Butchery', description: 'Meat, poultry and fish.', icon: Beef, badge: 'bg-red-100 text-red-800 border-red-200' },
+  { code: 'dairy_shop', label: 'Dairy Shop', description: 'Milk, yoghurt, cheese and eggs.', icon: Milk, badge: 'bg-blue-100 text-blue-800 border-blue-200' },
+  { code: 'other_grocery', label: 'Other', title: 'Other grocery business', description: 'Any grocery business that does not fit the types above.', icon: ShoppingBasket, badge: 'bg-stone-100 text-stone-700 border-stone-200' },
+];
+VENDOR_TYPES.forEach((type) => { type.service = 'food'; });
+GROCERY_TYPES.forEach((type) => { type.service = 'grocery'; });
+/** Every seller type, food and grocery (admin lists). */
+export const ALL_SELLER_TYPES = [...VENDOR_TYPES, ...GROCERY_TYPES];
+/** The types of one service: VENDOR_TYPES are the food kitchens. */
+export const typesForService = (service) => (service === 'grocery' ? GROCERY_TYPES : VENDOR_TYPES);
+/** The service of a type code: 'food' or 'grocery'. */
+export const serviceOfType = (value) => (GROCERY_TYPES.some((type) => type.code === value) ? 'grocery' : 'food');
 
 /** The name shown on sign-up / type-change cards ("Other food business" for Other). */
 export const vendorTypeTitle = (type) => type.title || type.label;
@@ -123,6 +159,16 @@ const PROFILES = {
   },
 };
 VENDOR_TYPES.forEach((type) => Object.assign(type, PROFILES[type.code]));
+// Grocery shops (same as the backend's PROFILES).
+const GROCERY_PROFILES = {
+  supermarket: { strengths: ['Wide range of products', 'Household essentials', 'Delivery & pick-up'], lessSuited: [], note: 'One shop for the whole shopping list.', features: ['immediate', 'scheduled', 'delivery', 'pickup'] },
+  grocery_shop: { strengths: ['Everyday groceries', 'Quick orders', 'Close to customers'], lessSuited: ['Very large orders'], note: 'The neighbourhood shop, online.', features: ['immediate', 'scheduled', 'pickup'] },
+  fresh_produce: { strengths: ['Fresh fruits', 'Vegetables', 'Sold by kilogram or piece'], lessSuited: ['Packaged and household products'], note: 'Fresh produce every day.', features: ['immediate', 'scheduled', 'pickup'] },
+  butchery: { strengths: ['Fresh meat', 'Poultry', 'Fish', 'Cut to order'], lessSuited: ['Dry groceries'], note: 'Meat and fish, cut to order.', features: ['immediate', 'scheduled', 'pickup'] },
+  dairy_shop: { strengths: ['Milk', 'Yoghurt', 'Cheese', 'Eggs'], lessSuited: ['Dry groceries'], note: 'Fresh dairy every day.', features: ['immediate', 'scheduled', 'pickup'] },
+  other_grocery: { strengths: ['Any grocery products'], lessSuited: [], note: 'Catch-all for grocery businesses — fully open.', features: ['immediate', 'scheduled', 'pickup'] },
+};
+GROCERY_TYPES.forEach((type) => Object.assign(type, GROCERY_PROFILES[type.code]));
 
 /** Dashboard tips: what each recommended feature is and where to set it up. */
 export const TYPE_FEATURES = {
@@ -172,7 +218,7 @@ export function suggestedCategories(typeValue, names, categories = []) {
   });
 }
 
-const BY_CODE = new Map(VENDOR_TYPES.map((type) => [type.code, type]));
+const BY_CODE = new Map(ALL_SELLER_TYPES.map((type) => [type.code, type]));
 
 // Labels the API returned before types became codes.
 const LEGACY = {
@@ -222,6 +268,10 @@ const RULES = {
   juice_drinks: { orderNow: true, minLeadMinutes: 30, maxDaysAhead: 2, dailyOrderLimit: null, limitRange: null, minOrderRwf: 0, minOrderRange: [0, 10000], maxItemsPerOrder: null },
   other: { orderNow: true, minLeadMinutes: 45, maxDaysAhead: 7, dailyOrderLimit: null, limitRange: null, minOrderRwf: 0, minOrderRange: [0, 50000], maxItemsPerOrder: null },
 };
+// Grocery shops: order now or for later (up to a week).
+GROCERY_TYPES.forEach((type) => {
+  RULES[type.code] = { orderNow: true, minLeadMinutes: 30, maxDaysAhead: 7, dailyOrderLimit: null, limitRange: null, minOrderRwf: 0, minOrderRange: [0, 50000], maxItemsPerOrder: null };
+});
 
 /**
  * A kitchen's ordering rules: the API's `ordering` object when present
