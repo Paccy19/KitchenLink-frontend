@@ -89,7 +89,6 @@ export default function DishCard({ dish, highlightedQuery = '', variant = 'tile'
               <h3 className="font-extrabold text-sm text-gray-900 group-hover:text-[#542813] transition-colors line-clamp-1">
                 {name}
               </h3>
-              {!hideVendor && <p className="text-xs text-stone-500 line-clamp-1">{dish.vendor?.name}</p>}
             </div>
             <div className="text-right flex-shrink-0 pr-1">
               <div className="text-sm font-black text-[#4e2410] whitespace-nowrap">{formatRwf(dish.price)}</div>
@@ -137,8 +136,6 @@ export default function DishCard({ dish, highlightedQuery = '', variant = 'tile'
             <h3 className={`font-extrabold text-sm text-gray-900 group-hover:text-[#542813] transition-colors mt-0.5 leading-snug ${compact ? 'truncate' : 'line-clamp-2'}`}>
               {name}
             </h3>
-
-            {!hideVendor && <p className={`text-[11px] text-stone-500 font-medium line-clamp-1 ${compact ? 'mt-0.5' : 'mt-1'}`}>{dish.vendor?.name}</p>}
 
             <div className={`flex items-center justify-between gap-1.5 border-t border-stone-100 ${compact ? 'mt-2 pt-1.5 lg:mt-1.5 lg:pt-1' : 'mt-2.5 pt-2'}`}>
               <span className="text-sm font-black text-[#4e2410] whitespace-nowrap">{formatRwf(dish.price)}</span>
@@ -284,7 +281,6 @@ function ShopDishTile({ dish, vendor, name, label, onOpen, hideVendor = false, c
             <h3 className="min-h-[2.4em] font-extrabold text-sm sm:text-[15px] lg:text-xs text-gray-900 group-hover:text-[#542813] transition-colors line-clamp-2 mt-0.5 leading-snug">
               {name}
             </h3>
-            {!hideVendor && <p className="text-[11px] sm:text-xs text-stone-500 font-medium line-clamp-1 mt-0.5">{dish.vendor?.name}</p>}
             {/* Room on the right for the "+" button, which sits over the card. The prep time
                 stays on one line; when it doesn't fit beside the price it wraps onto its own line. */}
             <div className="mt-auto pt-2.5 pr-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-h-8 lg:pt-2 lg:pr-6 lg:min-h-7">
