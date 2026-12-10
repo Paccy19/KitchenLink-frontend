@@ -285,11 +285,13 @@ function ShopDishTile({ dish, vendor, name, label, onOpen, hideVendor = false, c
               {name}
             </h3>
             {!hideVendor && <p className="text-[11px] sm:text-xs text-stone-500 font-medium line-clamp-1 mt-0.5">{dish.vendor?.name}</p>}
-            {/* Room on the right for the "+" button, which sits over the card. */}
-            <div className="mt-auto pt-2.5 pr-10 flex items-center gap-2 min-h-8 lg:pt-2 lg:pr-6 lg:min-h-7">
-              <span className="text-sm sm:text-base lg:text-xs font-black text-[#4e2410] whitespace-nowrap">{formatRwf(dish.price)}</span>
+            {/* Room on the right for the "+" button, which sits over the card. The prep time
+                stays on one line; when it doesn't fit beside the price it wraps onto its own line. */}
+            <div className="mt-auto pt-2.5 pr-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-h-8 lg:pt-2 lg:pr-6 lg:min-h-7">
+              {/* On the narrowest cards a long price breaks after "RWF" rather than running under the "+". */}
+              <span className="min-w-0 text-sm sm:text-base lg:text-xs font-black text-[#4e2410]">{formatRwf(dish.price)}</span>
               {hasPrep(dish) && (
-                <span className="hidden xl:flex items-center gap-1 text-[11px] text-stone-400 font-semibold">
+                <span className="hidden xl:flex items-center gap-1 text-[11px] text-stone-400 font-semibold whitespace-nowrap shrink-0">
                   <Clock className="w-3 h-3 text-[#8a5332]" aria-hidden="true" />
                   {dish.prepTime}
                 </span>
