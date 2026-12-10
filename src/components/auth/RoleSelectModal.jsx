@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, User, Store, Bike, ArrowRight } from 'lucide-react';
+import { X, User, Store, Bike, ArrowRight, ShoppingBasket } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function RoleSelectModal({ open, onClose }) {
@@ -22,18 +22,27 @@ export default function RoleSelectModal({ open, onClose }) {
     {
       key: 'customer',
       title: 'Customer',
-      description: 'Order food from home cooks & kitchens around you',
+      description: 'Order food and groceries from kitchens & shops around you',
       icon: User,
       onClick: chooseCustomer,
       accent: 'from-[#2b1206] via-[#481f0d] to-[#1c0a03]',
     },
+    // Two separate sellers: a kitchen (Food) or a grocery shop (Groceries).
     {
       key: 'vendor',
-      title: 'Vendor',
+      title: 'Kitchen (Food)',
       description: 'Sell your food, manage your menu, orders & earnings',
       icon: Store,
-      onClick: () => chooseRole('/vendor-register'),
+      onClick: () => chooseRole('/vendor-register?service=food'),
       accent: 'from-[#3d1b0c] via-[#6d391d] to-[#2b1206]',
+    },
+    {
+      key: 'grocery',
+      title: 'Grocery shop',
+      description: 'Sell groceries, manage your products, stock & orders',
+      icon: ShoppingBasket,
+      onClick: () => chooseRole('/vendor-register?service=grocery'),
+      accent: 'from-[#12302a] via-[#1f5c4f] to-[#0b1f1a]',
     },
     {
       key: 'driver',

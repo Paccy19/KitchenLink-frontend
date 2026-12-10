@@ -8,6 +8,11 @@ const FULFILLMENT_OPTIONS = [
   { id: 'delivery', label: 'Bring it to me', hint: 'Someone brings it to you', icon: Bike },
   { id: 'pickup', label: "I'll pick it up", hint: 'Get it at the kitchen. No delivery cost.', icon: Store },
 ];
+// Groceries: the same two ways, worded for a shop (no eating at a table).
+const GROCERY_OPTIONS = [
+  { id: 'delivery', label: 'Bring it to me', hint: 'A delivery worker brings your groceries', icon: Bike },
+  { id: 'pickup', label: "I'll pick it up", hint: 'Collect it at the shop. No delivery cost.', icon: Store },
+];
 
 /** The map pin of a saved address ({ lat, lng } numbers), or null when it has none. */
 export const addressPoint = (address) => {
@@ -59,6 +64,8 @@ export default function FulfillmentSection({
   onError,
   // The place being typed, before "Save": checkout can order with it straight away.
   onDraft = () => {},
+  // A grocery basket: a shop, not a kitchen.
+  isGrocery = false,
 }) {
   const isPickup = fulfillment === 'pickup';
   const isDineIn = fulfillment === 'dine_in';
@@ -139,7 +146,7 @@ export default function FulfillmentSection({
       }
     >
       <div role="radiogroup" aria-label="How do you get it?" className="grid grid-cols-2 gap-2.5">
-        {FULFILLMENT_OPTIONS.map((option) => {
+        {(isGrocery ? GROCERY_OPTIONS : FULFILLMENT_OPTIONS).map((option) => {
           const Icon = option.icon;
           const selected = fulfillment === option.id;
           return (
@@ -165,9 +172,11 @@ export default function FulfillmentSection({
         })}
       </div>
 
-      <button type="button" onClick={() => onFulfillmentChange(isDineIn ? 'delivery' : 'dine_in')} className="text-xs font-bold text-[#542813] underline underline-offset-2">
-        {isDineIn ? 'Not at the restaurant? Go back' : 'Eating at the restaurant now? Order from your table'}
-      </button>
+      {!isGrocery && (
+        <button type="button" onClick={() => onFulfillmentChange(isDineIn ? 'delivery' : 'dine_in')} className="text-xs font-bold text-[#542813] underline underline-offset-2">
+          {isDineIn ? 'Not at the restaurant? Go back' : 'Eating at the restaurant now? Order from your table'}
+        </button>
+      )}
 
       {isDineIn ? (
         <DineInEntry activeVendor={activeVendor} />
@@ -176,11 +185,13 @@ export default function FulfillmentSection({
           <Store className="w-5 h-5 text-[#8a5332] flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-bold text-[#3d1b0c]">
-              Get it at {activeVendor?.name || 'the kitchen'}
+              Get it at {activeVendor?.name || (isGrocery ? 'the shop' : 'the kitchen')}
               {activeVendor?.location ? ` · ${activeVendor.location}` : ''}
             </p>
             <p className="text-stone-600 mt-0.5">
-              After you order, you get a code. We tell you when it is ready. Show the code at the kitchen.
+              {isGrocery
+                ? 'After you order, you get a code. We tell you when your groceries are packed. Show the code at the shop.'
+                : 'After you order, you get a code. We tell you when it is ready. Show the code at the kitchen.'}
             </p>
           </div>
         </div>

@@ -49,8 +49,16 @@ export default function CartDrawer() {
     scheduleSlots,
     vendorConflict,
     resolveConflictReplace,
-    resolveConflictCancel
+    resolveConflictCancel,
+    cartService,
+    setSubstitution,
+    basketCounts,
+    switchBasket,
   } = useCart();
+  const isGrocery = cartService === 'grocery';
+  const unit = (n) => (isGrocery ? (n === 1 ? 'item' : 'items') : n === 1 ? 'dish' : 'dishes');
+  // Both baskets as tabs once groceries are in use (food alone needs no switch).
+  const showBasketTabs = (basketCounts?.grocery || 0) > 0 || isGrocery;
 
   // Esc closes the basket so customers can always get back to the menu.
   useEffect(() => {
@@ -111,7 +119,7 @@ export default function CartDrawer() {
               <p className="text-xs text-stone-500 font-medium">
                 {isSyncing
                   ? 'Syncing basket with your account…'
-                  : `${totalItemCount} ${totalItemCount === 1 ? 'dish' : 'dishes'} selected`}
+                  : `${totalItemCount} ${unit(totalItemCount)} selected`}
               </p>
             </div>
           </div>
@@ -137,6 +145,25 @@ export default function CartDrawer() {
             </button>
           </div>
         </div>
+
+        {/* One cart, one basket per service: Food and Groceries check out separately. */}
+        {showBasketTabs && (
+          <div role="tablist" aria-label="Basket" className="mx-5 mt-4 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+            {[['food', 'Food'], ['grocery', 'Groceries']].map(([code, label]) => (
+              <button
+                key={code}
+                type="button"
+                role="tab"
+                aria-selected={cartService === code}
+                onClick={() => switchBasket(code)}
+                className={`rounded-lg py-2 text-xs font-extrabold transition ${cartService === code ? 'bg-white text-gray-900 shadow-sm' : 'text-stone-500 hover:text-gray-900'}`}
+              >
+                {label}
+                {basketCounts?.[code] > 0 && <span className="ml-1.5 rounded-full bg-[#f28c18] px-1.5 py-0.5 text-[10px] text-white">{basketCounts[code]}</span>}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Vendor Banner if cart has items */}
         {apiError && (
@@ -171,16 +198,18 @@ export default function CartDrawer() {
                 <ShoppingBag className="w-10 h-10" />
               </div>
               <div>
-                <h4 className="font-extrabold text-gray-900 text-lg">Your basket is empty</h4>
+                <h4 className="font-extrabold text-gray-900 text-lg">{isGrocery ? 'Your grocery basket is empty' : 'Your basket is empty'}</h4>
                 <p className="text-xs text-stone-500 max-w-xs mt-1">
-                  Discover delicious dishes prepared by Kigali's home cooks, bakers, and restaurants.
+                  {isGrocery
+                    ? 'Find fresh food and everyday groceries from shops near you.'
+                    : "Discover delicious dishes prepared by Kigali's home cooks, bakers, and restaurants."}
                 </p>
               </div>
               <button
-                onClick={() => setIsCartOpen(false)}
+                onClick={() => { setIsCartOpen(false); if (isGrocery) navigate('/groceries'); }}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-xs shadow-md shadow-[#2b1206]/20 hover:from-[#3d1b0c] hover:to-[#2c1206] transition-all active:scale-95"
               >
-                Explore Kitchens
+                {isGrocery ? 'Explore grocery shops' : 'Explore Kitchens'}
               </button>
             </div>
           ) : (
@@ -306,7 +335,14 @@ export default function CartDrawer() {
                       </h4>
                       {/* Store products sit in the same cart as the dishes. */}
                       {item.itemType === 'product' && (
-                        <div className="text-[11px] text-stone-500 mt-0.5">Store product{item.variantName ? ` · ${item.variantName}` : ''}</div>
+                        <div className="text-[11px] text-stone-500 mt-0.5">{isGrocery ? (item.variantName || '') : `Store product${item.variantName ? ` · ${item.variantName}` : ''}`}</div>
+                      )}
+                      {/* Groceries: what the shop does if it runs out. */}
+                      {isGrocery && item.itemType === 'product' && (
+                        <label className="flex items-center gap-1.5 text-[11px] text-stone-500 mt-1">
+                          <input type="checkbox" checked={item.substitution !== 'none'} onChange={(e) => setSubstitution(item.itemKey, e.target.checked ? 'similar' : 'none')} />
+                          If out, replace with something similar
+                        </label>
                       )}
 
                       {/* Display custom choices */}
@@ -338,8 +374,8 @@ export default function CartDrawer() {
                           >
                             <Minus className="w-3 h-3" />
                           </button>
-                          <span className="w-5 text-center text-xs font-bold text-stone-800">
-                            {item.quantity}
+                          <span className="min-w-5 px-0.5 text-center text-xs font-bold text-stone-800">
+                            {['kg', 'g', 'litre', 'ml'].includes(item.unit) ? `${Math.round(item.quantity * item.unitAmount * 1000) / 1000} ${item.unit}` : item.quantity}
                           </span>
                           <button
                             onClick={() => updateQuantity(item.itemKey, item.quantity + 1)}

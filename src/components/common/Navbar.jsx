@@ -53,7 +53,7 @@ export default function Navbar() {
   const [headerQuery, setHeaderQuery] = useState(urlQuery);
   useEffect(() => setHeaderQuery(urlQuery), [urlQuery]);
   const { user, isAuthenticated, logout } = useAuth();
-  const { totalItemCount, setIsCartOpen } = useCart();
+  const { allItemCount: totalItemCount, goToBasket } = useCart();
   const { items: wishlistItems } = useWishlist();
   const {
     isAuthenticated: isVendorSignedIn,
@@ -283,7 +283,7 @@ export default function Navbar() {
 
             {/* Cart Trigger Button */}
             <button
-              onClick={() => (totalItemCount > 0 ? navigate('/checkout') : setIsCartOpen(true))}
+              onClick={() => goToBasket(navigate)}
               className="theme-primary-pill relative flex items-center p-2.5 rounded-xl bg-[#faf6f2] hover:bg-[#f5ebe1] text-[#3d1b0c] border border-[#ebd7c5] transition group active:scale-95"
               aria-label="Basket"
               title="Basket"

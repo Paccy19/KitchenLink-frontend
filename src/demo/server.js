@@ -12,9 +12,11 @@
  */
 
 import { DEMO_IDS, DEMO_OTP, createSeed } from './seed';
-import { VENDOR_TYPES, vendorTypeLabel } from '../data/vendorTypes';
+import { ALL_SELLER_TYPES, SERVICES, VENDOR_TYPES, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
+import { groceryItemFields, quantityLabel, unitPrice } from './units';
 import { kitchenOpsRoutes } from './kitchenOps';
-import { moduleRoutes } from './modules';
+import { ensureModuleData, moduleRoutes } from './modules';
+import { bigEventDeliveryRoutes, priceBigEventDelivery, pendingDelivery, agreementFor, useAgreement } from './bigEventDelivery';
 
 const STATE_KEY = 'ofk_demo_state';
 const TOKENS = {
@@ -38,7 +40,7 @@ function load() {
   if (state) return;
   try {
     const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
-    if (saved?.state?.version === 2) {
+    if (saved?.state?.version === 3) {
       state = saved.state;
       sessions = saved.sessions || {};
       return;
@@ -75,15 +77,16 @@ const nowIso = () => new Date().toISOString();
 /* -------------------------------- helpers -------------------------------- */
 
 class HttpError extends Error {
-  constructor(status, message, code = '') {
+  constructor(status, message, code = '', details = undefined) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
-const fail = (status, message, code) => {
-  throw new HttpError(status, message, code);
+const fail = (status, message, code, details) => {
+  throw new HttpError(status, message, code, details);
 };
 
 const toRad = (deg) => (deg * Math.PI) / 180;
@@ -254,6 +257,16 @@ function notify(audience, type, title, body) {
 
 /* ------------------------------ projections ------------------------------ */
 
+/** 'food' (a kitchen) or 'grocery' (a shop), from the seller's type. */
+const serviceOfVendor = (vendor) => serviceOfType(vendor?.vendor_type);
+/** `?service=` on lists and the cart: 'food' unless 'grocery' (anything else is refused). */
+function serviceParam(query) {
+  const raw = query?.get ? query.get('service') : null;
+  if (!raw || raw === 'food') return 'food';
+  if (raw === 'grocery') return 'grocery';
+  return fail(400, 'service is invalid.', 'VALIDATION_ERROR', { service: 'expected one of: food, grocery' });
+}
+
 function publicVendor(vendor, from = null) {
   const point = vendorPoint(vendor);
   const km = from ? distanceKm(from, point) : null;
@@ -262,6 +275,7 @@ function publicVendor(vendor, from = null) {
     name: vendor.name,
     vendor_type: vendor.vendor_type,
     vendor_type_label: vendorTypeLabel(vendor.vendor_type),
+    service: serviceOfVendor(vendor),
     rating: vendor.rating,
     reviews_count: vendor.reviews_count,
     ...(km != null ? { distance_km: km, is_nearby: km <= NEAR_RADIUS_KM } : {}),
@@ -352,8 +366,10 @@ const liveCategories = () => {
 function filterVendors(list, query) {
   const category = query.get('category_id');
   const types = (query.get('vendor_type') || '').split(',').filter(Boolean);
+  // One service per list: kitchens unless ?service=grocery.
+  const service = query.get('service') ? serviceParam(query) : types.length ? serviceOfType(types[0]) : 'food';
   return list.filter(
-    (v) => (!category || v.categories.includes(category)) && (!types.length || types.includes(v.vendor_type)),
+    (v) => serviceOfVendor(v) === service && (!category || v.categories.includes(category)) && (!types.length || types.includes(v.vendor_type)),
   );
 }
 
@@ -384,12 +400,14 @@ function customerOrder(order) {
     created_at: order.created_at,
     status: order.status,
     order_type: order.order_type,
+    service: order.service || 'food',
     order_type_label: order.order_type === 'immediate' ? 'Immediate' : 'Scheduled',
     fulfillment: order.fulfillment,
     scheduled_for: order.scheduled_for,
     special_text: order.special_text,
     vendor: { id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type, neighborhood: vendor.neighborhood, phone: vendor.phone },
-    items: order.items,
+    items: order.items.map((i) => (i.item_type === 'product' ? { ...i, ...groceryItemFields(i) } : i)),
+    my_review: order.status === 'delivered' ? order.my_review || null : null,
     subtotal_rwf: order.subtotal_rwf,
     delivery_fee_rwf: order.delivery_fee_rwf,
     total_rwf: order.total_rwf,
@@ -483,8 +501,10 @@ const VENDOR_STATUS = {
 const VENDOR_NEXT = { new: ['accepted', 'cancelled'], accepted: ['preparing', 'cancelled'], preparing: ['ready'] };
 
 function moneySplit(order) {
-  const commission = Math.round((order.subtotal_rwf * COMMISSION_PERCENT) / 100);
-  return { commission, payout: order.subtotal_rwf - commission };
+  // An admin may set this order's commission (PUT /admin/orders/:id/commission).
+  const percent = order.commission_override?.percent ?? COMMISSION_PERCENT;
+  const commission = Math.round((order.subtotal_rwf * percent) / 100);
+  return { commission, payout: order.subtotal_rwf - commission, percent };
 }
 
 function vendorOrder(order) {
@@ -608,6 +628,11 @@ function adminOrder(order) {
     subtotal_rwf: order.subtotal_rwf,
     delivery_fee_rwf: order.delivery_fee_rwf,
     total_amount_rwf: order.total_rwf,
+    commission_percent: moneySplit(order).percent,
+    commission_rwf: moneySplit(order).commission,
+    vendor_payout_rwf: moneySplit(order).payout,
+    commission_override: order.commission_override || null,
+    settlement_status: order.status === 'delivered' ? 'settled' : order.status === 'cancelled' ? 'refunded' : 'unpaid',
     items: order.items.map((item) => ({ ...item, subtotal_rwf: item.price_rwf * item.quantity })),
     status_history: order.history.map((entry) => ({ label: STATUS_LABELS[entry.status], at: entry.at, note: entry.note || '' })),
     pickup: order.fulfillment === 'pickup'
@@ -970,8 +995,16 @@ function notificationRoutes(prefix, audience) {
 
 /* ------------------------------- customer -------------------------------- */
 
-function cartView(customerId) {
-  const cart = state.carts[customerId] || { vendor_id: null, items: [] };
+/** Which basket holds a line (a dish id or a product line id). */
+const lineService = (customerId, key) => ((cartsFor('grocery')[customerId]?.items || []).some((l) => l.line_id === key || l.menu_item_id === key) ? 'grocery' : 'food');
+
+/** The baskets of one service: the food cart (as always) or the grocery cart. */
+const cartsFor = (service) => (service === 'grocery' ? (state.groceryCarts = state.groceryCarts || {}) : state.carts);
+const basketCount = (customerId, service) => (cartsFor(service)[customerId]?.items || []).reduce((n, l) => n + (Number(l.quantity) || 0), 0);
+
+function cartView(customerId, service = 'food') {
+  ensureModuleData(state);
+  const cart = cartsFor(service)[customerId] || { vendor_id: null, items: [] };
   const vendor = cart.vendor_id ? findVendor(cart.vendor_id) : null;
   // Store products share the cart (Product store module): their line id changes or removes them.
   const products = state.moduleData?.products || [];
@@ -981,7 +1014,7 @@ function cartView(customerId) {
     const variant = line.variant_id ? product.variants.find((v) => v.id === line.variant_id) : null;
     const price = variant ? variant.price_rwf : product.price_rwf;
     const left = !product.track_stock ? null : variant ? variant.stock : product.stock;
-    return { id: line.line_id, item_type: 'product', menu_item_id: null, product_id: product.id, variant_id: variant?.id || null, variant_name: variant?.name || '', name: product.name, price_rwf: price, image_url: product.image_url, quantity: line.quantity, stock_left: left, vendor_id: product.vendor_id, vendor_name: vendor?.name, is_available: product.status === 'published' && (left === null || left >= line.quantity) };
+    return { id: line.line_id, item_type: 'product', menu_item_id: null, product_id: product.id, variant_id: variant?.id || null, variant_name: variant?.name || '', name: product.name, price_rwf: price, image_url: product.image_url, quantity: line.quantity, stock_left: left, vendor_id: product.vendor_id, vendor_name: vendor?.name, is_available: product.status === 'published' && (left === null || left >= line.quantity), ...groceryItemFields({ quantity: line.quantity, unit: product.unit, unit_amount: product.unit_amount, substitution: service === 'grocery' ? line.substitution || 'similar' : null }) };
   }).filter(Boolean);
   const items = cart.items
     .filter((line) => !line.product_id)
@@ -1000,27 +1033,29 @@ function cartView(customerId) {
     }))
     .concat(productLines);
   return {
-    vendor: vendor ? { id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type, ordering: null } : null,
+    service,
+    services: ['food', 'grocery'].map((s) => ({ service: s, item_count: basketCount(customerId, s), vendor_id: cartsFor(s)[customerId]?.vendor_id || null, vendor_name: findVendor(cartsFor(s)[customerId]?.vendor_id)?.name || null })),
+    vendor: vendor ? { id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type, service: serviceOfVendor(vendor), ordering: null } : null,
     items,
     subtotal_rwf: items.reduce((sum, item) => sum + item.price_rwf * item.quantity, 0),
     delivery_fee_rwf: vendor ? feeForKm(distanceKm(KIGALI, vendorPoint(vendor))) : 0,
   };
 }
 
-function setCartLines(customerId, lines) {
+function setCartLines(customerId, lines, service = 'food') {
   const valid = lines.filter((line) => findItem(line.menu_item_id) && line.quantity > 0);
   // Store products stay in the same cart (one kitchen per cart).
   const productOf = (line) => (state.moduleData?.products || []).find((x) => x.id === line.product_id);
   const products = lines.filter((line) => line.product_id && productOf(line) && line.quantity > 0);
   const vendorId = valid.length ? findItem(valid[0].menu_item_id).vendor_id : products.length ? productOf(products[0]).vendor_id : null;
-  state.carts[customerId] = {
+  cartsFor(service)[customerId] = {
     vendor_id: vendorId,
     items: valid
       .filter((line) => findItem(line.menu_item_id).vendor_id === vendorId)
       .map((line) => ({ menu_item_id: line.menu_item_id, quantity: Math.min(99, Number(line.quantity)) }))
       .concat(products.filter((line) => productOf(line).vendor_id === vendorId).map((line) => ({ ...line, quantity: Math.min(99, Number(line.quantity)) }))),
   };
-  return cartView(customerId);
+  return cartView(customerId, service);
 }
 
 function wishlistView(customerId) {
@@ -1047,7 +1082,9 @@ function wishlistView(customerId) {
 }
 
 function createOrderFromCart(customer, body) {
-  const cart = cartView(customer.id);
+  // One basket per service: `service` says which one to check out.
+  const service = body.service === 'grocery' ? 'grocery' : 'food';
+  const cart = cartView(customer.id, service);
   if (!cart.items.length) fail(400, 'Your basket is empty.');
   const vendor = findVendor(cart.vendor.id);
   if (!vendor.is_open) fail(400, `${vendor.name} is closed right now.`);
@@ -1065,7 +1102,7 @@ function createOrderFromCart(customer, body) {
     customer_id: customer.id,
     vendor_id: vendor.id,
     driver_id: null,
-    items: cart.items.map(({ id, item_type, menu_item_id, product_id, variant_id, variant_name, name, price_rwf, quantity, image_url }) => ({ id: id || nextId('item'), item_type: item_type || 'menu', menu_item_id, product_id: product_id || null, variant_id: variant_id || null, variant_name: variant_name || '', name: variant_name ? `${name} (${variant_name})` : name, price_rwf, quantity, image_url, subtotal_rwf: price_rwf * quantity })),
+    items: cart.items.map(({ id, item_type, menu_item_id, product_id, variant_id, variant_name, name, price_rwf, quantity, image_url, unit, unit_amount, substitution }) => ({ id: nextId('item'), cart_line: id, item_type: item_type || 'menu', menu_item_id, product_id: product_id || null, variant_id: variant_id || null, variant_name: variant_name || '', name: variant_name ? `${name} (${variant_name})` : name, price_rwf, quantity, image_url, subtotal_rwf: price_rwf * quantity, ...(item_type === 'product' ? { unit, unit_amount, substitution } : {}) })),
     // Products in it are packed by the store (the store part of the order).
     store_status: cart.items.some((i) => i.item_type === 'product') ? 'pending' : null,
     subtotal_rwf: cart.subtotal_rwf,
@@ -1096,10 +1133,15 @@ function createOrderFromCart(customer, body) {
   for (const line of cart.items.filter((i) => i.item_type === 'product')) {
     const product = (state.moduleData?.products || []).find((x) => x.id === line.product_id);
     const target = product && (line.variant_id ? product.variants.find((v) => v.id === line.variant_id) : product);
-    if (product?.track_stock && target) target.stock = Math.max(0, target.stock - line.quantity);
+    if (product?.track_stock && target) {
+      target.stock = Math.max(0, target.stock - line.quantity);
+      state.moduleData.movements = state.moduleData.movements || [];
+      state.moduleData.movements.unshift({ id: nextId('mov'), product_id: product.id, delta: -line.quantity, reason: 'order', at: nowIso(), by: customer.name, note: '', order_number: `KL-${30000 + seq}`, variant_name: line.variant_name || '' });
+    }
   }
   state.orders.unshift(order);
-  state.carts[customer.id] = { vendor_id: null, items: [] };
+  order.service = service;
+  cartsFor(service)[customer.id] = { vendor_id: null, items: [] };
   notify(`vendor:${vendor.id}`, 'new_order', 'New order', `${customer.name} placed an order (${order.order_number}).`);
   return customerOrder(order);
 }
@@ -1204,7 +1246,7 @@ const customerRoutes = [
     const from = coordsOf(r.query);
     const dishes = liveItems().filter((item) => matches(item.name, q) || matches(item.description, q) || matches(categoryName(item.category_id), q));
     const vendors = visibleVendors().filter(
-      (v) => matches(v.name, q) || matches(v.description, q) || matches(vendorTypeLabel(v.vendor_type), q) || v.categories.some((c) => matches(categoryName(c), q)),
+      (v) => serviceOfVendor(v) === 'food' && (matches(v.name, q) || matches(v.description, q) || matches(vendorTypeLabel(v.vendor_type), q) || v.categories.some((c) => matches(categoryName(c), q))),
     );
     return {
       query: q,
@@ -1252,7 +1294,55 @@ const customerRoutes = [
     };
   }],
 
-  ['GET', '/vendors/types', () => ({ types: VENDOR_TYPES.map(({ code, label, description }) => ({ code, label, description })) })],
+  // ?service=food (default) | grocery | all, like the real API.
+  ['GET', '/vendors/types', (r) => {
+    const raw = r.query.get('service');
+    const list = raw === 'all' ? ALL_SELLER_TYPES : raw === 'grocery' ? ALL_SELLER_TYPES.filter((t) => t.service === 'grocery') : (serviceParam(r.query), VENDOR_TYPES);
+    const view = list.map(({ code, label, description, service }) => ({ code, label, description, service, default_categories: [] }));
+    return { vendor_types: view, types: view, services: SERVICES.map(({ code, label, description, sellerLabel }) => ({ code, label, description, seller_label: sellerLabel })) };
+  }],
+  // TAXI is closed in the demo, as on a server without TAXI_ENABLED.
+  ['GET', '/taxi/status', () => ({ open: false, seats_max: 8, contribution_max_rwf: 200000 })],
+  ...[
+    ['GET', '/taxi/driver'], ['POST', '/taxi/driver'], ['GET', '/taxi/driver/journeys'], ['POST', '/taxi/routes/preview'],
+    ['POST', '/taxi/journeys'], ['GET', '/taxi/journeys/:id'], ['PATCH', '/taxi/journeys/:id'], ['POST', '/taxi/journeys/:id/publish'],
+    ['POST', '/taxi/journeys/:id/cancel'], ['GET', '/taxi/journeys/:id/ride-requests'], ['POST', '/taxi/journeys/:id/offers'],
+    ['GET', '/taxi/search'], ['POST', '/taxi/journeys/:id/bookings'], ['GET', '/taxi/bookings'], ['GET', '/taxi/bookings/:id'],
+    ['POST', '/taxi/bookings/:id/:action'], ['POST', '/taxi/ride-requests'], ['GET', '/taxi/ride-requests'], ['POST', '/taxi/ride-requests/:id/cancel'],
+    ['GET', '/admin/taxi/drivers'], ['GET', '/admin/taxi/drivers/:id'], ['POST', '/admin/taxi/drivers/:id/review'],
+    ['POST', '/taxi/journeys/:id/start'], ['POST', '/taxi/journeys/:id/location'], ['POST', '/taxi/journeys/:id/complete'],
+    ['GET', '/taxi/bookings/:id/messages'], ['POST', '/taxi/bookings/:id/messages'], ['POST', '/taxi/bookings/:id/payment/check'],
+    ['GET', '/taxi/driver/earnings'], ['POST', '/taxi/driver/payouts'], ['GET', '/taxi/safety'], ['PUT', '/taxi/safety'],
+    ['POST', '/taxi/reports'], ['GET', '/taxi/shared/:token'],
+    ['GET', '/admin/taxi/overview'], ['GET', '/admin/taxi/journeys'], ['GET', '/admin/taxi/bookings'], ['POST', '/admin/taxi/bookings/:id/resolve'],
+    ['GET', '/admin/taxi/reports'], ['POST', '/admin/taxi/reports/:id'], ['GET', '/admin/taxi/payouts'],
+    ['POST', '/admin/taxi/payouts/:id/complete'], ['POST', '/admin/taxi/payouts/:id/fail'],
+  ].map(([method, path]) => [method, path, () => {
+    // Admin lists are empty in the demo (nobody drives); everything else: Taxi is closed.
+    const empty = {
+      '/admin/taxi/drivers': { items: [], counts: { pending: 0, approved: 0, rejected: 0, suspended: 0 } },
+      '/admin/taxi/journeys': { items: [] },
+      '/admin/taxi/bookings': { items: [] },
+      '/admin/taxi/reports': { items: [] },
+      '/admin/taxi/payouts': { items: [] },
+      '/admin/taxi/overview': {
+        open: false, drivers: {}, journeys: {}, bookings: {}, open_reports: 0, urgent_reports: 0,
+        money: { held_rwf: 0, drivers_owed_rwf: 0, collected_rwf: 0, platform_fees_rwf: 0, paid_out_rwf: 0 },
+        policy: { platform_fee_percent: 10, free_cancel_minutes: 60, late_cancel_fee_percent: 50, no_show_fee_percent: 50, dispute_window_hours: 72, min_payout_rwf: 1000, payment_methods: ['mobile_money', 'cash'] },
+      },
+    };
+    if (method === 'GET' && empty[path]) return empty[path];
+    if (path.startsWith('/admin/') && method === 'GET') return fail(404, 'Not found.', 'NOT_FOUND');
+    return fail(403, 'KitchenLink Taxi is not open yet.', 'TAXI_NOT_OPEN');
+  }]),
+  ['GET', '/home/services', () => ({
+    services: SERVICES.map(({ code, label, description, sellerLabel }) => ({
+      code, label, description, seller_label: sellerLabel,
+      available: code !== 'taxi',
+      status: code === 'taxi' ? 'coming_soon' : 'open',
+      ...(code === 'grocery' ? { seller_count: visibleVendors().filter((v) => serviceOfVendor(v) === 'grocery').length } : {}),
+    })),
+  })],
   ['GET', '/vendors/specials', (r) => {
     const from = coordsOf(r.query);
     return {
@@ -1315,23 +1405,28 @@ const customerRoutes = [
     return { area, street: '' };
   }],
 
-  ['GET', '/cart', (r) => cartView(me.customer(r).id)],
+  ['GET', '/cart', (r) => cartView(me.customer(r).id, serviceParam(r.query))],
   ['PUT', '/cart', (r) => setCartLines(me.customer(r).id, r.body.items || [])],
-  ['DELETE', '/cart', (r) => setCartLines(me.customer(r).id, [])],
+  ['DELETE', '/cart', (r) => setCartLines(me.customer(r).id, [], serviceParam(r.query))],
   ['POST', '/cart', (r) => {
     const customer = me.customer(r);
     if (r.body.product_id) {
       // A store product, in the same cart as the dishes (one kitchen per cart).
       const product = (state.moduleData?.products || []).find((x) => x.id === r.body.product_id && x.status === 'published') || fail(404, 'Product not found.');
       if (product.variants.length && !r.body.variant_id) fail(400, 'Pick an option (size, colour …).', 'VALIDATION_ERROR');
-      const current = state.carts[customer.id] || { vendor_id: null, items: [] };
-      if (current.vendor_id && current.vendor_id !== product.vendor_id && current.items.length) fail(409, 'Your cart already has items from another kitchen. Clear it first.', 'CART_VENDOR_CONFLICT');
+      // A grocery shop's products go in the grocery basket, a kitchen's in the food one.
+      const service = serviceOfVendor(findVendor(product.vendor_id));
+      const current = cartsFor(service)[customer.id] || { vendor_id: null, items: [] };
+      if (current.vendor_id && current.vendor_id !== product.vendor_id && current.items.length) {
+        fail(409, `Your ${service === 'grocery' ? 'grocery basket' : 'cart'} already has items from ${findVendor(current.vendor_id)?.name || 'another seller'}. Clear it before adding items from a different ${service === 'grocery' ? 'shop' : 'kitchen'}.`, 'CART_VENDOR_CONFLICT', { service });
+      }
       const lines = [...current.items];
       const same = lines.find((l) => l.product_id === product.id && (l.variant_id || null) === (r.body.variant_id || null));
-      if (same) same.quantity += Number(r.body.quantity) || 1;
-      else lines.push({ line_id: nextId('cartline'), product_id: product.id, variant_id: r.body.variant_id || null, quantity: Number(r.body.quantity) || 1 });
-      state.carts[customer.id] = { vendor_id: product.vendor_id, items: lines };
-      return cartView(customer.id);
+      const substitution = ['similar', 'none'].includes(r.body.substitution) ? r.body.substitution : undefined;
+      if (same) { same.quantity += Number(r.body.quantity) || 1; if (substitution) same.substitution = substitution; }
+      else lines.push({ line_id: nextId('cartline'), product_id: product.id, variant_id: r.body.variant_id || null, quantity: Number(r.body.quantity) || 1, substitution: substitution || 'similar' });
+      cartsFor(service)[customer.id] = { vendor_id: product.vendor_id, items: lines };
+      return cartView(customer.id, service);
     }
     const item = findItem(r.body.menu_item_id) || fail(404, 'That dish is no longer on the menu.');
     const cart = state.carts[customer.id] || { vendor_id: null, items: [] };
@@ -1344,12 +1439,15 @@ const customerRoutes = [
   }],
   ['PATCH', '/cart/:id', (r, p) => {
     const customer = me.customer(r);
-    const lines = (state.carts[customer.id]?.items || []).map((l) => (l.menu_item_id === p.id || l.line_id === p.id ? { ...l, quantity: Number(r.body.quantity) } : l));
-    return setCartLines(customer.id, lines);
+    const service = lineService(customer.id, p.id);
+    if (r.body.substitution !== undefined && !['similar', 'none'].includes(r.body.substitution)) fail(400, 'substitution must be similar or none.', 'VALIDATION_ERROR', { substitution: 'similar or none' });
+    const lines = (cartsFor(service)[customer.id]?.items || []).map((l) => (l.menu_item_id === p.id || l.line_id === p.id ? { ...l, quantity: Number(r.body.quantity), ...(r.body.substitution && l.product_id ? { substitution: r.body.substitution } : {}) } : l));
+    return setCartLines(customer.id, lines, service);
   }],
   ['DELETE', '/cart/:id', (r, p) => {
     const customer = me.customer(r);
-    return setCartLines(customer.id, (state.carts[customer.id]?.items || []).filter((l) => l.menu_item_id !== p.id && l.line_id !== p.id));
+    const service = lineService(customer.id, p.id);
+    return setCartLines(customer.id, (cartsFor(service)[customer.id]?.items || []).filter((l) => l.menu_item_id !== p.id && l.line_id !== p.id), service);
   }],
 
   ['GET', '/wishlist', (r) => wishlistView(me.customer(r).id)],
@@ -1380,11 +1478,40 @@ const customerRoutes = [
   ['POST', '/orders/checkout', (r) => createOrderFromCart(me.customer(r), r.body)],
   ['GET', '/orders', (r) => {
     const customer = me.customer(r);
-    const list = state.orders.filter((o) => o.customer_id === customer.id);
+    // Optional ?service=food|grocery; every order otherwise.
+    const service = r.query.get('service') ? serviceParam(r.query) : null;
+    const list = state.orders.filter((o) => o.customer_id === customer.id && (!service || (o.service || 'food') === service));
     const { page, limit, total, slice } = paginate(list, r.query, 50);
     return { orders: slice.map(customerOrder), meta: { page, limit, total } };
   }],
   ['GET', '/orders/:id', (r, p) => customerOrder(customerOwned(r, p.id))],
+  ['POST', '/orders/:id/review', (r, p) => {
+    const order = customerOwned(r, p.id);
+    if (order.status !== 'delivered') fail(409, 'You can review an order once you have received it.', 'ORDER_NOT_FINISHED');
+    if (order.my_review) fail(409, 'You already rated this order.', 'FEEDBACK_EXISTS');
+    const rating = Math.round(Number(r.body.rating));
+    if (!(rating >= 1 && rating <= 5)) fail(400, 'rating must be 1 to 5.', 'VALIDATION_ERROR', { rating: '1-5' });
+    order.my_review = { rating, comment: String(r.body.comment || '').slice(0, 1000) };
+    return { id: nextId('fb'), order_id: order.id, ...order.my_review };
+  }],
+  // GROCERIES: products of every grocery shop matching a search, cheapest per unit first.
+  ['GET', '/grocery/products', (r) => {
+    const q = String(r.query.get('q') || '').trim().toLowerCase();
+    if (q.length < 2) return { products: [] };
+    ensureModuleData(state);
+    const shops = new Map(state.vendors.filter((v) => serviceOfVendor(v) === 'grocery' && v.status === 'approved').map((v) => [v.id, v]));
+    return {
+      products: (state.moduleData?.products || [])
+        .filter((x) => shops.has(x.vendor_id) && x.status === 'published' && `${x.name} ${x.brand} ${x.description}`.toLowerCase().includes(q))
+        .map((x) => {
+          const shop = shops.get(x.vendor_id);
+          const left = !x.track_stock ? null : x.variants.length ? x.variants.reduce((n, v) => n + v.stock, 0) : x.stock;
+          return { id: x.id, name: x.name, brand: x.brand || '', image_url: x.image_url || '', price_rwf: x.price_rwf, unit: x.unit || 'piece', unit_amount: x.unit_amount || 1, step_label: quantityLabel(1, x.unit || 'piece', x.unit_amount || 1), unit_price_rwf: unitPrice(x.price_rwf, x.unit_amount || 1), has_variants: x.variants.length > 0, in_stock: left === null || left > 0, shop: { id: shop.id, name: shop.name, is_open: shop.is_open !== false, service: 'grocery' } };
+        })
+        .sort((a, b) => Number(b.in_stock) - Number(a.in_stock) || a.unit_price_rwf - b.unit_price_rwf)
+        .slice(0, Math.min(60, Number(r.query.get('limit')) || 30)),
+    };
+  }],
   ['GET', '/orders/:id/track', (r, p) => customerOrder(customerOwned(r, p.id))],
   ['POST', '/orders/:id/pay', (r, p) => {
     const order = customerOwned(r, p.id);
@@ -2062,9 +2189,32 @@ const adminRoutes = [
     const status = r.query.get('status');
     const byStatus = state.vendors.filter((v) => !status || v.status === status);
     const types = (r.query.get('vendor_type') || '').split(',').filter(Boolean);
-    const list = searchFilter(byStatus, r.query, ['name', 'phone', 'owner_name']).filter((v) => !types.length || types.includes(v.vendor_type));
+    const service = r.query.get('service');
+    const list = searchFilter(byStatus, r.query, ['name', 'phone', 'owner_name']).filter((v) => (!types.length || types.includes(v.vendor_type)) && (!service || serviceOfVendor(v) === service));
     const typeCounts = counts(byStatus, 'vendor_type');
     return { ...adminList(list.map(adminVendor), r.query), type_counts: Object.entries(typeCounts).map(([code, count]) => ({ code, count })) };
+  }],
+  ['GET', '/admin/grocery/products', (r) => {
+    admin(r);
+    ensureModuleData(state);
+    const shops = state.vendors.filter((v) => serviceOfVendor(v) === 'grocery');
+    const ids = new Set(shops.map((v) => v.id));
+    const q = String(r.query.get('search') || '').toLowerCase();
+    const status = r.query.get('status');
+    const shopId = r.query.get('shop_id');
+    const items = (state.moduleData?.products || [])
+      .filter((x) => ids.has(x.vendor_id) && (!shopId || x.vendor_id === shopId) && (!status || x.status === status) && (!q || x.name.toLowerCase().includes(q)))
+      .map((x) => ({ id: x.id, name: x.name, brand: x.brand || '', shop: { id: x.vendor_id, name: findVendor(x.vendor_id)?.name || '' }, status: x.status, price_rwf: x.price_rwf, step_label: quantityLabel(1, x.unit || 'piece', x.unit_amount || 1), stock_label: x.track_stock ? quantityLabel(x.variants.length ? x.variants.reduce((n, v) => n + v.stock, 0) : x.stock, x.unit || 'piece', x.unit_amount || 1) : 'not tracked', image_url: x.image_url || '', updated_at: x.created_at }));
+    return { shops: shops.map((v) => ({ id: v.id, name: v.name })), items };
+  }],
+  ['PATCH', '/admin/grocery/products/:id', (r, p) => {
+    admin(r);
+    if (!['archived', 'published'].includes(r.body.status)) fail(400, 'status must be archived or published.', 'VALIDATION_ERROR', { status: 'archived or published' });
+    if (r.body.status === 'archived' && !String(r.body.reason || '').trim()) fail(400, 'Say why the product is hidden (the shop sees it).', 'VALIDATION_ERROR', { reason: 'required' });
+    const product = (state.moduleData?.products || []).find((x) => x.id === p.id) || fail(404, 'Product not found.', 'PRODUCT_NOT_FOUND');
+    product.status = r.body.status;
+    if (product.status === 'archived') notify(`vendor:${product.vendor_id}`, 'general', `"${product.name}" was hidden by KitchenLink`, r.body.reason);
+    return { id: product.id, status: product.status };
   }],
   ['GET', '/admin/vendors/:id', (r, p) => {
     admin(r);
@@ -2364,12 +2514,14 @@ function publicPackage(pkg) {
 }
 
 /** Price one package for a number of guests (null when the guests don't fit). */
-function priceEvent(vendor, offer, pkg, guests, fulfillment, venue) {
+function priceEvent(vendor, offer, pkg, guests, fulfillment, venue, deliveryPrice = undefined) {
   const tier = pkg.tiers.find((t) => t.min_guests <= guests && guests <= t.max_guests);
   if (!tier) return null;
   const food = guests * tier.price_per_plate_rwf;
   const km = venue ? distanceKm(vendorPoint(vendor), venue) : null;
-  const delivery = fulfillment === 'pickup' ? 0 : km != null ? feeFromRanges(offer.delivery_fee_ranges, km) : null;
+  // The platform's automatic price; none while negotiation is needed or no venue is pinned.
+  const priced = deliveryPrice === undefined && venue ? priceBigEventDelivery(state, vendor, { latitude: venue.lat, longitude: venue.lng }) : deliveryPrice;
+  const delivery = fulfillment === 'pickup' ? 0 : priced?.status === 'automatic' ? priced.fee_rwf : null;
   const total = food + (delivery || 0);
   const deposit = Math.round((total * EVENT_DEPOSIT_PERCENT) / 100);
   return {
@@ -2399,6 +2551,7 @@ function eventVendors(query, from) {
   const guests = Number(query.get('guests')) || 0;
   const pickup = query.get('pickup') === '1';
   return visibleVendors()
+    .filter((vendor) => serviceOfVendor(vendor) === 'food')
     .map((vendor) => {
       const offer = eventOffer(vendor.id);
       if (!offer) return null;
@@ -2433,9 +2586,13 @@ function eventQuote(body) {
   const venue = body.delivery_location?.latitude != null
     ? { lat: body.delivery_location.latitude, lng: body.delivery_location.longitude }
     : null;
-  const quote = priceEvent(vendor, offer, pkg, guests, body.fulfillment, venue);
+  const pickup = body.fulfillment === 'pickup';
+  // Big-event delivery is priced by the platform (or agreed in a special delivery).
+  const delivery = pickup ? null : venue ? priceBigEventDelivery(state, vendor, { latitude: venue.lat, longitude: venue.lng }) : pendingDelivery(state, vendor);
+  const quote = priceEvent(vendor, offer, pkg, guests, body.fulfillment, venue, delivery);
   if (!quote) fail(400, `"${pkg.name}" is for ${range.min_guests}–${range.max_guests} guests.`, 'GUESTS_OUT_OF_RANGE');
   return {
+    delivery,
     vendor: { id: vendor.id, name: vendor.name, address: vendor.address, neighborhood: vendor.neighborhood },
     offer: {
       package: range,
@@ -2443,14 +2600,29 @@ function eventQuote(body) {
         id, name, min_guests: min, max_guests: max, from_price_per_plate_rwf: from,
       })),
       delivery_details: offer.delivery_details,
-      delivery_fee_ranges: offer.delivery_fee_ranges,
+      delivers: pendingDelivery(state, vendor).status !== 'unavailable',
     },
     quote,
   };
 }
 
 function createEventOrder(customer, body) {
-  const { vendor, offer, quote } = eventQuote(body);
+  const agreement = body.fulfillment !== 'pickup' && body.special_delivery_request_id
+    ? agreementFor(state, customer.id, body.special_delivery_request_id, body.vendor_id, fail)
+    : null;
+  // With an agreement the venue and fee are the agreed ones.
+  const { vendor, offer, quote, delivery } = eventQuote(agreement ? { ...body, delivery_location: undefined } : body);
+  if (agreement) {
+    quote.delivery_fee_rwf = agreement.agreed_fee_rwf;
+    quote.total_rwf = quote.food_total_rwf + agreement.agreed_fee_rwf;
+    quote.deposit_rwf = Math.round((quote.total_rwf * EVENT_DEPOSIT_PERCENT) / 100);
+    quote.balance_rwf = quote.total_rwf - quote.deposit_rwf;
+    body = { ...body, delivery_location: { ...agreement.delivery_location } };
+  } else if (body.fulfillment !== 'pickup') {
+    if (delivery?.status === 'unavailable') fail(409, delivery.message, 'BIG_EVENT_DELIVERY_UNAVAILABLE');
+    if (delivery?.status === 'negotiation_required') fail(409, delivery.message, 'SPECIAL_DELIVERY_REQUIRED', { reasons: delivery.reasons, reason_messages: delivery.reason_messages });
+    if (delivery?.status !== 'automatic') fail(400, 'Pin the event venue on the map first.', 'VALIDATION_ERROR');
+  }
   const eventAt = new Date(body.event_at);
   if (Number.isNaN(eventAt.getTime()) || eventAt.getTime() < Date.now() + (EVENT_MIN_LEAD_HOURS - 1) * 3600_000) {
     fail(400, `Big events must be booked at least ${EVENT_MIN_LEAD_HOURS / 24} days ahead.`);
@@ -2505,6 +2677,7 @@ function createEventOrder(customer, body) {
     },
   };
   state.orders.unshift(order);
+  if (agreement) useAgreement(state, agreement, order.id);
   notify(`vendor:${vendor.id}`, 'new_order', 'New big-event booking', `${customer.name} booked "${pkg.name}" for ${quote.guests} guests.`);
   return customerOrder(order);
 }
@@ -2533,6 +2706,41 @@ function nationwideView(vendor) {
 }
 
 const extraCustomerRoutes = [
+  // Changing the phone number or verifying an email: a code, then the code back.
+  ['POST', '/auth/me/phone/send-code', (r) => {
+    const customer = me.customer(r);
+    const phone = String(r.body?.phone_number || '').trim();
+    if (!/^\+?\d{9,15}$/.test(phone.replace(/\s/g, ''))) fail(400, 'Enter a valid phone number.', 'VALIDATION_ERROR', { phone_number: 'invalid' });
+    if (phone === customer.phone_number) fail(409, 'This is already your phone number.', 'PHONE_UNCHANGED');
+    customer.pending_phone_number = phone;
+    return { pending_phone_number: phone, channel: 'sms', identifier_type: 'phone', sent_to: phone, expires_in_seconds: 300, resend_after_seconds: 30, dev_otp: DEMO_OTP };
+  }],
+  ['POST', '/auth/me/phone/verify', (r) => {
+    const customer = me.customer(r);
+    if (!customer.pending_phone_number) fail(400, 'Ask for a code first.', 'NO_PENDING_CHANGE');
+    checkOtp(r.body?.code);
+    customer.phone_number = customer.pending_phone_number;
+    delete customer.pending_phone_number;
+    return { customer };
+  }],
+  ['POST', '/auth/me/email/send-code', (r) => {
+    const customer = me.customer(r);
+    const email = String(r.body?.email || customer.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'Enter a valid email address.', 'VALIDATION_ERROR', { email: 'invalid' });
+    customer.pending_email = email;
+    return { pending_email: email, channel: 'email', identifier_type: 'email', sent_to: email, expires_in_seconds: 300, resend_after_seconds: 30 };
+  }],
+  ['POST', '/auth/me/email/verify', (r) => {
+    const customer = me.customer(r);
+    if (!customer.pending_email) fail(400, 'Ask for a code first.', 'NO_PENDING_CHANGE');
+    checkOtp(r.body?.code);
+    customer.email = customer.pending_email;
+    customer.email_verified = true;
+    delete customer.pending_email;
+    return { customer, verified_email: customer.email };
+  }],
+  // Mobile money is confirmed at once in the demo, so a check just returns the order.
+  ['POST', '/orders/:id/payment/check', (r, p) => customerOrder(customerOwned(r, p.id))],
   ['GET', '/geo/route', (r) => {
     const q = r.query;
     return routeBetween({ lat: Number(q.get('from_lat')), lng: Number(q.get('from_lng')) }, { lat: Number(q.get('to_lat')), lng: Number(q.get('to_lng')) });
@@ -2595,6 +2803,20 @@ const extraCustomerRoutes = [
 ];
 
 const extraVendorRoutes = [
+  ['GET', '/vendor/menu/categories', (r) => {
+    me.vendor(r);
+    return { categories: state.categories.map((c) => ({ id: c.id, name: c.name, icon_url: c.icon_url || null, vendor_types: c.vendor_types || [], created_by_vendor_id: c.created_by_vendor_id || null })) };
+  }],
+  // The demo kitchen has no customer records (the list is empty).
+  ['GET', '/vendor/customers/:id', (r) => {
+    me.vendor(r);
+    fail(404, 'Customer not found.', 'CUSTOMER_NOT_FOUND');
+  }],
+  // Demo tables have nobody seated, so no seat owes anything.
+  ['GET', '/vendor/tables/:id/seat-balances', (r, p) => {
+    me.vendor(r);
+    return { table_id: p.id, table_session_id: null, seats: [] };
+  }],
   ['GET', '/vendor/event-package', (r) => savedEventPackage(me.vendor(r).id)],
   ['PUT', '/vendor/event-package', (r) => {
     const vendor = me.vendor(r);
@@ -2976,6 +3198,23 @@ function nearbyDrivers(order, query) {
 }
 
 const extraAdminRoutes = [
+  ['PUT', '/admin/orders/:id/commission', (r, p) => {
+    admin(r);
+    const order = findOrder(p.id);
+    const b = r.body || {};
+    const clearing = b.percent === null || b.percent === '';
+    const percent = clearing ? null : Number(b.percent);
+    if (!clearing && (typeof b.percent === 'boolean' || !Number.isFinite(percent) || percent < 0 || percent > 100)) {
+      fail(400, 'percent must be a number from 0 to 100.', 'VALIDATION_ERROR', { percent: 'invalid' });
+    }
+    const reason = typeof b.reason === 'string' ? b.reason.trim().slice(0, 300) : '';
+    if (!reason) fail(400, 'Say why this order gets a different commission.', 'VALIDATION_ERROR', { reason: 'required' });
+    if (order.status === 'delivered') fail(409, 'The kitchen has already been paid for this order, so its commission can no longer change.', 'COMMISSION_LOCKED');
+    if (order.status === 'cancelled') fail(409, 'This order was refunded, so it has no commission to change.', 'COMMISSION_LOCKED');
+    order.commission_override = percent == null ? null : { percent, reason, set_at: nowIso() };
+    const split = moneySplit(order);
+    return { order: adminOrder(order), commission: { percent: split.percent, override: percent != null, commissionRwf: split.commission, vendorPayout: split.payout } };
+  }],
   ['POST', '/admin/auth/verify-2fa', (r) => {
     checkOtp(r.body.code);
     return { token: TOKENS.admin, admin: adminProfile() };
@@ -3532,6 +3771,8 @@ const ROUTES = [
       return { token: TOKENS.vendor, vendor: vendorAccount(findVendor(vendorId)), staff: { id: staff.id, name: staff.name, username: staff.username } };
     },
   }),
+  // Big-event delivery: coverage, platform pricing and special delivery negotiations.
+  ...bigEventDeliveryRoutes({ getState: () => state, me, fail, nowIso, findVendor, findCustomer, admin, eventOffer, notify }),
   // Optional kitchen modules: store, programmes, report previews, module settings.
   ...moduleRoutes({ getState: () => state, me, fail, nextId, nowIso, findVendor }),
   ...customerRoutes,
@@ -3601,7 +3842,7 @@ export function handle(request) {
         console.error('[demo api]', method, request.path, error);
         return { status: 500, body: { error: { message: 'The demo backend hit an error. Try resetting the demo data.' } } };
       }
-      return { status: error.status, body: { error: { code: error.code, message: error.message } } };
+      return { status: error.status, body: { error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } } };
     }
   }
   return {

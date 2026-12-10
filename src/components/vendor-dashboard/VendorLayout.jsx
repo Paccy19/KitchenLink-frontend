@@ -208,15 +208,25 @@ const VIEW_ONLY = {
 };
 const ALWAYS = ['/vendor-dashboard', '/vendor-dashboard/inbox'];
 
+// Kitchen-only pages: a grocery shop sells products from its Store, with no
+// menu, cooking queue, tables or big events.
+const FOOD_ONLY = new Set([
+  '/vendor-dashboard/kitchen', '/vendor-dashboard/floor', '/vendor-dashboard/my-tables', '/vendor-dashboard/take-order',
+  '/vendor-dashboard/tables', '/vendor-dashboard/bookings', '/vendor-dashboard/reservations', '/vendor-dashboard/menu',
+  '/vendor-dashboard/big-events', '/vendor-dashboard/special-deliveries', '/vendor-dashboard/delivery-coverage',
+]);
+
 /**
  * The dashboard pages this person gets, in sidebar order: only those their
  * permissions are for. Overview stays: for staff it is their day (clocking in, their tasks).
  */
 export function useVendorPages() {
-  const { workspace, can, allowed, routeAccess, isKitchenAdmin } = useVendor();
+  const { workspace, can, allowed, routeAccess, isKitchenAdmin, vendor } = useVendor();
   const { isOn } = useKitchenModules();
   const held = Object.keys(workspace?.permissions || {});
+  const grocery = vendor?.service === 'grocery';
   const loads = (item) =>
+    !(grocery && FOOD_ONLY.has(item.to)) &&
     (!item.module || isOn(item.module)) &&
     (item.route && routeAccess ? allowed(item.route) : !item.perm || item.perm.some((permission) => can(permission)));
   const pages = NAV.filter(loads);

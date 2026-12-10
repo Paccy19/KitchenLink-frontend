@@ -133,14 +133,25 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 
 ### /cart
 
+One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one grocery shop), checked out separately. A line's basket is its seller's service. Without `?service`, requests use the food basket (older apps keep working). Every cart reply has `service` (the basket shown) and `services: [{ service, item_count, vendor_id, vendor_name }]` for both baskets. A second seller in the same basket is refused: 409 `CART_VENDOR_CONFLICT` with `details.service`.
+
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| DELETE | `/cart` | Customer | `clearRemoteCart` |  |
-| GET | `/cart` | Customer | `fetchCart` |  |
-| POST | `/cart` | Customer | `addCartItem` |  |
+| DELETE | `/cart` | Customer | `clearRemoteCart` | Query: `service=food\|grocery` (default food). Empties that basket only. |
+| GET | `/cart` | Customer | `fetchCart` | Query: `service=food\|grocery` (default food). |
+| POST | `/cart` | Customer | `addCartItem` | A dish goes in the food basket; a product goes in its seller's basket (a grocery shop's products in the grocery basket). The reply is that basket. |
 | PUT | `/cart` | Customer | `replaceRemoteCart` |  |
 | DELETE | `/cart/:menuItemId` | Customer | `removeCartItem` |  |
-| PATCH | `/cart/:menuItemId` | Customer | `updateCartItem` |  |
+| PATCH | `/cart/:menuItemId` | Customer | `updateCartItem` | `{ quantity, substitution? }`. `substitution` (`similar`\|`none`) only changes a product line. |
+
+**Groceries in the cart.** `POST /cart` with a product also takes `substitution: similar|none` (default `similar`): what the shop does if the item runs out (replace it with something similar, never for more; or take it off and refund it). Product lines carry `unit`, `unit_amount`, `quantity_label` (e.g. `1.5 kg`) and `substitution`. Quantities stay whole numbers of steps: 3 × 0.5 kg = 1.5 kg; `price_rwf` is the price of one step.
+
+### /grocery
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/grocery/products` | None | `searchGroceryProducts` | Query `q` (2+ letters) or `category` (a category name), `limit` (≤ 60, default 30). Products of every open grocery shop, in stock first, then cheapest per unit: `{ products: [{ id, name, brand, image_url, price_rwf, unit, unit_amount, step_label, unit_price_rwf, has_variants, in_stock, shop: { id, name, is_open, service } }] }`. |
+| POST | `/orders/:id/review` | Customer | `reviewOrder` | `{ rating 1–5, comment? }`, once, after the order is delivered (409 `ORDER_NOT_FINISHED`, 409 `FEEDBACK_EXISTS`). Food or groceries; the seller's rating follows. `GET /orders/:id` and the order list then have `my_review: { rating, comment }` (null before). |
 
 ### /chats
 
@@ -166,11 +177,12 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
+| GET | `/home/services` | Public | `fetchHomeServices` | Food, Groceries and Taxi, in order: `{ services: [{ code, label, seller_label, description, available, status: 'open'\|'coming_soon', seller_count? }] }`. Taxi is `coming_soon` until the server sets `TAXI_ENABLED=true`. |
 | GET | `/home/categories` | Public | `fetchCategories` | Active categories with an available menu item from a live kitchen. |
 | GET | `/home/dishes` | Public | `fetchDishes` | Query: `page&limit&category&sort`. Returns available dishes from active kitchens (including closed kitchens), plus `{ page, limit, total, has_more, sort, category_id }`; sorts: `recommended`, `price_asc`, `price_desc`, `rating`, `delivery_time`. |
 | GET | `/home/feed` | Public | `fetchHomeFeed` | Query: `lat={lat}&lng={lng}`. Combined home screen payload: categories + featured/nearby kitchens + popular dishes for the given coordinates. |
 | GET | `/home/search` | Public | `searchHome` | Query: `q={query}&lat={lat}&lng={lng}`. |
-| GET | `/home/vendors` | Public | `fetchAllVendors` | Query: `lat&lng&category_id&sort&page&limit`. every kitchen in the system, near or far; with lat/lng the nearby ones (`is_nearby`) come first. |
+| GET | `/home/vendors` | Public | `fetchAllVendors` | Query: `service&lat&lng&category_id&sort&page&limit`. `service=grocery` lists grocery shops; otherwise (default `food`) kitchens only. Every seller list (`/home/vendors*`, `/home/feed`, `/home/search`, `/vendors`) is scoped this way, and each seller carries `service`. A `vendor_type` of another service is a 400. Every kitchen in the system, near or far; with lat/lng the nearby ones (`is_nearby`) come first. |
 | GET | `/home/vendors/map` | Public | `fetchMapVendors` | Query: `lat&lng&category_id`. every kitchen whose store is open, at any distance, for exploring on the map. With lat/lng each has `distance_km` and they come nearest first. |
 | GET | `/home/vendors/nearby` | Public | `fetchNearbyVendors` | Query: `lat&lng&radius&category_id&sort&page&limit`. lat:number\|string, lng:number\|string, radius?:number, category_id?:string, sort?:'distance'\|'rating', page?:number, limit?:number }} params |
 
@@ -186,7 +198,7 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/orders` | Customer | `fetchOrders` | Each order's `vendor` includes `phone`, so the customer can call a kitchen they ordered from. |
+| GET | `/orders` | Customer | `fetchOrders` | Each order's `vendor` includes `phone`, so the customer can call a kitchen they ordered from. Every order has `service` (`food` or `grocery`); optional query `service` lists one service's orders. |
 | GET | `/orders/:orderId` | Customer | `fetchOrder` | Same order shape (with `vendor.phone`). |
 | POST | `/orders/:orderId/cancel` | Customer | `cancelRemoteOrder` |  |
 | POST | `/orders/:orderId/changes` | Customer | `changeOrderItem` | `{ item_id, quantity }`: fewer of a dish, or `0` to take it off (more is a new order: `409 ORDER_ADD_SEPARATELY`). Not started by its department: changes now (a paid app order is refunded the difference, `Refund.kind` `order_change`; a bill paid at the restaurant goes down). Being made: a request the department answers (`change_requests`). Made: `409 ITEM_ALREADY_MADE`. Also `409 LAST_ITEM` (paid app order: cancel instead), `CHANGE_PENDING`, `ORDER_ALREADY_PAID`, `PAYMENT_PENDING`. Returns the order detail plus `change_result: { result: changed\|asked\|cancelled, refund_rwf }`. Order items carry `id` (the order line) and `change: { mode: now\|ask\|null, reason }`; orders carry `changes: [{ id, item_id, item_name, summary, quantity_from, quantity_to, status: pending\|approved\|declined, status_label, answer_note, refund_rwf, created_at, answered_at }]`. |
@@ -200,7 +212,7 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 | POST | `/orders/:orderId/switch-to-delivery` | Customer | `switchOrderToDelivery` |  |
 | POST | `/orders/:orderId/switch-to-delivery/quote` | Customer | `quoteSwitchToDelivery` | A pickup order the customer now wants delivered: price it, then pay the fee and switch. |
 | GET | `/orders/:orderId/track` | Customer | `fetchOrderTracking` |  |
-| POST | `/orders/checkout` | Customer | `createOrder` |  |
+| POST | `/orders/checkout` | Customer | `createOrder` | Body `service` (`food`, the default, or `grocery`) picks the basket to check out; only that basket is emptied. The order's `service` is its seller's. |
 | POST | `/orders/event-checkout` | Customer | `createEventOrder` |  |
 | POST | `/orders/event-quote` | Public | `fetchEventQuote` | Big events: a kitchen's offer and price (guests, delivery or pick-up, venue), then the order. |
 | GET | `/orders/payment-methods` | Public | `fetchPaymentMethods` |  |
@@ -224,7 +236,65 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 | GET | `/vendors/:vendorId/delivery-quote` | Public | `fetchDeliveryQuote` | Query: `lat&lng`. Delivery fee priced by road distance from the kitchen to the drop-off. |
 | GET | `/vendors/offers` | Public | `fetchVendorOffers` | Query: `lat&lng`. upcoming "Offer Days" from every kitchen, soonest first. |
 | GET | `/vendors/specials` | Public | `fetchVendorSpecials` | Query: `lat&lng`. Active "Tomorrow's Special" announcements across nearby kitchens. |
-| GET | `/vendors/types` | Public | `fetchVendorTypes` | every kitchen type with its label and description. |
+| GET | `/vendors/types` | Public | `fetchVendorTypes` | Query: `service=food\|grocery\|all` (default food). The business types a seller can register as, each with `service`, plus `services`. Food types: home_cook, restaurant, cafe, bakery, caterer, food_truck, chef, meal_prep, juice_drinks, other. Grocery types: supermarket, grocery_shop, fresh_produce, butchery, dairy_shop, other_grocery. |
+
+### /taxi (route-based ride sharing)
+
+Drivers publish journeys they are already making; passengers find journeys whose **road route** passes their pickup and drop-off and ask for seats, or post a ride request that drivers can answer. One customer account, both modes. Every route except `/taxi/status` answers 403 `TAXI_NOT_OPEN` until the server sets `TAXI_ENABLED=true`. Contact stays inside KitchenLink: passengers see the driver's first name, photo, rating and car; drivers see passengers' first names; no phone numbers. Places are `{ latitude, longitude, address|label }` in Rwanda. Money is whole RWF: a booking's `contribution_rwf` = seats × the journey's `contribution_rwf`, fixed when the passenger asks.
+
+Booking statuses: `requested` → `accepted` (driver; seats are taken from the journey atomically, never below 0, with the detour) → `confirmed` (passenger; chooses `mobile_money` or `cash`) → `driver_arriving` → `picked_up` (the passenger's 4-digit `pickup_code`, shown only to them) → `completed`. Also `no_show` (driver, once the trip started), `declined`, `cancelled` (seats come back), `expired`, and `disputed` (either side, within `TAXI_DISPUTE_WINDOW_HOURS`; an admin resolves it). Each booking has `allowed_actions` for the viewer (`role`), `can_message`, `cancellation_fee_rwf` (what cancelling now costs the passenger) and, during the trip, `driver_location` (passenger).
+
+Journeys: `draft` → `published` → `in_progress` (start, from an hour before departure; unanswered requests expire, unconfirmed seats are released) → `completed` (every waiting passenger must be picked up or marked no-show first: 409 `PASSENGERS_WAITING`).
+
+Money (one set of books with orders: Payment, Refund, Withdrawal, Transaction; the platform ledger counts taxi money): mobile money is collected at confirmation (Paypack, or simulated in development) and held; at drop-off the driver's balance gets the contribution minus `TAXI_PLATFORM_FEE_PERCENT`. Cash: the driver keeps it and the fee comes off their balance (it may go below zero). Passenger cancels later than `TAXI_FREE_CANCEL_MINUTES` before departure: `TAXI_LATE_CANCEL_FEE_PERCENT` goes to the driver; no-show: `TAXI_NO_SHOW_FEE_PERCENT`; the rest (and everything when the driver cancels) is refunded through the normal refunds queue (`kind: 'taxi_booking'`, `taxi_booking_id`).
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/taxi/status` | Public | `taxiApi.status` | `{ open, seats_max, contribution_max_rwf, matching }`. |
+| GET | `/taxi/driver` | Customer | `taxiApi.driver` | `{ driver: {…status: pending\|approved\|rejected\|suspended, vehicle, documents} \| null, can_publish }`. |
+| POST (multipart) | `/taxi/driver` | Customer | `taxiApi.applyDriver` | Become a driver or resend while pending/rejected: `full_name`, `national_id_number` (16 digits), `licence_number`, `licence_expiry` (future), `vehicle` JSON `{ make, model, colour, plate_number, year, seats 1-8 }`; files `licence`, `national_id`, `vehicle_registration` (required the first time, private), `insurance`, `profile_photo`. Needs a phone on the account (400 `PHONE_REQUIRED`). Status becomes `pending`; admins are told. |
+| GET | `/taxi/driver/journeys` | Customer | `taxiApi.myJourneys` | Query `scope=upcoming\|past`. Each with `requests_waiting`, `passengers_confirmed`. |
+| POST | `/taxi/routes/preview` | Customer | `taxiApi.previewRoute` | `{ origin, destination }` → `{ route: [[lng,lat]…], distance_m, duration_s, source }`. |
+| POST | `/taxi/journeys` | Customer (verified driver) | `taxiApi.createJourney` | `{ origin, destination, departure_at \| leave_now, seats (≤ car), contribution_rwf, max_detour_m, pickup_points[], dropoff_points[] (≤5 each), notes, publish (default true) }`. 403 `DRIVER_NOT_REGISTERED` / `DRIVER_NOT_VERIFIED`. The server computes the road route. |
+| GET | `/taxi/journeys/:id` | Public / Customer | `taxiApi.journey` | The driver gets `bookings`, `allowed_actions`; others the public view plus `my_booking`. |
+| PATCH | `/taxi/journeys/:id` | Customer (driver) | `taxiApi.updateJourney` | Before any seat is accepted (409 `JOURNEY_HAS_PASSENGERS`). A new route or time declines waiting requests. |
+| POST | `/taxi/journeys/:id/publish` | Customer (driver) | `taxiApi.publishJourney` | Draft → published; the driver is told about waiting ride requests that fit. |
+| POST | `/taxi/journeys/:id/cancel` | Customer (driver) | `taxiApi.cancelJourney` | `{ reason }`. Every passenger is told; seats are released. |
+| GET | `/taxi/journeys/:id/ride-requests` | Customer (driver) | `taxiApi.journeyRideRequests` | Open ride requests that fit this route, best first. |
+| POST | `/taxi/journeys/:id/offers` | Customer (driver) | `taxiApi.offerSeats` | `{ ride_request_id }`: a booking `accepted` with seats held; the passenger confirms. 409 `REQUEST_NOT_OPEN` if another driver took it. |
+| GET | `/taxi/search` | Public / Customer | `taxiApi.search` | Query `from_lat&from_lng&to_lat&to_lng&at&seats&time_flex_minutes&pickup_flex_m&dropoff_flex_m`. Ranked `results[]`: `{ journey (with driver), suggested_pickup, suggested_dropoff, walk_to_pickup_m, walk_from_dropoff_m, overlap, detour_m, detour_s, driver_at_pickup, time_difference_min, score }`. Matching: pickup and drop-off near the route, same direction, overlap ≥ `TAXI_MIN_OVERLAP`, detour within the driver's limit (all passengers together), the driver at the pickup within the time window. Thresholds: `TAXI_*` settings. |
+| POST | `/taxi/journeys/:id/bookings` | Customer | `taxiApi.requestSeats` | `{ seats, pickup, dropoff, message }` → booking `requested`. 409 `OWN_JOURNEY`, `BOOKING_EXISTS` (with `details.booking_id`), `NOT_ENOUGH_SEATS`, `TRIP_NOT_ON_ROUTE`, `JOURNEY_NOT_AVAILABLE`. |
+| GET | `/taxi/bookings` | Customer | `taxiApi.bookings` | The passenger's bookings, `scope=active\|past`, each with its journey and driver. |
+| GET | `/taxi/bookings/:id` | Customer (passenger or driver) | `taxiApi.booking` | With `role`, `journey`, `history`. 404 for anyone else. |
+| POST | `/taxi/bookings/:id/accept` | Customer (driver) | `taxiApi.bookingAction` | Takes the seats (409 `NOT_ENOUGH_SEATS` when they or the detour no longer fit). |
+| POST | `/taxi/bookings/:id/decline` | Customer (driver, or the passenger for a driver's offer) | `taxiApi.bookingAction` | `{ reason }`. |
+| POST | `/taxi/bookings/:id/confirm` | Customer (passenger) | `taxiApi.bookingAction` | After the driver accepted. |
+| POST | `/taxi/bookings/:id/cancel` | Customer (either) | `taxiApi.bookingAction` | `{ reason }`; seats come back. |
+| POST | `/taxi/bookings/:id/suggest-pickup` | Customer (driver) | `taxiApi.bookingAction` | `{ latitude, longitude, label }` near the passenger's pickup. |
+| POST | `/taxi/bookings/:id/use-suggested-pickup` | Customer (passenger) | `taxiApi.bookingAction` | The pickup becomes the driver's suggestion. |
+| POST | `/taxi/bookings/:id/confirm` | Customer (passenger) | `taxiApi.confirm` | `{ payment_method: mobile_money\|cash, phone }`. May return `payment_error` (the seat is confirmed; pay again). |
+| POST | `/taxi/bookings/:id/pay` | Customer (passenger) | `taxiApi.pay` | Try mobile money again, or switch to cash. 409 `PAYMENT_PENDING`; 502 `PAYMENT_PROVIDER_UNAVAILABLE`. |
+| POST | `/taxi/bookings/:id/payment/check` | Customer | `taxiApi.checkPayment` | Asks Paypack when its webhook is late. |
+| POST | `/taxi/bookings/:id/arriving` | Customer (driver) | `taxiApi.bookingAction` | Journey in progress. |
+| POST | `/taxi/bookings/:id/pick-up` | Customer (driver) | `taxiApi.pickUp` | `{ code }`: 400 `WRONG_PICKUP_CODE`. |
+| POST | `/taxi/bookings/:id/drop-off` | Customer (driver) | `taxiApi.bookingAction` | Completed and paid out. |
+| POST | `/taxi/bookings/:id/no-show` | Customer (driver) | `taxiApi.bookingAction` | `{ note }`; not before the pickup time (409 `TOO_EARLY`) unless the driver said they were arriving. |
+| POST | `/taxi/bookings/:id/rate` | Customer (either) | `taxiApi.rate` | `{ stars 1-5, comment }`, once each way after a completed ride (409 `ALREADY_RATED`). Drivers' `rating` is the passengers' average; drivers see passengers' average too. |
+| POST | `/taxi/bookings/:id/dispute` | Customer (either) | `taxiApi.dispute` | `{ reason (≥10 chars) }`: completed, no-show or a cancellation with a fee. |
+| GET / POST | `/taxi/bookings/:id/messages` | Customer (either) | `taxiApi.messages` / `sendMessage` | `{ body }`; phone numbers are replaced by `[number hidden]`. Open while the ride is live and 24 h after. |
+| POST | `/taxi/bookings/:id/share` | Customer (passenger) | `taxiApi.share` | `{ token, url }` for someone they trust. |
+| GET | `/taxi/shared/:token` | Public | `taxiApi.shared` | Driver's first name and photo, car and plate, route, status, the car's position during the trip. 404 once the ride is over. |
+| POST | `/taxi/bookings/:id/sos` | Customer (either) | `taxiApi.sos` | An urgent report for admins and, for passengers, an SMS with the ride's link to their emergency contact. Returns `emergency_numbers` (112, 912). |
+| GET / PUT | `/taxi/safety` | Customer | `taxiApi.safety` / `updateSafety` | `{ emergency_contact: { name, phone } \| null }`. |
+| POST | `/taxi/reports` | Customer | `taxiApi.report` | `{ booking_id, category: unsafe_driving\|harassment\|wrong_vehicle\|no_show\|overcharging\|payment\|other, details }` about the other side. |
+| POST | `/taxi/journeys/:id/start` | Customer (driver) | `taxiApi.startJourney` | 409 `TOO_EARLY` more than an hour before departure. |
+| POST | `/taxi/journeys/:id/location` | Customer (driver) | `taxiApi.sendLocation` | `{ latitude, longitude }` during the trip (at most 30 a minute). |
+| POST | `/taxi/journeys/:id/complete` | Customer (driver) | `taxiApi.completeJourney` | 409 `PASSENGERS_WAITING` with `details.bookings`. |
+| GET | `/taxi/driver/earnings` | Customer (driver) | `taxiApi.earnings` | `{ balance_rwf, total_earned_rwf, min_payout_rwf, platform_fee_percent, rides[], payouts[] }`. |
+| POST | `/taxi/driver/payouts` | Customer (driver) | `taxiApi.requestPayout` | `{ amount_rwf, phone }`; taken from the balance at once (409 `INSUFFICIENT_BALANCE`). Sent by an admin with a reference. |
+| POST | `/taxi/ride-requests` | Customer | `taxiApi.createRideRequest` | `{ origin, destination, earliest_at, latest_at, seats, pickup_flex_m, dropoff_flex_m, note }` (at most 3 open). Drivers whose journeys fit are told; the reply lists `matching_journeys`. |
+| GET | `/taxi/ride-requests` | Customer | `taxiApi.rideRequests` |  |
+| POST | `/taxi/ride-requests/:id/cancel` | Customer | `taxiApi.cancelRideRequest` |  |
 
 ### /tables (table QR codes)
 
@@ -290,7 +360,7 @@ Called from `src/api/vendorApi.js` (45 endpoints). The function names are in tha
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
 | GET | `/vendor/auth/me` | Kitchen | `me` |  |
-| POST (multipart form) | `/vendor/auth/register` | Public | `register` |  |
+| POST (multipart form) | `/vendor/auth/register` | Public | `register` | Optional `service` (`food` or `grocery`, what the seller sells) must match `vendor_type`'s service. A grocery shop starts with its store on (it can't switch it off). A type change never moves a seller between services. |
 | POST | `/vendor/auth/send-otp` | Public | `sendLoginOtp` |  |
 | POST | `/vendor/auth/verify-otp` | Public | `verifyLoginOtp` |  |
 
@@ -416,7 +486,7 @@ Called from `src/api/kitchenApi.js` with the kitchen session. Responses are raw 
 
 | Method | Path | Permission | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/orders/:id` (and order lists) | Customer | `order` | Also `contents`: `food`, `products` or `mixed` (dishes, store products or both), so tracking says "Preparing your products" or "your order" rather than "your food"; `status_label` follows it. |
+| GET | `/orders/:id` (and order lists) | Customer | `order` | Also `contents`: `food`, `products` or `mixed` (dishes, store products or both), so tracking says "Preparing your products" or "your order" rather than "your food"; `status_label` follows it (grocery orders: "Sent to the shop", "Packing your groceries"…). Items carry `unit`, `unit_amount`, `quantity_label`, `substitution` and `substituted_for` (the name of the item a replacement stands in for). |
 | GET | `/vendor/workspace` | Kitchen | `workspace` | `{ actor, is_owner, is_admin, permissions: { key: 'all' or [department ids] }, departments, counts: { new_work, queue, ready_orders, open_invoices, tables, staff }, settings }`. Polled for badges. `new_work`: this person's tickets (or, without a queue, orders) nobody has accepted; the dashboard chimes while it is above 0. |
 | GET | `/vendor/permissions` | Kitchen | `permissions` | Permission groups, department categories, payment timings. |
 | GET | `/vendor/operations` | Kitchen | `operations` | `{ payment_timing, table_ordering_enabled, allow_partial_service, inventory_auto_deduct, delivery: { own_couriers_first, courier_window_minutes } }`. With `own_couriers_first`, a paid nearby delivery order is kept for the kitchen's couriers and offered to them (alert, SMS, `counts.deliveries_to_take`) once the kitchen or the store accepts it, for `courier_window_minutes` (1–60), before KitchenLink workers; until then `GET /vendor/deliveries` shows it as `courier_status: waiting_acceptance`; `delivery` is saved with delivery.settings or settings.operational_rules. |
@@ -746,6 +816,33 @@ Called from `src/api/adminApi.js` (91 endpoints). The function names are in that
 | GET | `/admin/deliveries/:deliveryId/live` | Admin | `deliveryLive` | One delivery's rider position, route and ETA. |
 | GET | `/admin/deliveries/live` | Admin | `liveDeliveries` |  |
 
+### /admin/grocery
+
+Grocery shops themselves are managed with the other sellers: `GET /admin/vendors?service=food|grocery`.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/admin/grocery/products` | Admin (`vendors:read`) | `groceryProducts` | Query `search`, `status`, `shop_id`. `{ shops, items: [{ id, name, brand, shop, status, price_rwf, step_label, stock_label, image_url, updated_at }] }`. |
+| PATCH | `/admin/grocery/products/:id` | Admin (`vendors:write`) | `setGroceryProductStatus` | `{ status: archived\|published, reason }` (reason needed to hide; the shop is told). Logged. |
+
+### /admin/taxi
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/admin/taxi/drivers` | Admin (`drivers:read`) | `adminTaxiApi.drivers` | Query `status&search`. `{ items, counts }`. |
+| GET | `/admin/taxi/drivers/:id` | Admin (`drivers:read`) | `adminTaxiApi.driver` | With `documents[]` and `journeys`. |
+| GET | `/admin/taxi/drivers/:id/documents/:index` | Admin (`drivers:read`) | `adminTaxiApi.documentUrl` | The private file (licence, ID, registration). |
+| GET | `/admin/taxi/overview` | Admin (`drivers:read`) | `adminTaxiApi.overview` | Counts, the money (held, owed to drivers, fees, payouts) and the rules. |
+| GET | `/admin/taxi/journeys` | Admin (`drivers:read`) | `adminTaxiApi.journeys` | Query `status`; with the driver and their last position. |
+| GET | `/admin/taxi/bookings` | Admin (`drivers:read`) | `adminTaxiApi.bookings` | Query `status` (e.g. `disputed`); with both people, money, history and messages. |
+| POST | `/admin/taxi/bookings/:id/resolve` | Admin (`refunds:write`) | `adminTaxiApi.resolve` | `{ outcome: completed\|no_show\|cancelled, refund_rwf (≤ paid − refunded), note }`. The refund comes back from the driver's share and the platform fee in proportion. Logged. |
+| GET | `/admin/taxi/reports` | Admin (`complaints:read`) | `adminTaxiApi.reports` | Urgent first. |
+| POST | `/admin/taxi/reports/:id` | Admin (`complaints:write`) | `adminTaxiApi.updateReport` | `{ status: reviewing\|resolved, resolution }`. |
+| GET | `/admin/taxi/payouts` | Admin (`payouts:read`) | `adminTaxiApi.payouts` | Query `status=processing\|completed\|failed`. |
+| POST | `/admin/taxi/payouts/:id/complete` | Admin (`payouts:write`) | `adminTaxiApi.completePayout` | `{ reference }` required: never marked sent without it. |
+| POST | `/admin/taxi/payouts/:id/fail` | Admin (`payouts:write`) | `adminTaxiApi.failPayout` | `{ reason }`; the amount returns to the driver's balance. |
+| POST | `/admin/taxi/drivers/:id/review` | Admin (`drivers:write`) | `adminTaxiApi.review` | `{ decision: approve\|reject\|suspend\|reinstate, reason }` (reason needed to reject or suspend). Logged; the driver is told. |
+
 ### /admin/drivers
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -892,15 +989,17 @@ Called from `src/api/moduleApi.js` (`kitchenModulesApi`, `customerModulesApi`, `
 | PATCH | `/vendor/store/categories/:id` | Kitchen | `updateStoreCategory` |  |
 | DELETE | `/vendor/store/categories/:id` | Kitchen | `deleteStoreCategory` | Its products stay, uncategorised. |
 | GET | `/vendor/store/products` | Kitchen | `products` | `search`, `status`, `category_id`, `stock=low\|out` |
-| POST | `/vendor/store/products` | Kitchen | `createProduct` | JSON or multipart (`image`). `variants: [{ name, sku, price_rwf, stock }]`, opening `stock`. |
+| POST | `/vendor/store/products` | Kitchen | `createProduct` | JSON or multipart (`image`). `variants: [{ name, sku, price_rwf, stock }]`, opening `stock`. How it is sold: `unit` (`piece`, `kg`, `g`, `litre`, `ml`, `pack`, `tray`, `bunch`, `dozen`; default `piece`) and `unit_amount` (the step one quantity buys, e.g. `0.5`). `price_rwf` is the price of one step, or send `unit_price_rwf` (per kg, per litre) and the server works out the step's price. Products come back with `unit`, `unit_amount`, `step_label` (`0.5 kg`), `unit_price_rwf`, `sold_by_measure` and `stock_label` (`10 kg`). Same fields on `PATCH`. |
 | GET | `/vendor/store/products/:id` | Kitchen | `product` |  |
 | PATCH | `/vendor/store/products/:id` | Kitchen | `updateProduct` | Stock changes only through `/stock`. |
 | DELETE | `/vendor/store/products/:id` | Kitchen | `deleteProduct` | Archived when it was ever ordered. |
 | POST | `/vendor/store/products/:id/images` | Kitchen | `addProductImage` | multipart `image` |
 | DELETE | `/vendor/store/products/:id/images` | Kitchen | `removeProductImage` | `{ image_url }` |
-| POST | `/vendor/store/products/:id/stock` | Kitchen | `adjustProductStock` | `{ delta, reason: received\|count\|damaged\|returned\|other, variant_id?, note? }`; never below zero. |
+| POST | `/vendor/store/products/:id/stock` | Kitchen | `adjustProductStock` | `{ delta, reason: received\|count\|damaged\|returned\|other, variant_id?, note? }`; never below zero. `delta` counts steps. |
+| GET | `/vendor/store/products/:id/stock-history` | Kitchen | `productStockHistory` | Newest first, up to 200: `{ product, movements: [{ id, at, delta, delta_label, quantity_after, reason (initial, purchase, adjustment, waste, return, order, order_cancelled, substitution), reason_label, variant_name, order_number, note, by }] }`. Sales, cancellations, substitutions and adjustments are all logged. |
 | GET | `/vendor/store/orders` | Kitchen | `storeOrders` | Orders with products: `store_ticket`, product `lines`, `other_items`; `status` (`open`, `ready`, `cancelled`), `search`; `counts` by store status. |
 | PATCH | `/vendor/store/orders/:id/status` | Kitchen | `advanceStoreOrder` | `{ status: accepted\|preparing\|ready }`: the order's store ticket (`store.orders`). |
+| POST | `/vendor/store/orders/:id/items/:itemId/unavailable` | Kitchen (`store.orders`) | `itemUnavailable` | An item ran out. `{ substitute_product_id, substitute_variant_id? }` replaces it, only when the customer chose `similar` (409 `SUBSTITUTION_NOT_ALLOWED`): same quantity, charged the lower of the two prices, never more. `{}` takes it off. Totals, commission and the split are recomputed; a paid order is refunded the difference (an `item_unavailable` refund); stock goes back and is logged; an order left empty is cancelled. The customer is told. `{ order_id, cancelled, refund_rwf, total_rwf }`. Store order `lines` carry `product_id`, `cancelled`, `unit`, `unit_amount`, `quantity_label`, `substitution`, `substituted_for`; orders carry `service`. |
 
 ### Product store (customers)
 

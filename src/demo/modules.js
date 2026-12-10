@@ -4,6 +4,8 @@
  * reports and the platform's module controls. Same shapes as the backend,
  * simpler rules; state lives with the rest of the demo data in the browser.
  */
+import { WEIGHT_OR_VOLUME, groceryItemFields, quantityLabel, unitFields, unitPrice } from './units';
+import { serviceOfType } from '../data/vendorTypes';
 
 const MODULES = [
   { key: 'store', label: 'Product store', description: 'Sell things next to your food (coffee machines, beans, cakes…), with stock and a shop page.', requires: [], default_on: false, areas: ['Products & categories', 'Variants & stock', 'Storefront & cart', 'Store orders & fulfilment'] },
@@ -32,12 +34,14 @@ function fields(body) {
   return out;
 }
 
+/** The module data, created on first use (the seed already has the grocery shop's). */
+export function ensureModuleData(state) {
+  state.moduleData = state.moduleData || { kitchens: {}, unavailable: [], categories: [], products: [], programmes: [], cohorts: [], applications: [], participants: [], attendance: [], saved: [] };
+  return state.moduleData;
+}
+
 export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor }) {
-  const db = () => {
-    const state = getState();
-    state.moduleData = state.moduleData || { kitchens: {}, unavailable: [], categories: [], products: [], programmes: [], cohorts: [], applications: [], participants: [], attendance: [], saved: [] };
-    return state.moduleData;
-  };
+  const db = () => ensureModuleData(getState());
   const kitchen = (vendorId) => {
     const d = db();
     d.kitchens[vendorId] = d.kitchens[vendorId] || { enabled: [], disabled: [], restricted: [], settings: {}, history: [] };
@@ -87,7 +91,22 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       has_variants: p.variants.length > 0,
       variants: p.variants.filter((v) => staff || v.is_active !== false).map((v) => ({ ...v, in_stock: !p.track_stock || v.stock > 0 })),
       low_stock: p.track_stock && left <= (p.low_stock_threshold || 0),
+      unit: p.unit || 'piece',
+      unit_amount: p.unit_amount || 1,
+      step_label: quantityLabel(1, p.unit || 'piece', p.unit_amount || 1),
+      unit_price_rwf: unitPrice(p.price_rwf, p.unit_amount || 1),
+      sold_by_measure: WEIGHT_OR_VOLUME.includes(p.unit),
+      stock_label: p.track_stock && left !== null ? quantityLabel(left, p.unit || 'piece', p.unit_amount || 1) : null,
     };
+  };
+  /** Stock history (GROCERIES): every change of a product's stock. */
+  const logMove = (product, delta, reason, extra = {}) => {
+    const d = db();
+    d.movements = d.movements || [];
+    d.movements.unshift({ id: nextId('mov'), product_id: product.id, delta, reason, at: nowIso(), by: extra.by || '', note: extra.note || '', order_number: extra.order_number || '', variant_name: extra.variant_name || '' });
+  };
+  const units = (b, current) => {
+    try { return unitFields(b, current); } catch (e) { return fail(400, e.message, 'VALIDATION_ERROR'); }
   };
   /* ---------------- programme helpers ---------------- */
   const accepting = (c) => c.status === 'applications_open' || (c.status === 'published' && (c.applications_open_at || c.applications_close_at) && (!c.applications_open_at || c.applications_open_at <= nowIso()) && (!c.applications_close_at || c.applications_close_at > nowIso()));
@@ -198,8 +217,10 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       const v = vendorOf(r, 'store');
       const b = fields(r.body);
       if (!b.name) fail(400, 'name is required.', 'VALIDATION_ERROR');
-      const product = { id: nextId('prod'), vendor_id: v.id, name: b.name, description: b.description || '', category_id: b.category_id || null, brand: b.brand || '', sku: b.sku || '', price_rwf: Number(b.price_rwf || 0), image_url: b.image_url || '', images: [], track_stock: b.track_stock !== false && b.track_stock !== 'false', stock: Number(b.stock || 0), low_stock_threshold: Number(b.low_stock_threshold || 0), is_featured: b.is_featured === true || b.is_featured === 'true', status: b.status || 'draft', sold_count: 0, rating_avg: 0, rating_count: 0, variants: (b.variants || []).map((x) => ({ id: nextId('var'), name: x.name, sku: x.sku || '', price_rwf: Number(x.price_rwf || 0), stock: Number(x.stock || 0), is_active: x.is_active !== false, attributes: {} })), created_at: nowIso() };
+      const product = { id: nextId('prod'), vendor_id: v.id, name: b.name, description: b.description || '', category_id: b.category_id || null, brand: b.brand || '', sku: b.sku || '', price_rwf: Number(b.price_rwf || 0), image_url: b.image_url || '', images: [], track_stock: b.track_stock !== false && b.track_stock !== 'false', stock: Number(b.stock || 0), low_stock_threshold: Number(b.low_stock_threshold || 0), is_featured: b.is_featured === true || b.is_featured === 'true', status: b.status || 'draft', sold_count: 0, rating_avg: 0, rating_count: 0, variants: (b.variants || []).map((x) => ({ id: nextId('var'), name: x.name, sku: x.sku || '', price_rwf: Number(x.price_rwf || 0), stock: Number(x.stock || 0), is_active: x.is_active !== false, attributes: {} })), created_at: nowIso(), unit: 'piece', unit_amount: 1 };
+      Object.assign(product, units(b, product));
       db().products.push(product);
+      if (product.track_stock && product.stock > 0) logMove(product, product.stock, 'initial', { by: v.name });
       return productView(product, true);
     }],
     ['GET', '/vendor/store/products/:id', (r, p) => { vendorOf(r, 'store'); return productView(db().products.find((x) => x.id === p.id) || fail(404, 'Product not found.'), true); }],
@@ -211,6 +232,7 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       ['price_rwf', 'low_stock_threshold'].forEach((k) => { if (b[k] !== undefined) product[k] = Number(b[k]); });
       if (b.track_stock !== undefined) product.track_stock = b.track_stock === true || b.track_stock === 'true';
       if (b.is_featured !== undefined) product.is_featured = b.is_featured === true || b.is_featured === 'true';
+      Object.assign(product, units(b, product));
       if (b.variants) product.variants = b.variants.map((x) => { const kept = product.variants.find((y) => y.id === x.id); return { id: kept?.id || nextId('var'), name: x.name, sku: x.sku || '', price_rwf: Number(x.price_rwf || 0), stock: kept ? kept.stock : Number(x.stock || 0), is_active: x.is_active !== false, attributes: {} }; });
       return productView(product, true);
     }],
@@ -225,7 +247,60 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       if (!target || !delta) fail(400, 'delta must be a whole number other than 0.', 'VALIDATION_ERROR');
       if (target.stock + delta < 0) fail(409, 'There is not that much in stock to remove.', 'NOT_ENOUGH_STOCK');
       target.stock += delta;
+      const LABELS = { received: 'purchase', count: 'adjustment', damaged: 'waste', returned: 'return' };
+      logMove(product, delta, LABELS[r.body.reason] || 'adjustment', { note: r.body.note, variant_name: target === product ? '' : target.name });
       return productView(product, true);
+    }],
+    ['GET', '/vendor/store/products/:id/stock-history', (r, p) => {
+      vendorOf(r, 'store');
+      const product = db().products.find((x) => x.id === p.id) || fail(404, 'Product not found.');
+      const LABEL = { purchase: 'Received', adjustment: 'Counted / corrected', waste: 'Damaged or expired', return: 'Returned', order: 'Sold', order_cancelled: 'Order cancelled', substitution: 'Substitution', initial: 'Opening stock' };
+      return {
+        product: { id: product.id, name: product.name, unit: product.unit || 'piece', unit_amount: product.unit_amount || 1 },
+        movements: (db().movements || []).filter((m) => m.product_id === product.id).map((m) => ({ ...m, delta_label: `${m.delta > 0 ? '+' : '-'}${quantityLabel(Math.abs(m.delta), product.unit || 'piece', product.unit_amount || 1)}`, reason_label: LABEL[m.reason] || m.reason, quantity_after: null })),
+      };
+    }],
+    // GROCERIES: an item ran out. Replace it (only if the customer allowed it, never for more) or take it off.
+    ['POST', '/vendor/store/orders/:id/items/:itemId/unavailable', (r, p) => {
+      const v = vendorOf(r, 'store');
+      const o = (getState().orders || []).find((x) => x.id === p.id && x.vendor_id === v.id) || fail(404, 'Order not found.');
+      if (['delivered', 'cancelled'].includes(o.status) || o.store_status === 'ready') fail(409, 'This order is already packed or finished: it can no longer change.', 'ORDER_LOCKED');
+      const item = o.items.find((i) => i.id === p.itemId && i.item_type === 'product' && !i.cancelled) || fail(404, 'That item is not in this order.', 'ITEM_NOT_FOUND');
+      const back = (prod, qty, variantId, reason) => {
+        const target = prod && (variantId ? prod.variants.find((x) => x.id === variantId) : prod);
+        if (prod?.track_stock && target) { target.stock += qty; logMove(prod, qty, reason, { order_number: o.order_number }); }
+      };
+      const original = db().products.find((x) => x.id === item.product_id);
+      let reduction;
+      if (r.body.substitute_product_id) {
+        if (item.substitution !== 'similar') fail(409, 'The customer asked not to replace this item. Take it off instead.', 'SUBSTITUTION_NOT_ALLOWED');
+        const sub = db().products.find((x) => x.id === r.body.substitute_product_id && x.vendor_id === v.id && x.status === 'published') || fail(404, 'That replacement is not in your shop.', 'PRODUCT_NOT_FOUND');
+        const variant = r.body.substitute_variant_id ? sub.variants.find((x) => x.id === r.body.substitute_variant_id) : null;
+        if (sub.variants.length && !variant) fail(400, 'Pick an option of the replacement.', 'VALIDATION_ERROR');
+        const price = variant ? variant.price_rwf : sub.price_rwf;
+        const target = variant || sub;
+        if (sub.track_stock && target.stock < item.quantity) fail(409, `Not enough ${sub.name} in stock.`, 'NOT_ENOUGH_STOCK');
+        const charged = Math.min(item.subtotal_rwf, price * item.quantity);
+        reduction = item.subtotal_rwf - charged;
+        back(original, item.quantity, item.variant_id, 'order_cancelled');
+        if (sub.track_stock) { target.stock -= item.quantity; logMove(sub, -item.quantity, 'substitution', { order_number: o.order_number }); }
+        Object.assign(item, { substituted_for: item.name, name: variant ? `${sub.name} (${variant.name})` : sub.name, product_id: sub.id, variant_id: variant?.id || null, image_url: sub.image_url, unit: sub.unit || 'piece', unit_amount: sub.unit_amount || 1, price_rwf: Math.round(charged / item.quantity), subtotal_rwf: charged });
+      } else {
+        reduction = item.subtotal_rwf;
+        back(original, item.quantity, item.variant_id, 'order_cancelled');
+        item.cancelled = true;
+        item.service_status = 'cancelled';
+      }
+      o.subtotal_rwf -= reduction;
+      o.total_rwf -= reduction;
+      const left = o.items.filter((i) => !i.cancelled);
+      if (!left.length) {
+        o.status = 'cancelled';
+        o.store_status = 'cancelled';
+        o.cancel_reason = 'Nothing in the order was available.';
+        return { order_id: o.id, cancelled: true, refund_rwf: o.payment_status === 'paid' ? o.total_rwf + reduction : 0 };
+      }
+      return { order_id: o.id, cancelled: false, refund_rwf: o.payment_status === 'paid' ? reduction : 0, total_rwf: o.total_rwf };
     }],
     // Store orders are the normal orders that have products: here only their store part moves.
     ['GET', '/vendor/store/orders', (r) => {
@@ -251,7 +326,8 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
           total_rwf: o.total_rwf,
           store_ticket: { id: `${o.id}-store`, kind: 'store', code: `S${o.order_number.slice(-4)}`, status: o.store_status, status_label: STEP[o.store_status], allowed_next_statuses: (NEXT[o.store_status] || []).map((id) => ({ id, label: STEP[id] })) },
           other_items: o.items.filter((i) => i.item_type !== 'product').map((i) => ({ name: i.name, quantity: i.quantity })),
-          lines: o.items.filter((i) => i.item_type === 'product').map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, subtotal_rwf: i.subtotal_rwf, image_url: i.image_url })),
+          lines: o.items.filter((i) => i.item_type === 'product').map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, price_rwf: i.price_rwf, subtotal_rwf: i.subtotal_rwf, image_url: i.image_url, product_id: i.product_id, cancelled: Boolean(i.cancelled), ...groceryItemFields(i) })),
+          service: o.service || 'food',
         })),
         counts,
         meta: { page: 1, limit: 100, total: list.length },
@@ -272,7 +348,7 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       if (q.category_id) list = list.filter((x) => x.category_id === q.category_id);
       if (q.search) list = list.filter((x) => `${x.name} ${x.brand}`.toLowerCase().includes(q.search.toLowerCase()));
       return {
-        vendor: { id: p.id, name: findVendor(p.id)?.name || '' },
+        vendor: { id: p.id, name: findVendor(p.id)?.name || '', vendor_type: findVendor(p.id)?.vendor_type || '', service: serviceOfType(findVendor(p.id)?.vendor_type) },
         categories: db().categories.filter((c) => c.vendor_id === p.id),
         products: list.map((x) => productView(x)),
       };

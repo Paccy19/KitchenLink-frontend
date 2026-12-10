@@ -624,6 +624,23 @@ export const adminPhrases = {
   'RWF × meters': 'RWF × metero',
   'Immediate Order': 'Tumiza ubu',
   'Immediate orders: the moment they are paid. Scheduled orders and pre-orders: when the kitchen marks them ready.': 'Komande z’ubu: zikimara kwishyurwa. Iz’igihe kizaza: igikoni kimaze kuvuga ko ziteguye.',
+  // Groceries and taxi
+  'Grocery products': 'Ibicuruzwa by’amaduka',
+  'Kitchens & shops': 'Ibikoni n’amaduka',
+  'Food and groceries': 'Ibiryo n’ibiribwa',
+  'Food (kitchens)': 'Ibiryo (ibikoni)',
+  'Groceries (shops)': 'Ibiribwa (amaduka)',
+  'Hide it': 'Bihishe',
+  'Show again': 'Ongera ubigaragaze',
+  'All shops': 'Amaduka yose',
+  'Taxi drivers': 'Abashoferi ba tagisi',
+  'Bookings & disputes': 'Ibyasabwe n’impaka',
+  'Safety reports': 'Ibirego by’umutekano',
+  'Driver payouts': 'Kwishyura abashoferi',
+  'Verify driver': 'Emeza umushoferi',
+  'Ask for changes': 'Saba impinduka',
+  'Mark sent': 'Byoherejwe',
+  Decide: 'Fata icyemezo',
 };
 
 /** Admin phrases with a number or a name inside. */

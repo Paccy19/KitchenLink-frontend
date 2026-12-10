@@ -26,8 +26,8 @@ export default function ContactKitchen({ vendorId, order: givenOrder = null, cla
 
   return (
     <div className={clsx('flex flex-wrap items-center gap-2', className)}>
-      <MessageKitchenButton vendorId={order.vendorId} label="Message kitchen" />
-      {order.vendorPhone && <CallKitchenButton phone={order.vendorPhone} kitchenName={order.vendorName} />}
+      <MessageKitchenButton vendorId={order.vendorId} label={order.service === 'grocery' ? 'Message shop' : 'Message kitchen'} />
+      {order.vendorPhone && <CallKitchenButton phone={order.vendorPhone} kitchenName={order.vendorName} label={order.service === 'grocery' ? 'Call shop' : 'Call kitchen'} />}
     </div>
   );
 }

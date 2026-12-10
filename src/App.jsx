@@ -98,6 +98,7 @@ const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 const AdminVendorsPage = lazy(() => import('./pages/admin/AdminVendorsPage'));
 const AdminDriversPage = lazy(() => import('./pages/admin/AdminDriversPage'));
+const AdminTaxiDriversPage = lazy(() => import('./pages/admin/AdminTaxiDriversPage'));
 const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
 const AdminDeliveriesPage = lazy(() => import('./pages/admin/AdminDeliveriesPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
@@ -122,6 +123,17 @@ const VendorBookingsPage = lazy(() => import('./pages/vendor/VendorBookingsPage'
 const VendorReportBuilderPage = lazy(() => import('./pages/vendor/VendorReportBuilderPage'));
 const AdminModulesPage = lazy(() => import('./pages/admin/AdminModulesPage'));
 const StorefrontPage = lazy(() => import('./pages/StorefrontPage'));
+const GroceriesPage = lazy(() => import('./pages/GroceriesPage'));
+const TaxiPage = lazy(() => import('./pages/TaxiPage'));
+const TaxiBookingsPage = lazy(() => import('./pages/taxi/TaxiBookingsPage'));
+const TaxiBookingPage = lazy(() => import('./pages/taxi/TaxiBookingPage'));
+const TaxiDrivePage = lazy(() => import('./pages/taxi/TaxiDrivePage'));
+const TaxiJourneyFormPage = lazy(() => import('./pages/taxi/TaxiJourneyFormPage'));
+const TaxiDriverJourneyPage = lazy(() => import('./pages/taxi/TaxiDriverJourneyPage'));
+const TaxiEarningsPage = lazy(() => import('./pages/taxi/TaxiEarningsPage'));
+const TaxiSharedPage = lazy(() => import('./pages/taxi/TaxiSharedPage'));
+const AdminTaxiPages = lazy(() => import('./pages/admin/AdminTaxiPages'));
+const AdminGroceryProductsPage = lazy(() => import('./pages/admin/AdminGroceryProductsPage'));
 const ProgrammesPage = lazy(() => import('./pages/ProgrammesPage'));
 const MyProgrammesPage = lazy(() => import('./pages/MyProgrammesPage'));
 
@@ -162,6 +174,15 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               {/* One Kitchens page with a List / Map switch (?view=map). */}
               <Route path="/vendors" element={<KitchensPage />} />
+              <Route path="/groceries" element={<GroceriesPage />} />
+              <Route path="/taxi" element={<TaxiPage />} />
+              <Route path="/taxi/bookings" element={<TaxiBookingsPage />} />
+              <Route path="/taxi/bookings/:bookingId" element={<TaxiBookingPage />} />
+              <Route path="/taxi/drive" element={<TaxiDrivePage />} />
+              <Route path="/taxi/drive/new" element={<TaxiJourneyFormPage />} />
+              <Route path="/taxi/drive/journeys/:journeyId" element={<TaxiDriverJourneyPage />} />
+              <Route path="/taxi/drive/earnings" element={<TaxiEarningsPage />} />
+              <Route path="/taxi/shared/:token" element={<TaxiSharedPage />} />
               <Route path="/vendors/map" element={<KeepQueryRedirect to="/vendors" add={{ view: 'map' }} />} />
               <Route path="/vendor/:vendorId" element={<VendorPage />} />
               <Route path="/vendor/:vendorId/store" element={<StorefrontPage />} />
@@ -203,9 +224,19 @@ export default function App() {
                   { key: 'big-events', label: 'Big events', permission: 'deliveries:read', element: <AdminDeliveryManagementPage /> },
                 ]} />} />
                 <Route path="people/:tab?" element={<TabbedAdminPage base="people" tabs={[
-                  { key: 'kitchens', label: 'Kitchens', permission: 'vendors:read', element: <AdminVendorsPage /> },
+                  { key: 'kitchens', label: 'Kitchens & shops', permission: 'vendors:read', element: <AdminVendorsPage /> },
+                  { key: 'grocery-products', label: 'Grocery products', permission: 'vendors:read', element: <AdminGroceryProductsPage /> },
                   { key: 'delivery-workers', label: 'Delivery workers', permission: 'drivers:read', element: <AdminDriversPage /> },
+                  { key: 'taxi-drivers', label: 'Taxi drivers', permission: 'drivers:read', element: <AdminTaxiDriversPage /> },
                   { key: 'customers', label: 'Customers', permission: 'users:read', element: <AdminUsersPage /> },
+                ]} />} />
+                <Route path="taxi/:tab?" element={<TabbedAdminPage base="taxi" tabs={[
+                  { key: 'overview', label: 'Overview', permission: 'drivers:read', element: <AdminTaxiPages tab="overview" /> },
+                  { key: 'journeys', label: 'Journeys', permission: 'drivers:read', element: <AdminTaxiPages tab="journeys" /> },
+                  { key: 'bookings', label: 'Bookings & disputes', permission: 'drivers:read', element: <AdminTaxiPages tab="bookings" /> },
+                  { key: 'reports', label: 'Safety reports', permission: 'complaints:read', element: <AdminTaxiPages tab="reports" /> },
+                  { key: 'payouts', label: 'Driver payouts', permission: 'payouts:read', element: <AdminTaxiPages tab="payouts" /> },
+                  { key: 'drivers', label: 'Drivers', permission: 'drivers:read', element: <AdminTaxiPages tab="drivers" /> },
                 ]} />} />
                 <Route path="kitchen-setup/:tab?" element={<TabbedAdminPage base="kitchen-setup" tabs={[
                   { key: 'categories', label: 'Food categories', permission: 'categories:read', element: <AdminCategoriesPage /> },

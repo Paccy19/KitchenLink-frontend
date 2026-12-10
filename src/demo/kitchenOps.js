@@ -603,6 +603,7 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['/vendor/service/requests', () => ({ requests: [] })],
       ['/vendor/orders/:id/history', () => ({ timeline: [] })],
       ['/tables/:token/requests', () => ({ requests: [] })],
+      ['/tables/:token/payment-seats', () => ({ table_session_id: null, payer_customer_session_id: null, seats: [] })],
       ['/dine-in/assistance/:id', () => fail(404, 'We could not find your request. Please ask a waiter for assistance.', 'ASSISTANCE_NOT_FOUND')],
       // The floor, packing and deliveries: the demo shows the kitchen's tables, nobody seated yet.
       ['/vendor/floor', (r) => {
@@ -688,6 +689,11 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       ['POST', '/vendor/reservations/:id/confirm'], ['POST', '/vendor/reservations/:id/reject'], ['POST', '/vendor/reservations/:id/arrive'],
       ['POST', '/vendor/reservations/:id/seat'], ['POST', '/vendor/reservations/:id/cancel'], ['POST', '/vendor/reservations/:id/no-show'], ['POST', '/vendor/reservations/:id/deposit'],
       ['POST', '/bookings/kitchens/:id'], ['POST', '/bookings/manage/cancel'],
+      // Invoices and paying per seat need a real table session.
+      ['POST', '/vendor/invoices'], ['POST', '/vendor/tables/:id/seat-payments'], ['POST', '/vendor/tables/:id/seats/:seat/release'],
+      ['POST', '/vendor/tables/:id/seats/:seat/qr/rotate'], ['POST', '/vendor/tables/:id/session/close'],
+      ['POST', '/tables/:token/payment-authorizations'], ['POST', '/tables/:token/payment-authorizations/join'], ['DELETE', '/tables/:token/payment-authorizations/:id'],
+      ['POST', '/tables/:token/payments'], ['POST', '/tables/:token/payments/:id/check'], ['POST', '/tables/:token/session'],
     ].map(([method, path]) => [method, path, () => fail(400, 'This works with the real KitchenLink backend; demo mode only shows the screen.', 'DEMO_READ_ONLY')]),
     ['PUT', '/vendor/menu/:id/recipe', (r, p) => ({ menu_item_id: p.id, recipe: r.body.recipe || [] })],
 

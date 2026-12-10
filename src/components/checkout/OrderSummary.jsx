@@ -22,7 +22,7 @@ export default function OrderSummary({
   isSubmitting,
   disabled,
 }) {
-  const { updateQuantity } = useCart();
+  const { updateQuantity, cartService } = useCart();
   const distance = !isPickup && !deliveryQuote.kitchenDelivers ? formatDistance(deliveryQuote.distanceM, deliveryQuote.distanceKm) : '';
   return (
     <div className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200/80 shadow-xl sticky top-[calc(var(--app-header-h,112px)+1rem)] space-y-5">
@@ -43,7 +43,7 @@ export default function OrderSummary({
             </div>
             <div className="flex items-center rounded-full border border-stone-200">
               <button type="button" aria-label={`One less ${item.name}`} onClick={() => updateQuantity(item.itemKey, item.quantity - 1)} className="w-9 h-9 flex items-center justify-center text-stone-600"><Minus className="w-4 h-4" /></button>
-              <span className="w-6 text-center font-black">{item.quantity}</span>
+              <span className="min-w-6 px-1 text-center font-black">{['kg', 'g', 'litre', 'ml'].includes(item.unit) ? `${Math.round(item.quantity * item.unitAmount * 1000) / 1000} ${item.unit}` : item.quantity}</span>
               <button type="button" aria-label={`One more ${item.name}`} onClick={() => updateQuantity(item.itemKey, item.quantity + 1)} className="w-9 h-9 flex items-center justify-center text-stone-600"><Plus className="w-4 h-4" /></button>
             </div>
           </li>
@@ -52,7 +52,7 @@ export default function OrderSummary({
 
       <div className="space-y-2 pt-4 border-t border-stone-100 text-sm">
         <div className="flex justify-between text-stone-600">
-          <span>Food and items</span>
+          <span>{cartService === 'grocery' ? 'Groceries' : 'Food and items'}</span>
           <span className="font-bold">{rwf(subtotal)}</span>
         </div>
         <div className="flex justify-between text-stone-600">

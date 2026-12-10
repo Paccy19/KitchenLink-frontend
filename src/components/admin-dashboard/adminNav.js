@@ -1,4 +1,5 @@
 import {
+  CarFront,
   LayoutDashboard,
   ClipboardList,
   Bike,
@@ -41,6 +42,8 @@ export const ADMIN_SECTIONS = [
       { to: '/admin-dashboard/deliveries', label: 'Deliveries', icon: Bike, permission: 'deliveries:read' },
       // Kitchens, delivery workers and customers (tabs).
       { to: '/admin-dashboard/people', label: 'People', icon: Users, anyOf: ['vendors:read', 'drivers:read', 'users:read'] },
+      // TAXI: journeys, bookings and disputes, safety reports, driver payouts, drivers (tabs).
+      { to: '/admin-dashboard/taxi', label: 'Taxi', icon: CarFront, anyOf: ['drivers:read', 'complaints:read', 'payouts:read'] },
       // Food categories and kitchen modules (tabs).
       { to: '/admin-dashboard/kitchen-setup', label: 'Kitchen setup', icon: Puzzle, anyOf: ['categories:read', 'vendors:read'] },
     ],

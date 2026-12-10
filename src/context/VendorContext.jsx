@@ -367,6 +367,8 @@ export function VendorProvider({ children }) {
     form.append('name', data.name);
     form.append('owner_name', data.ownerName);
     form.append('vendor_type', data.type);
+    // Food kitchen or grocery shop: the server checks it matches the type.
+    if (data.service) form.append('service', data.service);
     form.append('phone', data.phone);
     if (data.email) form.append('email', data.email);
     form.append('description', data.description);
