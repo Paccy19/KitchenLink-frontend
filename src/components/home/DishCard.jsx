@@ -124,11 +124,7 @@ export default function DishCard({ dish, highlightedQuery = '', variant = 'tile'
               className={compact ? 'h-24 lg:h-16' : undefined}
               imgClassName="group-hover:scale-110 transition-transform duration-500 ease-out"
             />
-            {dish.isAvailable ? (
-              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-forest-600/95 text-white text-[10px] font-black shadow-md backdrop-blur-sm">
-                Available
-              </span>
-            ) : (
+            {!dish.isAvailable && (
               <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-stone-800/90 text-white text-[10px] font-black shadow-md backdrop-blur-sm">
                 Sold out
               </span>
@@ -266,13 +262,11 @@ function ShopDishTile({ dish, vendor, name, label, onOpen, className }) {
               rounded="rounded-none"
               imgClassName="group-hover:scale-110 transition-transform duration-500 ease-out"
             />
-            <span
-              className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-white text-[10px] font-black shadow-md backdrop-blur-sm lg:top-1.5 lg:left-1.5 lg:px-1.5 lg:text-[8px] ${
-                closed ? 'bg-stone-600/90' : 'bg-forest-600/95'
-              }`}
-            >
-              {closed ? 'Kitchen closed' : 'Available'}
-            </span>
+            {closed && (
+              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-white text-[10px] font-black shadow-md backdrop-blur-sm lg:top-1.5 lg:left-1.5 lg:px-1.5 lg:text-[8px] bg-stone-600/90">
+                Kitchen closed
+              </span>
+            )}
           </div>
 
           <div className="flex flex-1 flex-col p-3.5 lg:p-2.5">
