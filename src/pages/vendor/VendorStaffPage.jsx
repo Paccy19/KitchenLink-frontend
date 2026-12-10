@@ -334,11 +334,17 @@ function RolesTab() {
   const { isKitchenAdmin } = useVendor();
   const { data, error, loading, reload } = useLoad(() => kitchenApi.roles(), []);
   const [editing, setEditing] = useState(null);
+  const [templates, setTemplates] = useState(false);
   const action = useAction();
   const roles = data?.roles || [];
+  // Grocery shops: role templates not yet added (a small shop starts with a few; a supermarket adds more).
+  const available = (data?.catalogue?.role_templates || []).filter((t) => !roles.some((r) => r.template_key === t.key || r.name === t.name));
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">{isKitchenAdmin && <Button onClick={() => setEditing('new')}><Plus className="w-4 h-4" /> Create new role</Button>}</div>
+      <div className="flex justify-end gap-2">
+        {isKitchenAdmin && available.length > 0 && <Button variant="secondary" onClick={() => setTemplates(true)}><Copy className="w-4 h-4" /> Add from a template</Button>}
+        {isKitchenAdmin && <Button onClick={() => setEditing('new')}><Plus className="w-4 h-4" /> Create new role</Button>}
+      </div>
       <ErrorNote message={error || action.error} />
       {loading && !data ? (
         <Loading />
@@ -363,6 +369,20 @@ function RolesTab() {
             </Card>
           ))}
         </div>
+      )}
+      {templates && (
+        <Modal title="Add a role from a template" onClose={() => setTemplates(false)}>
+          <p className="text-sm text-stone-600 mb-3">Each one becomes an ordinary role you can edit. Give one person several roles in a small shop, or split the work in a big one.</p>
+          <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+            {available.map((t) => (
+              <div key={t.key} className="flex items-start justify-between gap-3 rounded-xl border border-stone-200 p-3">
+                <div><p className="font-bold text-sm">{t.name}</p><p className="text-xs text-stone-500">{t.description}</p></div>
+                <Button className="!py-1.5 !text-xs shrink-0" busy={action.busy === t.key} onClick={() => action.run(t.key, async () => { await kitchenApi.createRoleFromTemplate(t.key); reload(); })}><Plus className="w-3.5 h-3.5" /> Add</Button>
+              </div>
+            ))}
+          </div>
+          <ErrorNote message={action.error} />
+        </Modal>
       )}
       {editing && data && <RoleForm role={editing === 'new' ? null : editing} catalogue={data.catalogue} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
     </div>

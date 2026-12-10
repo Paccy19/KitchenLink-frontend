@@ -351,6 +351,13 @@ export function normalizeOrder(raw = {}) {
       unit: toText(item.unit, 'piece'),
       quantityLabel: toText(item.quantity_label),
       substitutedFor: toText(item.substituted_for),
+      subtotal: toNumber(item.subtotal_rwf, toNumber(item.price_rwf ?? item.price) * toNumber(item.quantity, 1)),
+      // "Ask me first": what the shop offers instead, waiting for the customer's answer.
+      proposedSubstitute: item.proposed_substitute
+        ? { name: toText(item.proposed_substitute.name), subtotal: toNumber(item.proposed_substitute.subtotal_rwf), quantityLabel: toText(item.proposed_substitute.quantity_label) }
+        : null,
+      // Sold by weight: what the shop weighed ("0.93 kg").
+      actualLabel: toText(item.actual_label),
     })),
     service: toText(raw.service, 'food'),
     myReview: raw.my_review ?? null,

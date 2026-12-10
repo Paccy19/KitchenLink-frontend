@@ -28,6 +28,7 @@ import DeliveryCodeCard from '../components/orders/DeliveryCodeCard';
 import EventBalanceCard from '../components/orders/EventBalanceCard';
 import MobileMoneyPending from '../components/orders/MobileMoneyPending';
 import OrderReviewCard from '../components/orders/OrderReviewCard';
+import SubstitutionQuestions from '../components/orders/SubstitutionQuestions';
 import SwitchToDeliveryModal from '../components/orders/SwitchToDeliveryModal';
 import CallKitchenButton from '../components/orders/CallKitchenButton';
 import KitchenDirectionsModal from '../components/orders/KitchenDirectionsModal';
@@ -242,6 +243,9 @@ export default function OrderTrackingPage() {
         <div className="mt-4">
           <OrderIssues issues={order.issues || []} onRespond={(issueId, choice) => respondToIssue(order.id, issueId, choice)} />
         </div>
+
+        {/* Groceries: a replacement the shop offers, waiting for a yes or no. */}
+        {!isCancelled && <SubstitutionQuestions order={order} onAnswered={() => refreshOrder(order.id)} />}
 
         {/* Fewer of a dish or take it off (the server says what's possible); more is another order. */}
         {!isCancelled && order.status !== 'delivered' && (
@@ -504,6 +508,8 @@ export default function OrderTrackingPage() {
                   <div>
                     <span className="font-bold text-gray-900">{item.unit !== 'piece' && item.quantityLabel ? item.quantityLabel : `${item.quantity}x`} {item.name}{item.cancelled ? (order.service === 'grocery' ? ' (not available, refunded)' : ' (removed)') : ''}</span>
                     {item.substitutedFor && <p className="text-[10px] text-blue-700">Replaces {item.substitutedFor} (out of stock)</p>}
+                    {item.actualLabel && !item.cancelled && <p className="text-[10px] text-stone-500">Weighed: {item.actualLabel}</p>}
+                    {item.proposedSubstitute && !item.cancelled && <p className="text-[10px] text-amber-700">Ran out: the shop asks about {item.proposedSubstitute.name}</p>}
                     {item.selectedOptions && Object.keys(item.selectedOptions).length > 0 && (
                       <p className="text-[10px] text-stone-400">
                         {Object.values(item.selectedOptions).join(', ')}
@@ -511,7 +517,7 @@ export default function OrderTrackingPage() {
                     )}
                   </div>
                   <span className="font-bold text-stone-800">
-                    {item.cancelled ? 0 : (item.price * item.quantity).toLocaleString()} RWF
+                    {item.cancelled ? 0 : item.subtotal.toLocaleString()} RWF
                   </span>
                 </div>
               ))}

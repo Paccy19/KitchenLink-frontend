@@ -38,6 +38,8 @@ export const kitchenApi = {
 
   roles: () => vendorRequest('/vendor/roles'),
   createRole: (body) => vendorRequest('/vendor/roles', { method: 'POST', body }),
+  // Grocery shops: add one of the role templates (Stock Auditor, Refund Officer...) as a role.
+  createRoleFromTemplate: (templateKey) => vendorRequest('/vendor/roles/from-template', { method: 'POST', body: { template_key: templateKey } }),
   updateRole: (roleId, body) => vendorRequest(`/vendor/roles/${id(roleId)}`, { method: 'PATCH', body }),
   deleteRole: (roleId) => vendorRequest(`/vendor/roles/${id(roleId)}`, { method: 'DELETE' }),
 

@@ -572,6 +572,17 @@ const customerPhrases = {
   Send: 'Ohereza',
   'Sending…': 'Birimo koherezwa…',
   Rating: 'Amanota',
+  // Groceries: ask before replacing.
+  'Ask me first': 'Mbanza umbaze',
+  'The shop tells you what it can give instead and waits for your yes or no. Never more than this item.': 'Iduka rikubwira icyo ryaguha mu mwanya wacyo, rigategereza ko wemera cyangwa uhakana. Ntiwishyura arenze ay’iki gicuruzwa.',
+  'Can we replace an item?': 'Twagusimburiza igicuruzwa?',
+  'Yes, replace it': 'Yego, gisimbuze',
+  'No, refund me': 'Oya, nsubiza amafaranga',
+  'You pay the same as before, never more.': 'Wishyura nk’uko byari bimeze, nta kurenzaho.',
+  'replace with something similar': 'gisimbuze ikindi gisa na cyo',
+  'ask me first': 'mbanza umbaze',
+  'don\'t replace, refund me': 'ntugisimbuze, nsubiza amafaranga',
+  'If out:': 'Nibishira:',
 };
 
 // One dictionary for the whole site; where both define a phrase, the customer wording wins.

@@ -22,6 +22,12 @@ export const groceryItemFields = (item) => ({
   quantity_label: quantityLabel(item.quantity, item.unit || 'piece', item.unit_amount || 1),
   substitution: item.substitution || null,
   substituted_for: item.substituted_for || null,
+  proposed_substitute: item.proposed_substitute
+    ? { ...item.proposed_substitute, quantity_label: quantityLabel(item.quantity, item.proposed_substitute.unit || 'piece', item.proposed_substitute.unit_amount || 1) }
+    : null,
+  actual_amount: item.actual_amount ?? null,
+  actual_label: item.actual_amount != null ? `${item.actual_amount} ${item.unit}` : null,
+  weighed: item.actual_amount != null,
 });
 
 /** The unit fields of a product, from a create/update body (unit_price_rwf sets the step's price). */

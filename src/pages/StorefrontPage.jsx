@@ -160,12 +160,13 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
               {grocery && (
                 <div>
                   <p className="text-xs font-bold text-stone-500 mb-1.5">If the shop runs out</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[['similar', 'Replace with something similar'], ['none', "Don't replace, refund me"]].map(([id, label]) => (
+                  <div className="grid grid-cols-3 gap-2">
+                    {[['similar', 'Replace with something similar'], ['ask', 'Ask me first'], ['none', "Don't replace, refund me"]].map(([id, label]) => (
                       <button key={id} type="button" onClick={() => setSubstitution(id)} className={`px-3 py-2 rounded-xl border text-xs font-bold text-left ${substitution === id ? 'bg-[#2b1206] text-white border-[#2b1206]' : 'bg-white border-stone-200'}`}>{label}</button>
                     ))}
                   </div>
                   {substitution === 'similar' && <p className="text-[11px] text-stone-400 mt-1">You never pay more than this item.</p>}
+                  {substitution === 'ask' && <p className="text-[11px] text-stone-400 mt-1">The shop tells you what it can give instead and waits for your yes or no. Never more than this item.</p>}
                 </div>
               )}
               <div className="flex items-center gap-3">

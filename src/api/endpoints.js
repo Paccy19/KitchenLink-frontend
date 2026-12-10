@@ -200,7 +200,7 @@ export const fetchCart = (service = 'food') => apiJson('GET', `/cart?service=${e
 export const addCartItem = (menuItemId, quantity = 1) =>
   apiJson('POST', '/cart', { menu_item_id: menuItemId, quantity });
 /** A product from a kitchen's store, into the same cart as its dishes. */
-/** `substitution` (groceries): 'similar' lets the shop replace it if it runs out, 'none' takes it off. */
+/** `substitution` (groceries): 'similar' lets the shop replace it if it runs out, 'ask' asks the customer first, 'none' takes it off. */
 export const addCartProduct = (productId, variantId, quantity = 1, substitution) =>
   apiJson('POST', '/cart', { product_id: productId, ...(variantId ? { variant_id: variantId } : {}), quantity, ...(substitution ? { substitution } : {}) });
 /** `menuItemId`: a dish's id, or a store product's cart line id (both work). */
@@ -213,6 +213,9 @@ export const searchGroceryProducts = (params = {}) => {
 };
 /** A star rating (1–5) and comment for a delivered order: rates the kitchen or shop. */
 export const reviewOrder = (orderId, body) => apiJson('POST', `/orders/${encodeURIComponent(orderId)}/review`, body);
+/** Groceries: yes or no to the replacement a shop offered ("ask me first"). */
+export const answerSubstitution = (orderId, itemId, accept) =>
+  apiJson('POST', `/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(itemId)}/substitution`, { accept });
 export const removeCartItem = (menuItemId) =>
   apiJson('DELETE', `/cart/${encodeURIComponent(menuItemId)}`);
 export const clearRemoteCart = (service = 'food') => apiJson('DELETE', `/cart?service=${encodeURIComponent(service)}`);
