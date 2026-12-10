@@ -17,7 +17,6 @@ import { VendorAvatar } from '../components/home/VendorCard';
 import DishHoverPreview from '../components/common/DishHoverPreview';
 import VendorTypeBadge from '../components/common/VendorTypeBadge';
 import ContactKitchen, { useOrderWithKitchen } from '../components/orders/ContactKitchen';
-import FadeImage from '../components/common/FadeImage';
 import { orderingRuleLines } from '../data/vendorTypes';
 import { buildPreorderSpecial, formatScheduledFor } from '../utils/schedule';
 import KitchenModuleLinks from '../components/modules/KitchenModuleLinks';
@@ -165,64 +164,49 @@ export default function VendorPage() {
 
   return (
     <div className="min-h-screen bg-[#faf7f4] pb-28 lg:pb-12 animate-fade-in">
-      {/* ── Header banner ─────────────────────────────────────── */}
-      <div className="relative h-60 sm:h-72 w-full bg-gradient-to-br from-[#2b1206] via-[#481f0d] to-[#1c0a03] overflow-hidden">
-        {/* No banner (or a broken link): keep the chocolate background instead of a broken-image icon. */}
-        <div className="absolute inset-0 opacity-90">
-          <FadeImage
-            src={vendor.bannerUrl || vendor.avatarUrl}
-            alt={`${vendor.name} storefront`}
-            priority
-            className="w-full h-full object-cover object-center"
+      {/* ── Header: back link, logo and name on the page background ── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white border border-stone-200 text-gray-900 font-bold text-xs shadow-sm hover:shadow-md transition-all active:scale-95"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Back to Kitchens</span>
+          <span className="sm:hidden">Back</span>
+        </Link>
+        <div className="mt-5 flex items-center gap-3 sm:gap-4">
+          <VendorAvatar
+            vendor={vendor}
+            className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl text-2xl ring-1 ring-stone-200 shadow-md shrink-0"
           />
+          <h1 className="min-w-0 text-2xl sm:text-4xl font-black tracking-tight leading-tight text-gray-900 line-clamp-2 break-words">
+            {vendor.name}
+          </h1>
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
+      </div>
 
-        <div className="absolute top-5 left-4 sm:left-8 z-10">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 hover:bg-white text-gray-900 font-bold text-xs shadow-md backdrop-blur-md transition-all active:scale-95"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Back to Kitchens</span>
-            <span className="sm:hidden">Back</span>
-          </Link>
-        </div>
-
-        <div className="absolute bottom-12 sm:bottom-14 left-4 right-4 sm:left-8 sm:right-8 text-white">
-          <div className="flex items-center gap-2 flex-wrap mb-2">
-            <VendorTypeBadge type={vendor.typeCode || vendor.type} size="md" className="shadow-md" />
+      {/* ── Info card ─────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+        <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xl border border-stone-200/80 mb-7">
+          <div className="mb-4 flex flex-wrap gap-2">
+            <VendorTypeBadge type={vendor.typeCode || vendor.type} size="md" />
             {vendor.isOpen ? (
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-forest-600 shadow-md">
+              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-forest-600 text-white">
                 Open now
               </span>
             ) : (
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-stone-700/90 shadow-md">
+              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-stone-700 text-white">
                 Closed now · schedule for later
               </span>
             )}
             {vendor.deliveryAvailable && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-white/95 text-forest-700 flex items-center gap-1 shadow-md">
+              // emerald-50 / emerald-200 (≈ forest-50): unlike forest-50, the dark theme in index.css restyles them.
+              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-50 text-forest-700 border border-emerald-200 flex items-center gap-1">
                 <Bike className="w-3.5 h-3.5" aria-hidden="true" />
                 Delivery available
               </span>
             )}
           </div>
-          <div className="flex items-center gap-3 sm:gap-4">
-            <VendorAvatar
-              vendor={vendor}
-              className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl text-2xl ring-2 ring-white/40 shadow-lg"
-            />
-            <h1 className="min-w-0 text-2xl sm:text-4xl font-black tracking-tight leading-tight drop-shadow-sm line-clamp-2 break-words">
-              {vendor.name}
-            </h1>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Info card ─────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20">
-        <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xl border border-stone-200/80 mb-7">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
             <div className="flex items-center gap-1.5 text-sm font-extrabold text-gray-900">
               <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden="true" />
