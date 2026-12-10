@@ -16,7 +16,6 @@ import { formatRwf } from '../api/normalize';
 import { VendorAvatar } from '../components/home/VendorCard';
 import DishHoverPreview from '../components/common/DishHoverPreview';
 import ContactKitchen, { useOrderWithKitchen } from '../components/orders/ContactKitchen';
-import { orderingRuleLines } from '../data/vendorTypes';
 import { buildPreorderSpecial, formatScheduledFor } from '../utils/schedule';
 import KitchenModuleLinks from '../components/modules/KitchenModuleLinks';
 
@@ -163,8 +162,8 @@ export default function VendorPage() {
 
   return (
     <div className="min-h-screen bg-[#faf7f4] pb-28 lg:pb-12 animate-fade-in">
-      {/* ── Header: back link, logo and name on the page background ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6">
+      {/* ── Header: back link; logo and name, with the info card beside them on desktop ── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-7">
         <Link
           to="/"
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white border border-stone-200 text-gray-900 font-bold text-xs shadow-sm hover:shadow-md transition-all active:scale-95"
@@ -173,97 +172,90 @@ export default function VendorPage() {
           <span className="hidden sm:inline">Back to Kitchens</span>
           <span className="sm:hidden">Back</span>
         </Link>
-        <div className="mt-5 flex items-center gap-3 sm:gap-4">
-          <VendorAvatar
-            vendor={vendor}
-            className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl text-2xl ring-1 ring-stone-200 shadow-md shrink-0"
-          />
-          <h1 className="min-w-0 text-2xl sm:text-4xl font-black tracking-tight leading-tight text-gray-900 line-clamp-2 break-words">
-            {vendor.name}
-          </h1>
-        </div>
-      </div>
-
-      {/* ── Info card ─────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
-        <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xl border border-stone-200/80 mb-7">
-          <div className="mb-4 flex flex-wrap gap-2">
-            {vendor.isOpen ? (
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-forest-600 text-white">
-                Open now
-              </span>
-            ) : (
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-stone-700 text-white">
-                Closed now · schedule for later
-              </span>
-            )}
+        <div className="mt-5 flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-8">
+          {/* At most 40% of the row on desktop: a long name wraps instead of pushing the card away. */}
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 lg:max-w-[40%]">
+            <VendorAvatar
+              vendor={vendor}
+              className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl text-2xl ring-1 ring-stone-200 shadow-md shrink-0"
+            />
+            <h1 className="min-w-0 text-2xl sm:text-4xl font-black tracking-tight leading-tight text-gray-900 line-clamp-2 break-words">
+              {vendor.name}
+            </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <div className="flex items-center gap-1.5 text-sm font-extrabold text-gray-900">
-              <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden="true" />
-              {vendor.rating > 0 ? vendor.rating : <span className="text-stone-500 font-bold">New</span>}
-              {vendor.reviewsCount > 0 && (
-                <span className="text-xs text-stone-400 font-medium">({vendor.reviewsCount} reviews)</span>
+
+          {/* ── Info card: details on the left, the store / programmes links on the right ── */}
+          <div className="flex-1 min-w-0 bg-white rounded-3xl p-5 sm:p-7 shadow-xl border border-stone-200/80 flex flex-col xl:flex-row xl:items-center gap-5 xl:gap-6">
+            <div className="flex-1 min-w-0">
+              <div className="mb-4 flex flex-wrap gap-2">
+                {vendor.isOpen ? (
+                  <span className="px-2.5 py-1 rounded-full text-xs font-black bg-forest-600 text-white">
+                    Open now
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-1 rounded-full text-xs font-black bg-stone-700 text-white">
+                    Closed now · schedule for later
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <div className="flex items-center gap-1.5 text-sm font-extrabold text-gray-900">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  {vendor.rating > 0 ? vendor.rating : <span className="text-stone-500 font-bold">New</span>}
+                  {vendor.reviewsCount > 0 && (
+                    <span className="text-xs text-stone-400 font-medium">({vendor.reviewsCount} reviews)</span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 text-sm font-bold text-stone-700">
+                  <MapPin className="w-4 h-4 text-[#8a5332]" aria-hidden="true" />
+                  {vendor.neighborhood}
+                </div>
+
+                {vendor.deliveryFee > 0 && (
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-stone-700">
+                    <Bike className="w-4 h-4 text-[#8a5332]" aria-hidden="true" />
+                    {formatRwf(vendor.deliveryFee)} delivery
+                  </div>
+                )}
+
+                {vendor.operatingHours && (
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-stone-700">
+                    <Info className="w-4 h-4 text-stone-400" aria-hidden="true" />
+                    {vendor.operatingHours}
+                  </div>
+                )}
+
+                {bookable && (
+                  <button type="button" onClick={() => setBooking(true)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2b1206] text-white text-xs font-bold hover:bg-[#4a2210] transition shadow-md">
+                    <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" /> Book a table
+                  </button>
+                )}
+
+                {/* Only customers who have ordered here can message or call the kitchen. */}
+                {orderHere && <ContactKitchen order={orderHere} className="sm:ml-auto" />}
+              </div>
+
+              {vendor.ordering?.fullyBookedToday && (
+                <p role="status" className="mt-3 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 inline-block">
+                  Fully booked today — you can still schedule your order for another day.
+                </p>
+              )}
+
+              {vendor.description && (
+                <p className="text-sm text-stone-600 leading-relaxed mt-4 pt-4 border-t border-stone-100 max-w-3xl">
+                  {vendor.description}
+                </p>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 text-sm font-bold text-stone-700">
-              <MapPin className="w-4 h-4 text-[#8a5332]" aria-hidden="true" />
-              {vendor.neighborhood}
-            </div>
-
-            {vendor.deliveryFee > 0 && (
-              <div className="flex items-center gap-1.5 text-sm font-bold text-stone-700">
-                <Bike className="w-4 h-4 text-[#8a5332]" aria-hidden="true" />
-                {formatRwf(vendor.deliveryFee)} delivery
-              </div>
-            )}
-
-            {vendor.operatingHours && (
-              <div className="flex items-center gap-1.5 text-sm font-bold text-stone-700">
-                <Info className="w-4 h-4 text-stone-400" aria-hidden="true" />
-                {vendor.operatingHours}
-              </div>
-            )}
-
-            {bookable && (
-              <button type="button" onClick={() => setBooking(true)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2b1206] text-white text-xs font-bold hover:bg-[#4a2210] transition shadow-md">
-                <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" /> Book a table
-              </button>
-            )}
-
-            {/* Only customers who have ordered here can message or call the kitchen. */}
-            {orderHere && <ContactKitchen order={orderHere} className="sm:ml-auto" />}
+            {/* The kitchen's store and programmes: renders nothing (no column) when it has neither. */}
+            <KitchenModuleLinks vendorId={vendorId} className="xl:w-110 shrink-0" />
           </div>
-
-          {/* How this kitchen type takes orders (enforced at checkout). */}
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {orderingRuleLines(vendor.ordering).map((line) => (
-              <span
-                key={line}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-50 border border-stone-200 text-[11px] font-semibold text-stone-600"
-              >
-                <CalendarClock className="w-3 h-3" aria-hidden="true" />
-                {line}
-              </span>
-            ))}
-          </div>
-          {vendor.ordering?.fullyBookedToday && (
-            <p role="status" className="mt-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 inline-block">
-              Fully booked today — you can still schedule your order for another day.
-            </p>
-          )}
-
-          {vendor.description && (
-            <p className="text-sm text-stone-600 leading-relaxed mt-4 pt-4 border-t border-stone-100 max-w-3xl">
-              {vendor.description}
-            </p>
-          )}
         </div>
+      </div>
 
-        {/* The kitchen's store and programmes, when it has them. */}
-        <KitchenModuleLinks vendorId={vendorId} />
-
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
         {/* ── Tomorrow's Special banner ───────────────────────── */}
         {activeSpecial && (
           <div className="mb-7 rounded-3xl border border-[#d9dcc0] bg-gradient-to-br from-[#f5f6e9] to-[#eef0dc] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">

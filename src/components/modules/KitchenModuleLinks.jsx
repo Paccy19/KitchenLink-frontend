@@ -6,9 +6,10 @@ import { customerModulesApi } from '../../api/moduleApi';
 
 /**
  * On a kitchen's page: links to its product store and its programmes, shown
- * only when the kitchen has those modules on. Nothing shows otherwise.
+ * only when the kitchen has those modules on. Nothing shows otherwise (not
+ * even the wrapper, so the page's column for it disappears too).
  */
-export default function KitchenModuleLinks({ vendorId }) {
+export default function KitchenModuleLinks({ vendorId, className = '' }) {
   const { data } = useQuery({
     queryKey: ['kitchen-public-modules', vendorId],
     queryFn: () => customerModulesApi.kitchenModules(vendorId),
@@ -17,19 +18,19 @@ export default function KitchenModuleLinks({ vendorId }) {
   });
   if (!data?.store && !data?.programmes) return null;
   const links = [
-    data.store && { to: `/vendor/${vendorId}/store`, icon: ShoppingBag, title: 'Shop products', text: 'Beans, equipment, cakes and more from this kitchen.' },
-    data.programmes && { to: `/vendor/${vendorId}/programmes`, icon: GraduationCap, title: 'Programmes & classes', text: 'Training, classes and workshops you can apply for.' },
+    data.store && { to: `/vendor/${vendorId}/store`, icon: ShoppingBag, title: 'Shop products', text: 'Beans, equipment, cakes and more' },
+    data.programmes && { to: `/vendor/${vendorId}/programmes`, icon: GraduationCap, title: 'Programmes & classes', text: 'Training, classes and workshops' },
   ].filter(Boolean);
   return (
-    <div className={`mb-7 grid gap-3 ${links.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+    <div className={`flex flex-col gap-3 ${className}`}>
       {links.map(({ to, icon: Icon, title, text }) => (
-        <Link key={to} to={to} className="group flex items-center gap-4 rounded-3xl border border-[#ebd7c5] bg-white p-4 sm:p-5 shadow-sm hover:shadow-md transition">
-          <div className="w-12 h-12 rounded-2xl bg-[#faf6f2] border border-[#ebd7c5] flex items-center justify-center flex-shrink-0"><Icon className="w-6 h-6 text-[#6d391d]" /></div>
+        <Link key={to} to={to} className="group flex items-center gap-3 rounded-2xl border border-[#ebd7c5] bg-white px-3.5 py-3 hover:shadow-md transition">
+          <div className="w-10 h-10 rounded-xl bg-[#faf6f2] border border-[#ebd7c5] flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-[#6d391d]" /></div>
           <div className="flex-1 min-w-0">
-            <p className="font-extrabold text-[#2b1206]">{title}</p>
-            <p className="text-xs text-stone-500">{text}</p>
+            <p className="font-extrabold text-sm text-[#2b1206]">{title}</p>
+            <p className="text-xs text-stone-500 truncate">{text}</p>
           </div>
-          <ChevronRight className="w-5 h-5 text-stone-400 group-hover:translate-x-0.5 transition" />
+          <ChevronRight className="w-4 h-4 text-stone-400 group-hover:translate-x-0.5 transition shrink-0" />
         </Link>
       ))}
     </div>

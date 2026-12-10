@@ -226,6 +226,8 @@ const customerPhrases = {
   'Shop products': 'Gura ibicuruzwa',
   'Beans, equipment, cakes and more from this kitchen.': 'Ikawa, ibikoresho, keke n’ibindi by’iki gikoni.',
   'Training, classes and workshops you can apply for.': 'Amahugurwa n’amasomo ushobora gusaba.',
+  'Beans, equipment, cakes and more': 'Ikawa, ibikoresho, keke n’ibindi',
+  'Training, classes and workshops': 'Amahugurwa n’amasomo',
   'Search products': 'Shakisha ibicuruzwa',
   Store: 'Iduka',
   'Orders for now or later': 'Komande z’ubu cyangwa z’igihe kizaza',
