@@ -40,6 +40,8 @@ export const kitchenModulesApi = {
   updateStoreCategory: (categoryId, body) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'PATCH', body }),
   deleteStoreCategory: (categoryId) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'DELETE' }),
   products: (params) => vendorRequest(`/vendor/store/products${qs(params)}`),
+  // Batches expiring within `days` (or already expired), not all written off.
+  expiringBatches: (days = 30) => vendorRequest(`/vendor/store/expiring${qs({ days })}`),
   product: (productId) => vendorRequest(`/vendor/store/products/${id(productId)}`),
   createProduct: (body, file) => vendorRequest('/vendor/store/products', { method: 'POST', ...withImage(body, file) }),
   updateProduct: (productId, body, file) => vendorRequest(`/vendor/store/products/${id(productId)}`, { method: 'PATCH', ...withImage(body, file) }),

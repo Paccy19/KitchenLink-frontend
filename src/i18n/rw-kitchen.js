@@ -969,6 +969,30 @@ export const kitchenPhrases = {
   'Less than ordered: the customer pays less. More: they pay what they agreed to, not more.': 'Bike ku byatumijwe: umukiriya yishyura make. Byinshi: yishyura ayo yemeye, nta kurenzaho.',
   'Offer to the customer': 'Bihe umukiriya ahitemo',
   'Weigh': 'Pima',
+  // Shop: product details, promotions, batches.
+  'Barcode (optional)': 'Barcode (si ngombwa)',
+  'Scan or type the number on the pack.': 'Skana cyangwa wandike nimero iri ku gipfunyika.',
+  'What it costs you. Customers never see it.': 'Icyo bigutwara. Abakiriya ntibabibona.',
+  'VAT included in the price': 'TVA iri mu giciro',
+  'None (exempt)': 'Nta na yo (isonewe)',
+  '18% VAT': 'TVA ya 18%',
+  'Promotion (optional)': 'Poromosiyo (si ngombwa)',
+  'A lower price between two dates. Customers see the regular price crossed out. Leave a date empty to start now or never end.': 'Igiciro gito hagati y’amatariki abiri. Abakiriya babona igiciro gisanzwe gisibye. Siga itariki ari ubusa ngo itangire ubu cyangwa itarangira.',
+  'Promotional price (RWF)': 'Igiciro cya poromosiyo (RWF)',
+  'From': 'Guhera',
+  'Until': 'Kugeza',
+  'Each option below takes its own promotional price.': 'Buri buryo bufite igiciro cyabwo cya poromosiyo.',
+  'Barcode': 'Barcode',
+  'Cost price': 'Igiciro waguzeho',
+  'Promo price': 'Igiciro cya poromosiyo',
+  'All products': 'Ibicuruzwa byose',
+  'Expiring in 14 days': 'Birarangira mu minsi 14',
+  'On promotion': 'Biri kuri poromosiyo',
+  'Name, SKU, brand or barcode': 'Izina, SKU, ikirango cyangwa barcode',
+  'Batch number (optional)': 'Nimero y’icyiciro (si ngombwa)',
+  'Expiry date (optional)': 'Itariki birangiriraho (si ngombwa)',
+  'From which batch (optional)': 'Mu kihe cyiciro (si ngombwa)',
+  'Not a particular batch': 'Nta cyiciro cyihariye',
   // Shop: role templates and stock actions.
   'Add from a template': 'Ongeraho uhereye ku cyitegererezo',
   'Add a role from a template': 'Ongeraho uruhare uhereye ku cyitegererezo',
@@ -1327,6 +1351,11 @@ export const kitchenAccessPhrases = {
 
 /** Kitchen phrases with a number or a name inside. */
 export const kitchenPatterns = [
+  [/^Costs you RWF ([\d,]+)(?: · margin (-?\d+)%)?$/, (m) => `Bigutwara RWF ${m[1]}${m[2] ? ` · inyungu ${m[2]}%` : ''}`],
+  [/^(\d+) in open orders$/, (m) => `${m[1]} biri muri komande zitararangira`],
+  [/^Expires (.+)$/, (m) => `Birangira ${m[1]}`],
+  [/^On promotion until (.+)$/, (m) => `Biri kuri poromosiyo kugeza ${m[1]}`],
+  [/^Cost price per (.+) \(RWF, optional\)$/, (m) => `Igiciro waguzeho kuri ${m[1]} (RWF, si ngombwa)`],
   [/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)$/, (m) => {
     const days = { Monday: 'Ku wa mbere', Tuesday: 'Ku wa kabiri', Wednesday: 'Ku wa gatatu', Thursday: 'Ku wa kane', Friday: 'Ku wa gatanu', Saturday: 'Ku wa gatandatu', Sunday: 'Ku cyumweru' };
     const months = { January: 'Mutarama', February: 'Gashyantare', March: 'Werurwe', April: 'Mata', May: 'Gicurasi', June: 'Kamena', July: 'Nyakanga', August: 'Kanama', September: 'Nzeri', October: 'Ukwakira', November: 'Ugushyingo', December: 'Ukuboza' };

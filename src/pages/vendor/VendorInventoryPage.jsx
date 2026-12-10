@@ -320,9 +320,18 @@ function PurchaseOrdersTab() {
 function ReceiveForm({ po, onClose, onSaved }) {
   const due = (l) => Math.max(0, Math.round((l.quantity - l.received_quantity) * 1000) / 1000);
   const [amounts, setAmounts] = useState(() => Object.fromEntries(po.lines.map((l) => [l.id, ''])));
+  const [batch, setBatch] = useState({}); // product lines: { [lineId]: { batch_number, expiry_date } }
+  const setBatchField = (id, key, value) => setBatch((b) => ({ ...b, [id]: { ...b[id], [key]: value } }));
   const action = useAction();
   const lines = po.lines.filter((l) => due(l) > 0);
-  const chosen = lines.map((l) => ({ line_id: l.id, quantity: Number(amounts[l.id] || 0) })).filter((l) => l.quantity > 0);
+  const chosen = lines
+    .map((l) => ({
+      line_id: l.id,
+      quantity: Number(amounts[l.id] || 0),
+      ...(batch[l.id]?.batch_number ? { batch_number: batch[l.id].batch_number } : {}),
+      ...(batch[l.id]?.expiry_date ? { expiry_date: new Date(`${batch[l.id].expiry_date}T23:59:00`).toISOString() } : {}),
+    }))
+    .filter((l) => l.quantity > 0);
   return (
     <Modal title={`Received part of ${po.number}`} onClose={onClose}>
       <div className="space-y-3">
@@ -330,6 +339,12 @@ function ReceiveForm({ po, onClose, onSaved }) {
         {lines.map((l) => (
           <Field key={l.id} label={`${l.name} (${due(l)} ${l.unit} still due)`}>
             <input className={inputClass} type="number" min="0" max={due(l)} step={l.kind === 'product' ? 1 : 'any'} value={amounts[l.id]} onChange={(e) => setAmounts({ ...amounts, [l.id]: e.target.value })} />
+            {l.kind === 'product' && Number(amounts[l.id]) > 0 && (
+              <div className="grid grid-cols-2 gap-2 mt-2">
+                <input className={inputClass} placeholder="Batch number (optional)" value={batch[l.id]?.batch_number || ''} onChange={(e) => setBatchField(l.id, 'batch_number', e.target.value)} />
+                <input className={inputClass} type="date" aria-label={`Expiry date of ${l.name}`} value={batch[l.id]?.expiry_date || ''} onChange={(e) => setBatchField(l.id, 'expiry_date', e.target.value)} />
+              </div>
+            )}
           </Field>
         ))}
         <ErrorNote message={action.error} />

@@ -83,11 +83,16 @@ export default function StorefrontPage() {
                   {p.image_url ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" loading="lazy" /> : <Package className="w-10 h-10 text-stone-300 absolute inset-0 m-auto" />}
                   {!p.in_stock && <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-white/90 text-[11px] font-black text-red-600">Sold out</span>}
                   {p.is_featured && <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#2b1206] text-[11px] font-black text-white">Featured</span>}
+                  {p.on_promotion && <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-red-600 text-[11px] font-black text-white">Promotion</span>}
                 </div>
                 <div className="p-3">
                   <p className="font-extrabold text-sm text-gray-900 line-clamp-2">{p.name}</p>
                   <p className="text-[11px] text-stone-500">{[p.brand, p.category_name].filter(Boolean).join(' · ')}</p>
-                  <p className="font-black text-[#6d391d] mt-1">{priceText(p)}<span className="text-[11px] font-bold text-stone-500">{perStep(p)}</span></p>
+                  <p className="font-black text-[#6d391d] mt-1">
+                    {priceText(p)}
+                    {p.on_promotion && !p.has_variants && <span className="ml-1 text-[11px] font-bold text-stone-400 line-through">{formatRwf(p.regular_price_rwf)}</span>}
+                    <span className="text-[11px] font-bold text-stone-500">{perStep(p)}</span>
+                  </p>
                   {p.sold_by_measure && (p.unit_amount || 1) !== 1 && <p className="text-[11px] text-stone-500">{formatRwf(p.unit_price_rwf)} per {p.unit}</p>}
                 </div>
               </button>
@@ -113,6 +118,8 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
   const [substitution, setSubstitution] = useState('similar');
   const variant = p.variants?.find((v) => v.id === variantId) || null;
   const price = variant ? variant.price_rwf : p.price_rwf;
+  // On promotion: the regular price is shown crossed out.
+  const regular = (variant ? variant.on_promotion : p.on_promotion && !p.has_variants) ? (variant ? variant.regular_price_rwf : p.regular_price_rwf) : null;
   const left = variant ? variant.stock : p.stock;
   const soldOut = variant ? !variant.in_stock : !p.in_stock;
   const add = async () => {
@@ -141,7 +148,12 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
                 <h2 className="text-xl font-extrabold text-gray-900">{p.name}</h2>
                 {p.rating_count > 0 && <p className="text-xs text-stone-500 flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {p.rating_avg.toFixed(1)} ({p.rating_count})</p>}
               </div>
-              <p className="text-2xl font-black text-[#6d391d]">{formatRwf(price)}<span className="text-sm font-bold text-stone-500">{perStep(p)}</span></p>
+              <p className="text-2xl font-black text-[#6d391d]">
+                {formatRwf(price)}
+                {regular != null && <span className="ml-2 text-base font-bold text-stone-400 line-through">{formatRwf(regular)}</span>}
+                <span className="text-sm font-bold text-stone-500">{perStep(p)}</span>
+              </p>
+              {regular != null && p.promo_ends_at && <p className="text-xs font-bold text-red-600 -mt-2">Promotion until {new Date(p.promo_ends_at).toLocaleDateString()}</p>}
               {p.sold_by_measure && (p.unit_amount || 1) !== 1 && <p className="text-xs text-stone-500 -mt-2">{formatRwf(p.unit_price_rwf)} per {p.unit}</p>}
               {p.description && <p className="text-sm text-stone-600 whitespace-pre-line">{p.description}</p>}
               {p.has_variants && (
