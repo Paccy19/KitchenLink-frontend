@@ -89,7 +89,7 @@ export function PopularDishes({ dishes = [] }) {
             <div key={dish.id} className="relative min-w-0 kl-rise" style={{ animationDelay: `${i * 60}ms` }}>
               {rank === 0 && <Tag className="bg-[#e88532]">Best seller</Tag>}
               {rank > 0 && rank < 3 && <Tag className="bg-[#2b1206]">Popular</Tag>}
-              <DishCard dish={dish} actions className="h-full" />
+              <DishCard dish={dish} actions hideVendor className="h-full" />
             </div>
           );
         })}

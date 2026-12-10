@@ -29,9 +29,10 @@ const hasPrep = (dish) => Boolean(dish.prepTime) && dish.prepTime !== '—';
  * their details instead). When the dish's kitchen is closed it shows "Kitchen
  * closed", fades to 75% and disables "+" (tooltip: when it opens).
  *
- * @param {{dish:Object, highlightedQuery?:string, variant?:'tile'|'row', compact?:boolean, actions?:boolean, className?:string}} props
+ * `hideVendor`: leave out the kitchen's name line (it stays in the aria-label).
+ * @param {{dish:Object, highlightedQuery?:string, variant?:'tile'|'row', compact?:boolean, actions?:boolean, hideVendor?:boolean, className?:string}} props
  */
-export default function DishCard({ dish, highlightedQuery = '', variant = 'tile', compact = false, actions = false, className = '' }) {
+export default function DishCard({ dish, highlightedQuery = '', variant = 'tile', compact = false, actions = false, hideVendor = false, className = '' }) {
   const [open, setOpen] = useState(false);
   const [modalDish, setModalDish] = useState(dish);
   const vendor = dish.vendor
@@ -51,7 +52,7 @@ export default function DishCard({ dish, highlightedQuery = '', variant = 'tile'
   if (variant === 'tile' && actions) {
     return (
       <>
-        <ShopDishTile dish={dish} vendor={vendor} name={name} label={label} onOpen={showDetails} className={className} />
+        <ShopDishTile dish={dish} vendor={vendor} name={name} label={label} onOpen={showDetails} hideVendor={hideVendor} className={className} />
         {details}
       </>
     );
@@ -88,7 +89,7 @@ export default function DishCard({ dish, highlightedQuery = '', variant = 'tile'
               <h3 className="font-extrabold text-sm text-gray-900 group-hover:text-[#542813] transition-colors line-clamp-1">
                 {name}
               </h3>
-              <p className="text-xs text-stone-500 line-clamp-1">{dish.vendor?.name}</p>
+              {!hideVendor && <p className="text-xs text-stone-500 line-clamp-1">{dish.vendor?.name}</p>}
             </div>
             <div className="text-right flex-shrink-0 pr-1">
               <div className="text-sm font-black text-[#4e2410] whitespace-nowrap">{formatRwf(dish.price)}</div>
@@ -137,7 +138,7 @@ export default function DishCard({ dish, highlightedQuery = '', variant = 'tile'
               {name}
             </h3>
 
-            <p className={`text-[11px] text-stone-500 font-medium line-clamp-1 ${compact ? 'mt-0.5' : 'mt-1'}`}>{dish.vendor?.name}</p>
+            {!hideVendor && <p className={`text-[11px] text-stone-500 font-medium line-clamp-1 ${compact ? 'mt-0.5' : 'mt-1'}`}>{dish.vendor?.name}</p>}
 
             <div className={`flex items-center justify-between gap-1.5 border-t border-stone-100 ${compact ? 'mt-2 pt-1.5 lg:mt-1.5 lg:pt-1' : 'mt-2.5 pt-2'}`}>
               <span className="text-sm font-black text-[#4e2410] whitespace-nowrap">{formatRwf(dish.price)}</span>
@@ -175,7 +176,7 @@ function opensAtLabel(opensAt) {
 }
 
 /** The full-size tile with a favourite heart and an add-to-basket "+" (DishCard `actions`). */
-function ShopDishTile({ dish, vendor, name, label, onOpen, className }) {
+function ShopDishTile({ dish, vendor, name, label, onOpen, hideVendor = false, className }) {
   const queryClient = useQueryClient();
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
@@ -283,7 +284,7 @@ function ShopDishTile({ dish, vendor, name, label, onOpen, className }) {
             <h3 className="min-h-[2.4em] font-extrabold text-sm sm:text-[15px] lg:text-xs text-gray-900 group-hover:text-[#542813] transition-colors line-clamp-2 mt-0.5 leading-snug">
               {name}
             </h3>
-            <p className="text-[11px] sm:text-xs text-stone-500 font-medium line-clamp-1 mt-0.5">{dish.vendor?.name}</p>
+            {!hideVendor && <p className="text-[11px] sm:text-xs text-stone-500 font-medium line-clamp-1 mt-0.5">{dish.vendor?.name}</p>}
             {/* Room on the right for the "+" button, which sits over the card. */}
             <div className="mt-auto pt-2.5 pr-10 flex items-center gap-2 min-h-8 lg:pt-2 lg:pr-6 lg:min-h-7">
               <span className="text-sm sm:text-base lg:text-xs font-black text-[#4e2410] whitespace-nowrap">{formatRwf(dish.price)}</span>
