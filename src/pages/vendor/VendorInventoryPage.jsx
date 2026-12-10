@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Boxes, Plus, Pencil, Trash2, ArrowDownUp, AlertTriangle, Truck, ArrowRightLeft, ClipboardList, PackageCheck } from 'lucide-react';
 import { kitchenApi } from '../../api/kitchenApi';
+import { kitchenModulesApi } from '../../api/moduleApi';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, Stat, inputClass, useLoad, useAction, money, when, DepartmentTabs } from '../../components/vendor-dashboard/ops/ui';
 
@@ -16,13 +17,22 @@ const KIND_PERMISSION = { ingredient: 'inventory.ingredients', raw_material: 'in
 
 /** Stock per department (or kitchen-wide), every change recorded, low-stock warnings. */
 export default function VendorInventoryPage() {
-  const { can, workspace } = useVendor();
-  const [tab, setTab] = useState('stock');
+  const { can, workspace, vendor } = useVendor();
+  // A grocery shop's stock is its products (the Shop page); here it buys them: purchase orders and suppliers.
+  const grocery = vendor?.service === 'grocery';
+  const buying = can('inventory.purchase_orders') || can('inventory.receive_deliveries');
+  const tabs = [
+    ...(grocery ? [] : [['stock', 'Stock'], ['movements', 'History']]),
+    ...(buying ? [['orders', 'Purchase orders']] : []),
+    ...(can('inventory.suppliers') ? [['suppliers', 'Suppliers']] : []),
+  ];
+  const [picked, setTab] = useState(null);
+  const tab = picked || tabs[0]?.[0] || 'stock';
   return (
     <div className="space-y-5">
-      <PageHeader title="Inventory" />
+      <PageHeader title={grocery ? 'Suppliers & purchases' : 'Inventory'} subtitle={grocery ? 'Order from suppliers. Stock goes up only when you receive what arrived.' : undefined} />
       <div className="flex rounded-xl bg-stone-100 p-1 w-fit">
-        {[['stock', 'Stock'], ['movements', 'History'], ...(can('inventory.purchase_orders') || can('inventory.receive_deliveries') ? [['orders', 'Purchase orders']] : []), ...(can('inventory.suppliers') ? [['suppliers', 'Suppliers']] : [])].map(([id, label]) => (
+        {tabs.map(([id, label]) => (
           <button key={id} type="button" onClick={() => setTab(id)} className={`px-4 py-2 rounded-lg text-xs font-bold ${tab === id ? 'bg-white shadow text-gray-900' : 'text-stone-500'}`}>{label}</button>
         ))}
       </div>
@@ -264,6 +274,7 @@ function PurchaseOrdersTab() {
   const { data, error, loading, reload } = useLoad(() => kitchenApi.purchaseOrders(), []);
   const action = useAction();
   const [creating, setCreating] = useState(false);
+  const [receiving, setReceiving] = useState(null);
   const rows = data?.purchase_orders || [];
   const act = (po, fn) => action.run(po.id, async () => { await fn(); reload(); });
   return (
@@ -288,7 +299,10 @@ function PurchaseOrdersTab() {
               <div className="flex flex-wrap gap-2 mt-3">
                 {po.status === 'draft' && can('inventory.purchase_orders') && <Button variant="secondary" className="!py-1.5 !text-xs" busy={action.busy === po.id} onClick={() => act(po, () => kitchenApi.updatePurchaseOrder(po.id, { status: 'sent' }))}>Mark sent</Button>}
                 {['draft', 'sent', 'partially_received'].includes(po.status) && (can('inventory.receive_deliveries') || can('inventory.purchase_orders')) && (
-                  <Button variant="success" className="!py-1.5 !text-xs" busy={action.busy === po.id} onClick={() => act(po, () => kitchenApi.receivePurchaseOrder(po.id))}><PackageCheck className="w-4 h-4" /> Received everything</Button>
+                  <>
+                    <Button variant="success" className="!py-1.5 !text-xs" busy={action.busy === po.id} onClick={() => window.confirm(`Everything still due on ${po.number} arrived? It goes into stock now.`) && act(po, () => kitchenApi.receivePurchaseOrder(po.id))}><PackageCheck className="w-4 h-4" /> Received everything</Button>
+                    <Button variant="secondary" className="!py-1.5 !text-xs" onClick={() => setReceiving(po)}>Received part</Button>
+                  </>
                 )}
                 {['draft', 'sent'].includes(po.status) && can('inventory.purchase_orders') && <Button variant="danger" className="!py-1.5 !text-xs" onClick={() => window.confirm(`Cancel ${po.number}?`) && act(po, () => kitchenApi.updatePurchaseOrder(po.id, { status: 'cancelled' }))}>Cancel</Button>}
               </div>
@@ -297,17 +311,55 @@ function PurchaseOrdersTab() {
         </div>
       )}
       {creating && <PurchaseOrderForm onClose={() => setCreating(false)} onSaved={() => { setCreating(false); reload(); }} />}
+      {receiving && <ReceiveForm po={receiving} onClose={() => setReceiving(null)} onSaved={() => { setReceiving(null); reload(); }} />}
     </div>
   );
 }
 
+/** Part of a delivery arrived: how much of each line (up to what is still due). Only this adds stock. */
+function ReceiveForm({ po, onClose, onSaved }) {
+  const due = (l) => Math.max(0, Math.round((l.quantity - l.received_quantity) * 1000) / 1000);
+  const [amounts, setAmounts] = useState(() => Object.fromEntries(po.lines.map((l) => [l.id, ''])));
+  const action = useAction();
+  const lines = po.lines.filter((l) => due(l) > 0);
+  const chosen = lines.map((l) => ({ line_id: l.id, quantity: Number(amounts[l.id] || 0) })).filter((l) => l.quantity > 0);
+  return (
+    <Modal title={`Received part of ${po.number}`} onClose={onClose}>
+      <div className="space-y-3">
+        <p className="text-sm text-stone-600">Type what actually arrived. The rest stays due on the order.</p>
+        {lines.map((l) => (
+          <Field key={l.id} label={`${l.name} (${due(l)} ${l.unit} still due)`}>
+            <input className={inputClass} type="number" min="0" max={due(l)} step={l.kind === 'product' ? 1 : 'any'} value={amounts[l.id]} onChange={(e) => setAmounts({ ...amounts, [l.id]: e.target.value })} />
+          </Field>
+        ))}
+        <ErrorNote message={action.error} />
+        <Button className="w-full" disabled={!chosen.length} busy={action.busy === 's'} onClick={() => action.run('s', async () => { await kitchenApi.receivePurchaseOrder(po.id, chosen); onSaved(); })}>
+          <PackageCheck className="w-4 h-4" /> Put into stock
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 function PurchaseOrderForm({ onClose, onSaved }) {
-  const { data: stock } = useLoad(() => kitchenApi.inventory(), [], { intervalMs: 120000 });
+  const { vendor } = useVendor();
+  const grocery = vendor?.service === 'grocery';
+  // A kitchen buys stock items (ingredients); a grocery shop buys its products (each option separately).
+  const { data: stock } = useLoad(() => (grocery ? kitchenModulesApi.products({ limit: 200 }) : kitchenApi.inventory()), [grocery], { intervalMs: 120000 });
   const { data: suppliers } = useLoad(() => kitchenApi.suppliers(), [], { intervalMs: 120000 });
   const [supplierId, setSupplierId] = useState('');
   const [lines, setLines] = useState([{ item_id: '', quantity: '', unit_cost_rwf: '' }]);
   const action = useAction();
-  const items = stock?.items || [];
+  const items = grocery
+    ? (stock?.products || []).filter((p) => p.track_stock !== false && p.status !== 'archived').flatMap((p) => (p.has_variants
+      ? (p.variants || []).map((v) => ({ id: `${p.id}:${v.id}`, label: `${p.name} (${v.name})`, step: p.step_label }))
+      : [{ id: p.id, label: p.name, step: p.step_label }]))
+    : (stock?.items || []).map((x) => ({ ...x, label: `${x.name} (${x.department_name})` }));
+  const lineBody = (l) => {
+    if (!grocery) return { item_id: l.item_id };
+    const [productId, variantId] = l.item_id.split(':');
+    return { product_id: productId, ...(variantId ? { variant_id: variantId } : {}) };
+  };
   const setLine = (i, key, value) => setLines(lines.map((l, j) => (j === i ? { ...l, [key]: value } : l)));
   return (
     <Modal title="New purchase order" onClose={onClose} wide>
@@ -321,10 +373,10 @@ function PurchaseOrderForm({ onClose, onSaved }) {
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-3 gap-2">
             <select className={inputClass} value={l.item_id} onChange={(e) => { const item = items.find((x) => x.id === e.target.value); setLines(lines.map((x, j) => (j === i ? { ...x, item_id: e.target.value, unit_cost_rwf: x.unit_cost_rwf || item?.cost_per_unit_rwf || '' } : x))); }}>
-              <option value="">Item…</option>
-              {items.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.department_name})</option>)}
+              <option value="">{grocery ? 'Product…' : 'Item…'}</option>
+              {items.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
             </select>
-            <input className={inputClass} type="number" step="any" min="0" placeholder="Quantity" value={l.quantity} onChange={(e) => setLine(i, 'quantity', e.target.value)} />
+            <input className={inputClass} type="number" step={grocery ? 1 : 'any'} min="0" placeholder={grocery ? `Quantity${items.find((x) => x.id === l.item_id)?.step ? ` (× ${items.find((x) => x.id === l.item_id).step})` : ''}` : 'Quantity'} value={l.quantity} onChange={(e) => setLine(i, 'quantity', e.target.value)} />
             <input className={inputClass} type="number" min="0" placeholder="Cost per unit (RWF)" value={l.unit_cost_rwf} onChange={(e) => setLine(i, 'unit_cost_rwf', e.target.value)} />
           </div>
         ))}
@@ -336,7 +388,7 @@ function PurchaseOrderForm({ onClose, onSaved }) {
           onClick={() => action.run('s', async () => {
             await kitchenApi.createPurchaseOrder({
               supplier_id: supplierId || undefined,
-              lines: lines.filter((l) => l.item_id && Number(l.quantity)).map((l) => ({ item_id: l.item_id, quantity: Number(l.quantity), unit_cost_rwf: Number(l.unit_cost_rwf || 0) })),
+              lines: lines.filter((l) => l.item_id && Number(l.quantity)).map((l) => ({ ...lineBody(l), quantity: Number(l.quantity), unit_cost_rwf: Number(l.unit_cost_rwf || 0) })),
             });
             onSaved();
           })}

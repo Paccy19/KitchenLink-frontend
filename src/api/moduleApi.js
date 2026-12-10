@@ -51,6 +51,8 @@ export const kitchenModulesApi = {
   // GROCERIES: an item ran out. With substitute_product_id it is replaced (only
   // if the customer allowed it, never for more); without, it is taken off and refunded.
   itemUnavailable: (orderId, itemId, body = {}) => vendorRequest(`/vendor/store/orders/${id(orderId)}/items/${id(itemId)}/unavailable`, { method: 'POST', body }),
+  // Sold by weight or volume: what was actually weighed (the customer pays for that, never more).
+  weighItem: (orderId, itemId, actualAmount) => vendorRequest(`/vendor/store/orders/${id(orderId)}/items/${id(itemId)}/weight`, { method: 'POST', body: { actual_amount: actualAmount } }),
   storeOrders: (params) => vendorRequest(`/vendor/store/orders${qs(params)}`),
   // The store part of a normal order: confirm, pack, ready (payment and handover are the order's).
   advanceStoreOrder: (orderId, body) => vendorRequest(`/vendor/store/orders/${id(orderId)}/status`, { method: 'PATCH', body }),

@@ -273,13 +273,20 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       const original = db().products.find((x) => x.id === item.product_id);
       let reduction;
       if (r.body.substitute_product_id) {
-        if (item.substitution !== 'similar') fail(409, 'The customer asked not to replace this item. Take it off instead.', 'SUBSTITUTION_NOT_ALLOWED');
+        if (!['similar', 'ask'].includes(item.substitution)) fail(409, 'The customer asked not to replace this item. Take it off instead.', 'SUBSTITUTION_NOT_ALLOWED');
+        if (item.proposed_substitute) fail(409, 'A replacement is already waiting for the customer. Take the item off to cancel it.', 'SUBSTITUTE_PENDING');
         const sub = db().products.find((x) => x.id === r.body.substitute_product_id && x.vendor_id === v.id && x.status === 'published') || fail(404, 'That replacement is not in your shop.', 'PRODUCT_NOT_FOUND');
         const variant = r.body.substitute_variant_id ? sub.variants.find((x) => x.id === r.body.substitute_variant_id) : null;
         if (sub.variants.length && !variant) fail(400, 'Pick an option of the replacement.', 'VALIDATION_ERROR');
         const price = variant ? variant.price_rwf : sub.price_rwf;
         const target = variant || sub;
         if (sub.track_stock && target.stock < item.quantity) fail(409, `Not enough ${sub.name} in stock.`, 'NOT_ENOUGH_STOCK');
+        if (item.substitution === 'ask') {
+          // Offered: its stock is set aside and the customer answers (POST /orders/:id/items/:itemId/substitution).
+          if (sub.track_stock) { target.stock -= item.quantity; logMove(sub, -item.quantity, 'substitution', { order_number: o.order_number }); }
+          item.proposed_substitute = { product_id: sub.id, variant_id: variant?.id || null, name: variant ? `${sub.name} (${variant.name})` : sub.name, image_url: sub.image_url || '', unit: sub.unit || 'piece', unit_amount: sub.unit_amount || 1, price_rwf: price, subtotal_rwf: price * item.quantity, proposed_at: new Date().toISOString() };
+          return { order_id: o.id, proposed: true, cancelled: false, refund_rwf: 0, total_rwf: o.total_rwf };
+        }
         const charged = Math.min(item.subtotal_rwf, price * item.quantity);
         reduction = item.subtotal_rwf - charged;
         back(original, item.quantity, item.variant_id, 'order_cancelled');
@@ -288,6 +295,10 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       } else {
         reduction = item.subtotal_rwf;
         back(original, item.quantity, item.variant_id, 'order_cancelled');
+        if (item.proposed_substitute) {
+          back(db().products.find((x) => x.id === item.proposed_substitute.product_id), item.quantity, item.proposed_substitute.variant_id, 'substitution');
+          item.proposed_substitute = null;
+        }
         item.cancelled = true;
         item.service_status = 'cancelled';
       }
@@ -301,6 +312,23 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
         return { order_id: o.id, cancelled: true, refund_rwf: o.payment_status === 'paid' ? o.total_rwf + reduction : 0 };
       }
       return { order_id: o.id, cancelled: false, refund_rwf: o.payment_status === 'paid' ? reduction : 0, total_rwf: o.total_rwf };
+    }],
+    // GROCERIES: a line sold by weight, weighed while picking. Pays for what was weighed, never more.
+    ['POST', '/vendor/store/orders/:id/items/:itemId/weight', (r, p) => {
+      const v = vendorOf(r, 'store');
+      const o = (getState().orders || []).find((x) => x.id === p.id && x.vendor_id === v.id) || fail(404, 'Order not found.');
+      const item = o.items.find((i) => i.id === p.itemId && i.item_type === 'product' && !i.cancelled) || fail(404, 'That item is not in this order.', 'ITEM_NOT_FOUND');
+      if (!WEIGHT_OR_VOLUME.includes(item.unit)) fail(400, `${item.name} is not weighed.`, 'VALIDATION_ERROR');
+      if (item.actual_amount != null) fail(409, 'This item was already weighed.', 'ALREADY_WEIGHED');
+      const ordered = item.quantity * (item.unit_amount || 1);
+      const amount = Math.round(Number(r.body.actual_amount) * 1000) / 1000;
+      if (!(amount > 0 && amount <= ordered * 2)) fail(400, `Type what you weighed in ${item.unit}.`, 'VALIDATION_ERROR', { actual_amount: 'a number' });
+      const subtotal = Math.min(item.subtotal_rwf, Math.round((item.price_rwf / (item.unit_amount || 1)) * amount));
+      const reduction = item.subtotal_rwf - subtotal;
+      Object.assign(item, { actual_amount: amount, subtotal_rwf: subtotal, price_rwf: Math.floor(subtotal / item.quantity) });
+      o.subtotal_rwf -= reduction;
+      o.total_rwf -= reduction;
+      return { order_id: o.id, cancelled: false, refund_rwf: o.payment_status === 'paid' ? reduction : 0, total_rwf: o.total_rwf, actual_amount: amount, actual_label: `${amount} ${item.unit}` };
     }],
     // Store orders are the normal orders that have products: here only their store part moves.
     ['GET', '/vendor/store/orders', (r) => {
@@ -336,6 +364,8 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
     ['PATCH', '/vendor/store/orders/:id/status', (r, p) => {
       vendorOf(r, 'store');
       const o = (getState().orders || []).find((x) => x.id === p.id && x.store_status) || fail(404, 'This order has no store products.');
+      const waiting = o.items.filter((i) => !i.cancelled && i.proposed_substitute);
+      if (r.body.status === 'ready' && waiting.length) fail(409, `Waiting for the customer to answer about ${waiting.map((i) => i.name).join(', ')}.`, 'WAITING_FOR_CUSTOMER');
       o.store_status = r.body.status;
       return { id: o.id, store_ticket: { status: o.store_status } };
     }],

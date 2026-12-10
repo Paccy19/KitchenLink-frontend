@@ -4349,3 +4349,44 @@ New phrases, not yet checked by a native speaker.
 | Message shop | Andikira iduka |  |
 | Call shop | Hamagara iduka |  |
 | The shop delivered your order. Enjoy! | Iduka ryakugejejeho komande. Uryoherwe! |  |
+| Add from a template | Ongeraho uhereye ku cyitegererezo |  |
+| Add a role from a template | Ongeraho uruhare uhereye ku cyitegererezo |  |
+| Each one becomes an ordinary role you can edit. Give one person several roles in a small shop, or split the work in a big one. | Buri kimwe kiba uruhare rusanzwe ushobora guhindura. Ha umuntu umwe inshingano nyinshi mu iduka rito, cyangwa ugabanye akazi mu rinini. |  |
+| A delivery arrived. | Habonetse ibyo bazanye. |  |
+| Customer return | Ibyagaruwe n’umukiriya |  |
+| Back on the shelf, sellable. | Byasubiye ku gipangu, birashobora kugurishwa. |  |
+| Taken out for another reason (say why). | Byakuwemo ku yindi mpamvu (vuga impamvu). |  |
+| Write off | Kubikura mu bubiko (byangiritse) |  |
+| Damaged or expired, thrown away. | Byangiritse cyangwa byarengeje igihe, byajugunywe. |  |
+| Correct after a count | Kosora nyuma yo kubara |  |
+| Type the difference you found: 3 or -3. | Andika ikinyuranyo wabonye: 3 cyangwa -3. |  |
+| Difference | Ikinyuranyo |  |
+| How much to take out | Ingano yo gukuramo |  |
+| How much to add | Ingano yo kongeramo |  |
+| Shop dashboard | Ikibaho cy’iduka |  |
+| Manage your shop, orders and earnings | Cunga iduka ryawe, komande n’amafaranga winjiza |  |
+| Products & buying | Ibicuruzwa no kugura |  |
+| Products & orders | Ibicuruzwa na komande |  |
+| Suppliers & purchases | Abatanga ibicuruzwa n’ibyo waguze |  |
+| Order from suppliers. Stock goes up only when you receive what arrived. | Tumiza ku batanga ibicuruzwa. Ububiko bwiyongera ari uko wakiriye ibyageze. |  |
+| Received part | Hakiriwe igice |  |
+| Type what actually arrived. The rest stays due on the order. | Andika ibyageze koko. Ibisigaye bikomeza gutegerezwa kuri komande. |  |
+| Put into stock | Shyira mu bubiko |  |
+| Product… | Igicuruzwa… |  |
+| Ask me first | Mbanza umbaze |  |
+| The shop tells you what it can give instead and waits for your yes or no. Never more than this item. | Iduka rikubwira icyo ryaguha mu mwanya wacyo, rigategereza ko wemera cyangwa uhakana. Ntiwishyura arenze ay’iki gicuruzwa. |  |
+| Can we replace an item? | Twagusimburiza igicuruzwa? |  |
+| Yes, replace it | Yego, gisimbuze |  |
+| No, refund me | Oya, nsubiza amafaranga |  |
+| You pay the same as before, never more. | Wishyura nk’uko byari bimeze, nta kurenzaho. |  |
+| replace with something similar | gisimbuze ikindi gisa na cyo |  |
+| ask me first | mbanza umbaze |  |
+| don't replace, refund me | ntugisimbuze, nsubiza amafaranga |  |
+| If out: | Nibishira: |  |
+| If out: ask the customer first | Nibishira: banza ubaze umukiriya |  |
+| Confirm weight | Emeza ibiro |  |
+| Weighed | Byapimwe |  |
+| The price stays what the customer agreed to. | Igiciro kiguma uko umukiriya yacyemeye. |  |
+| Less than ordered: the customer pays less. More: they pay what they agreed to, not more. | Bike ku byatumijwe: umukiriya yishyura make. Byinshi: yishyura ayo yemeye, nta kurenzaho. |  |
+| Offer to the customer | Bihe umukiriya ahitemo |  |
+| Weigh | Pima |  |

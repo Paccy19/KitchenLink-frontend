@@ -87,12 +87,12 @@ const NAV = [
   { to: '/vendor-dashboard/departments', label: 'Departments', icon: Layers, perm: ['departments.view'] },
   { to: '/vendor-dashboard/staff', label: 'Staff & roles', icon: Users, perm: ['staff.view', 'roles.view', 'staff.schedules', 'staff.attendance'], route: 'GET /vendor/staff' },
   { to: '/vendor-dashboard/customers', label: 'Customers', icon: HeartHandshake, perm: ['customers.view', 'customers.feedback', 'customers.reviews'], route: 'GET /vendor/customers' },
-  { to: '/vendor-dashboard/inventory', label: 'Inventory', icon: Boxes, perm: ['inventory.view', 'inventory.view_alerts', 'inventory.purchase_orders', 'inventory.receive_deliveries'], route: 'GET /vendor/inventory' },
+  { to: '/vendor-dashboard/inventory', label: 'Inventory', groceryLabel: 'Suppliers & purchases', icon: Boxes, perm: ['inventory.view', 'inventory.view_alerts', 'inventory.purchase_orders', 'inventory.receive_deliveries'], route: 'GET /vendor/inventory' },
   { to: '/vendor-dashboard/finance', label: 'Finance', icon: Landmark, perm: ['finance.expenses_view', 'finance.profit_loss', 'finance.transactions'] },
   // Optional modules (shown only when the kitchen has them on).
-  { to: '/vendor-dashboard/store', label: 'Store', icon: ShoppingBag, badgeKey: 'store', module: 'store', perm: ['store.view', 'store.products', 'store.orders'] },
+  { to: '/vendor-dashboard/store', label: 'Store', groceryLabel: 'Products & orders', icon: ShoppingBag, badgeKey: 'store', module: 'store', perm: ['products.view', 'stock.view', 'picking.view_tasks'] },
   { to: '/vendor-dashboard/programmes', label: 'Programmes', icon: GraduationCap, badgeKey: 'programmes', module: 'programmes', perm: ['programmes.view', 'programmes.manage', 'programmes.cohorts', 'programmes.applications', 'programmes.participants', 'programmes.attendance'] },
-  { to: '/vendor-dashboard/report-builder', label: 'Report builder', icon: FileBarChart, perm: ['reports.sales', 'reports.orders', 'reports.financial', 'finance.revenue', 'finance.transactions', 'reports.payments', 'invoices.cashier_reports', 'reports.inventory', 'inventory.reports', 'reports.employees', 'staff.view_performance', 'reservations.view', 'programmes.view', 'store.view', 'reports.products', 'reports.customers', 'customers.view', 'orders.history'], route: 'GET /vendor/reports/preview' },
+  { to: '/vendor-dashboard/report-builder', label: 'Report builder', icon: FileBarChart, perm: ['reports.sales', 'reports.orders', 'reports.financial', 'finance.revenue', 'finance.transactions', 'reports.payments', 'invoices.cashier_reports', 'reports.inventory', 'inventory.reports', 'reports.employees', 'staff.view_performance', 'reservations.view', 'programmes.view', 'products.view', 'reports.products', 'reports.customers', 'customers.view', 'orders.history'], route: 'GET /vendor/reports/preview' },
   { to: '/vendor-dashboard/reports', label: 'Reports', icon: BarChart3, perm: ['reports.sales', 'reports.orders', 'reports.products', 'reports.departments', 'reports.employees', 'reports.inventory', 'reports.financial', 'reports.payments', 'reports.customers', 'finance.revenue', 'overview.department_performance', 'overview.financial_summary'], route: 'GET /vendor/reports' },
   { to: '/vendor-dashboard/activity', label: 'Activity & security', icon: History, perm: ['audit.kitchen_logs', 'audit.employee_logs', 'audit.financial_logs', 'audit.permission_changes', 'audit.login_history', 'audit.security_events', 'overview.activity_logs', 'staff.view_activity', 'roles.history'], route: 'GET /vendor/activity' },
   { to: '/vendor-dashboard/wallet', label: 'Wallet', icon: Wallet, perm: ['account.wallet'] },
@@ -197,7 +197,8 @@ const sectionOf = (to) => {
   const index = SECTIONS.findIndex(([, keys]) => keys.includes(key));
   return index === -1 ? SECTIONS.length : index;
 };
-const sectionName = (index) => SECTIONS[index]?.[0] || 'Settings';
+// A grocery shop sells products, not a menu.
+const sectionName = (index, grocery = false) => (grocery && SECTIONS[index]?.[0] === 'Menu & stock' ? 'Products & buying' : SECTIONS[index]?.[0] || 'Settings');
 
 // Pages that only repeat what a person's own work page already shows. A
 // chef's orders are on Preparation, a packer's on Packing, a server's on
@@ -229,7 +230,7 @@ export function useVendorPages() {
     !(grocery && FOOD_ONLY.has(item.to)) &&
     (!item.module || isOn(item.module)) &&
     (item.route && routeAccess ? allowed(item.route) : !item.perm || item.perm.some((permission) => can(permission)));
-  const pages = NAV.filter(loads);
+  const pages = NAV.filter(loads).map((item) => (grocery && item.groceryLabel ? { ...item, label: item.groceryLabel } : item));
   if (!workspace || isKitchenAdmin || workspace.is_admin) return pages;
   const strong = pages.filter((item) => {
     const weak = VIEW_ONLY[item.to];
@@ -390,7 +391,7 @@ export default function VendorLayout() {
           const count = badgeValue(item);
           // A small heading where a new group starts (only when there is more than one group).
           const heading = visibleNav.length > 6 && (index === 0 || visibleNav[index - 1].section !== item.section) ? (
-            <p key={`h-${item.section}`} className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-stone-400">{sectionName(item.section)}</p>
+            <p key={`h-${item.section}`} className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-stone-400">{sectionName(item.section, vendor?.service === 'grocery')}</p>
           ) : null;
           if (item.children) {
             return [heading, (
@@ -506,9 +507,9 @@ export default function VendorLayout() {
                   <MenuIcon className="w-5 h-5" />
                 </button>
                 <div className="min-w-0">
-                  <h1 className="font-black text-base sm:text-lg text-gray-900 truncate">{staffName ? vendor.name : 'Kitchen dashboard'}</h1>
+                  <h1 className="font-black text-base sm:text-lg text-gray-900 truncate">{staffName ? vendor.name : vendor?.service === 'grocery' ? 'Shop dashboard' : 'Kitchen dashboard'}</h1>
                   <p className="text-[11px] text-stone-400 font-medium hidden sm:block">
-                    {staffName ? `Signed in as ${staffName}` : 'Manage your kitchen, orders and earnings'}
+                    {staffName ? `Signed in as ${staffName}` : vendor?.service === 'grocery' ? 'Manage your shop, orders and earnings' : 'Manage your kitchen, orders and earnings'}
                   </p>
                 </div>
               </div>

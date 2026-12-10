@@ -340,8 +340,17 @@ export default function CartDrawer() {
                       {/* Groceries: what the shop does if it runs out. */}
                       {isGrocery && item.itemType === 'product' && (
                         <label className="flex items-center gap-1.5 text-[11px] text-stone-500 mt-1">
-                          <input type="checkbox" checked={item.substitution !== 'none'} onChange={(e) => setSubstitution(item.itemKey, e.target.checked ? 'similar' : 'none')} />
-                          If out, replace with something similar
+                          If out:
+                          <select
+                            className="bg-transparent border border-stone-200 rounded-md px-1 py-0.5 text-[11px]"
+                            value={item.substitution || 'similar'}
+                            onChange={(e) => setSubstitution(item.itemKey, e.target.value)}
+                            aria-label={`If ${item.name} runs out`}
+                          >
+                            <option value="similar">replace with something similar</option>
+                            <option value="ask">ask me first</option>
+                            <option value="none">don't replace, refund me</option>
+                          </select>
                         </label>
                       )}
 

@@ -1422,7 +1422,7 @@ const customerRoutes = [
       }
       const lines = [...current.items];
       const same = lines.find((l) => l.product_id === product.id && (l.variant_id || null) === (r.body.variant_id || null));
-      const substitution = ['similar', 'none'].includes(r.body.substitution) ? r.body.substitution : undefined;
+      const substitution = ['similar', 'ask', 'none'].includes(r.body.substitution) ? r.body.substitution : undefined;
       if (same) { same.quantity += Number(r.body.quantity) || 1; if (substitution) same.substitution = substitution; }
       else lines.push({ line_id: nextId('cartline'), product_id: product.id, variant_id: r.body.variant_id || null, quantity: Number(r.body.quantity) || 1, substitution: substitution || 'similar' });
       cartsFor(service)[customer.id] = { vendor_id: product.vendor_id, items: lines };
@@ -1440,7 +1440,7 @@ const customerRoutes = [
   ['PATCH', '/cart/:id', (r, p) => {
     const customer = me.customer(r);
     const service = lineService(customer.id, p.id);
-    if (r.body.substitution !== undefined && !['similar', 'none'].includes(r.body.substitution)) fail(400, 'substitution must be similar or none.', 'VALIDATION_ERROR', { substitution: 'similar or none' });
+    if (r.body.substitution !== undefined && !['similar', 'ask', 'none'].includes(r.body.substitution)) fail(400, 'substitution must be similar, ask or none.', 'VALIDATION_ERROR', { substitution: 'similar, ask or none' });
     const lines = (cartsFor(service)[customer.id]?.items || []).map((l) => (l.menu_item_id === p.id || l.line_id === p.id ? { ...l, quantity: Number(r.body.quantity), ...(r.body.substitution && l.product_id ? { substitution: r.body.substitution } : {}) } : l));
     return setCartLines(customer.id, lines, service);
   }],
@@ -1485,6 +1485,22 @@ const customerRoutes = [
     return { orders: slice.map(customerOrder), meta: { page, limit, total } };
   }],
   ['GET', '/orders/:id', (r, p) => customerOrder(customerOwned(r, p.id))],
+  // GROCERIES ("ask me first"): yes packs the shop's replacement (never for more), no takes the item off.
+  ['POST', '/orders/:id/items/:itemId/substitution', (r, p) => {
+    const order = customerOwned(r, p.id);
+    const item = order.items.find((i) => i.id === p.itemId && !i.cancelled) || fail(404, 'This item is not on the order.', 'ITEM_NOT_FOUND');
+    const offer = item.proposed_substitute || fail(409, 'The shop is not waiting for an answer about this item.', 'NO_SUBSTITUTE_PENDING');
+    if (typeof r.body.accept !== 'boolean') fail(400, 'Say yes or no.', 'VALIDATION_ERROR', { accept: 'true or false' });
+    const reduction = r.body.accept ? item.subtotal_rwf - Math.min(item.subtotal_rwf, offer.subtotal_rwf) : item.subtotal_rwf;
+    if (r.body.accept) {
+      Object.assign(item, { substituted_for: item.name, name: offer.name, product_id: offer.product_id, variant_id: offer.variant_id, image_url: offer.image_url, unit: offer.unit, unit_amount: offer.unit_amount, subtotal_rwf: item.subtotal_rwf - reduction, price_rwf: Math.floor((item.subtotal_rwf - reduction) / item.quantity), proposed_substitute: null });
+    } else {
+      Object.assign(item, { cancelled: true, service_status: 'cancelled', proposed_substitute: null });
+    }
+    order.subtotal_rwf -= reduction;
+    order.total_rwf -= reduction;
+    return { order_id: order.id, cancelled: false, refund_rwf: order.payment_status === 'paid' ? reduction : 0, total_rwf: order.total_rwf };
+  }],
   ['POST', '/orders/:id/review', (r, p) => {
     const order = customerOwned(r, p.id);
     if (order.status !== 'delivered') fail(409, 'You can review an order once you have received it.', 'ORDER_NOT_FINISHED');

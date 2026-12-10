@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus, History, PackageX, Repeat } from 'lucide-react';
+import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus, History, PackageX, Repeat, Scale } from 'lucide-react';
 import { kitchenModulesApi } from '../../api/moduleApi';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, Stat, inputClass, useLoad, useAction, when, money } from '../../components/vendor-dashboard/ops/ui';
@@ -20,7 +20,7 @@ export default function VendorStorePage() {
   const { can, vendor } = useVendor();
   const grocery = vendor?.service === 'grocery';
   const [picked, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab'));
-  const tab = picked || (can('store.products') ? 'products' : 'orders');
+  const tab = picked || (can('products.view') ? 'products' : 'orders');
   return (
     <div className="space-y-5">
       <PageHeader
@@ -56,6 +56,7 @@ function OrdersTab() {
   const action = useAction();
   const counts = data?.counts || {};
   const [missing, setMissing] = useState(null); // { order, line }
+  const [weighing, setWeighing] = useState(null); // { order, line }
   const advance = (order, next) => action.run(`${order.id}:${next}`, async () => {
     await kitchenModulesApi.advanceStoreOrder(order.id, { status: next });
     reload();
@@ -106,10 +107,15 @@ function OrdersTab() {
                         {l.sku ? <span className="text-[11px] text-stone-400"> · {l.sku}</span> : null}
                         {l.substituted_for && <span className="block text-[11px] text-blue-700">Replaces {l.substituted_for}</span>}
                         {l.cancelled && <span className="block text-[11px] text-red-600">Not available: taken off the order</span>}
-                        {!l.cancelled && !l.substituted_for && l.substitution && <span className="block text-[11px] text-stone-500">{l.substitution === 'similar' ? 'If out: replace with something similar' : 'If out: do not replace'}</span>}
+                        {!l.cancelled && !l.substituted_for && l.substitution && !l.proposed_substitute && <span className="block text-[11px] text-stone-500">{SUBSTITUTION_TEXT[l.substitution]}</span>}
+                        {!l.cancelled && l.proposed_substitute && <span className="block text-[11px] font-bold text-amber-700">Offered {l.proposed_substitute.name}: waiting for the customer’s answer</span>}
+                        {!l.cancelled && l.weighed && <span className="block text-[11px] text-emerald-700">Weighed: {l.actual_label}</span>}
                       </span>
                       <span className="font-bold">{money(l.subtotal_rwf)}</span>
-                      {!l.cancelled && !l.substituted_for && can('store.orders') && ['pending', 'accepted', 'preparing'].includes(t.status) && (
+                      {!l.cancelled && WEIGHED_UNITS.includes(l.unit) && !l.weighed && !l.proposed_substitute && can('picking.confirm_items') && ['pending', 'accepted', 'preparing'].includes(t.status) && (
+                        <button type="button" title="Weigh" aria-label={`Weigh ${l.name}`} className="p-1.5 rounded-lg text-stone-500 hover:text-emerald-700 hover:bg-emerald-50" onClick={() => setWeighing({ order: o, line: l })}><Scale className="w-4 h-4" /></button>
+                      )}
+                      {!l.cancelled && !l.substituted_for && can('picking.report_unavailable') && ['pending', 'accepted', 'preparing'].includes(t.status) && (
                         <button type="button" title="Not available" aria-label={`${l.name} is not available`} className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50" onClick={() => setMissing({ order: o, line: l })}><PackageX className="w-4 h-4" /></button>
                       )}
                     </div>
@@ -128,8 +134,52 @@ function OrdersTab() {
           })}
         </div>
       )}
+      {weighing && <WeighForm order={weighing.order} line={weighing.line} onClose={() => setWeighing(null)} onSaved={() => { setWeighing(null); reload(); }} />}
       {missing && <UnavailableForm order={missing.order} line={missing.line} onClose={() => setMissing(null)} onSaved={() => { setMissing(null); reload(); }} />}
     </div>
+  );
+}
+
+const SUBSTITUTION_TEXT = {
+  similar: 'If out: replace with something similar',
+  ask: 'If out: ask the customer first',
+  none: 'If out: do not replace',
+};
+/** Sold by weight or volume: weighed while picking. */
+const WEIGHED_UNITS = ['kg', 'g', 'litre', 'ml'];
+
+/**
+ * Weigh a line sold by weight or volume. The customer pays for what was
+ * weighed, never more than they agreed to; less is refunded. Once per line.
+ */
+function WeighForm({ order, line, onClose, onSaved }) {
+  const [amount, setAmount] = useState('');
+  const [result, setResult] = useState(null);
+  const action = useAction();
+  if (result) {
+    return (
+      <Modal title="Weighed" onClose={onSaved}>
+        <div className="space-y-3 text-sm">
+          <p>{line.name}: <b>{result.actual_label}</b> (ordered {line.quantity_label}).</p>
+          {result.refund_rwf > 0 ? <p className="font-bold">{money(result.refund_rwf)} goes back to the customer.</p> : <p className="text-stone-500">The price stays what the customer agreed to.</p>}
+          <Button className="w-full" onClick={onSaved}>OK</Button>
+        </div>
+      </Modal>
+    );
+  }
+  return (
+    <Modal title={`Weigh ${line.name}`} onClose={onClose}>
+      <div className="space-y-3 text-sm">
+        <p className="text-stone-600">{order.order_number} · ordered <b>{line.quantity_label}</b> · {money(line.subtotal_rwf)}</p>
+        <Field label={`What the scale shows (${line.unit})`} hint="Less than ordered: the customer pays less. More: they pay what they agreed to, not more.">
+          <input className={inputClass} type="number" step="0.001" min="0" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+        </Field>
+        <ErrorNote message={action.error} />
+        <Button className="w-full" disabled={!(Number(amount) > 0)} busy={action.busy === 's'} onClick={() => action.run('s', async () => setResult(await kitchenModulesApi.weighItem(order.id, line.id, Number(amount))))}>
+          <Scale className="w-4 h-4" /> Confirm weight
+        </Button>
+      </div>
+    </Modal>
   );
 }
 
@@ -140,7 +190,9 @@ function OrdersTab() {
  */
 function UnavailableForm({ order, line, onClose, onSaved }) {
   const { can } = useVendor();
-  const allowed = line.substitution === 'similar';
+  // 'similar': replace now; 'ask': offer it and the customer decides; 'none': only take it off.
+  const allowed = ['similar', 'ask'].includes(line.substitution);
+  const ask = line.substitution === 'ask';
   const [search, setSearch] = useState('');
   const [pick, setPick] = useState(null); // { product, variant_id }
   const [result, setResult] = useState(null);
@@ -152,7 +204,7 @@ function UnavailableForm({ order, line, onClose, onSaved }) {
     return (
       <Modal title="Done" onClose={onSaved}>
         <div className="space-y-3 text-sm">
-          <p>{result.cancelled ? 'Nothing was left in the order, so it was cancelled.' : pick ? `${line.name} was replaced by ${pick.product.name}.` : `${line.name} was taken off the order.`}</p>
+          <p>{result.cancelled ? 'Nothing was left in the order, so it was cancelled.' : result.proposed ? `${pick.product.name} was offered to the customer. Pack the rest; this order can be marked ready once they answer. If they don’t answer, take the item off.` : pick ? `${line.name} was replaced by ${pick.product.name}.` : `${line.name} was taken off the order.`}</p>
           {result.refund_rwf > 0 && <p className="font-bold">{money(result.refund_rwf)} goes back to the customer.</p>}
           <p className="text-stone-500">The customer has been told.</p>
           <Button className="w-full" onClick={onSaved}>OK</Button>
@@ -166,7 +218,9 @@ function UnavailableForm({ order, line, onClose, onSaved }) {
         <p className="text-stone-600">{order.order_number} · {line.quantity_label || `${line.quantity}×`} · {money(line.subtotal_rwf)}</p>
         {allowed ? (
           <>
-            <p>The customer said: <b>replace it with something similar</b>. Pick a replacement, or take it off. They never pay more than they ordered: a cheaper one refunds the difference.</p>
+            {ask
+              ? <p>The customer said: <b>ask me first</b>. Pick a replacement to offer them, or take it off. They get a message and answer yes or no; they never pay more than they ordered.</p>
+              : <p>The customer said: <b>replace it with something similar</b>. Pick a replacement, or take it off. They never pay more than they ordered: a cheaper one refunds the difference.</p>}
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-3 text-stone-400" />
               <input className={`${inputClass} pl-9`} placeholder="Find a similar product" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -192,7 +246,7 @@ function UnavailableForm({ order, line, onClose, onSaved }) {
         )}
         <ErrorNote message={action.error || products.error} />
         <div className="flex flex-col sm:flex-row gap-2">
-          {allowed && <Button className="flex-1" disabled={!pick || !can('store.orders')} busy={action.busy === 's' && Boolean(pick)} onClick={() => send({ substitute_product_id: pick.product.id, ...(pick.variant_id ? { substitute_variant_id: pick.variant_id } : {}) })}><Repeat className="w-4 h-4" /> Replace</Button>}
+          {allowed && <Button className="flex-1" disabled={!pick || !can('picking.propose_substitution')} busy={action.busy === 's' && Boolean(pick)} onClick={() => send({ substitute_product_id: pick.product.id, ...(pick.variant_id ? { substitute_variant_id: pick.variant_id } : {}) })}><Repeat className="w-4 h-4" /> {ask ? 'Offer to the customer' : 'Replace'}</Button>}
           <Button variant="danger" className="flex-1" busy={action.busy === 's' && !pick} onClick={() => { setPick(null); send({}); }}><PackageX className="w-4 h-4" /> Take it off the order</Button>
         </div>
       </div>
@@ -223,7 +277,7 @@ function ProductsTab() {
         <select className={`${inputClass} sm:w-44`} value={stock} onChange={(e) => setStock(e.target.value)}>
           <option value="">All stock</option><option value="low">Low stock</option><option value="out">Out of stock</option>
         </select>
-        {can('store.products') && <Button onClick={() => setEditing({})}><Plus className="w-4 h-4" /> New product</Button>}
+        {can('products.create') && <Button onClick={() => setEditing({})}><Plus className="w-4 h-4" /> New product</Button>}
       </div>
       <ErrorNote message={error || action.error} />
       {loading && !data ? <Loading /> : !products.length ? <Card><Empty icon={Package} title="No products yet">Add the first product your store sells.</Empty></Card> : (
@@ -246,12 +300,12 @@ function ProductsTab() {
                 {p.is_featured && <Badge tone="brown">Featured</Badge>}
                 <Badge>{p.sold_count} sold</Badge>
               </div>
-              {can('store.products') && (
+              {(PRODUCT_EDIT.some(can) || can('products.delete') || (p.track_stock && (can('stock.movements') || STOCK_ACTIONS.some((x) => can(x.permission))))) && (
                 <div className="flex gap-2 mt-3">
-                  <Button variant="secondary" className="flex-1 !py-1.5 !text-xs" onClick={() => setEditing(p)}><Pencil className="w-3.5 h-3.5" /> Edit</Button>
-                  {p.track_stock && <Button variant="soft" className="!py-1.5 !text-xs" onClick={() => setAdjusting(p)}><Boxes className="w-3.5 h-3.5" /> Stock</Button>}
-                  {p.track_stock && <Button variant="soft" className="!py-1.5 !px-2.5" aria-label={`Stock history of ${p.name}`} title="Stock history" onClick={() => setHistory(p)}><History className="w-3.5 h-3.5" /></Button>}
-                  <Button variant="danger" className="!py-1.5 !px-2.5" aria-label={`Remove ${p.name}`} onClick={() => window.confirm(`Remove ${p.name}? If it was ever ordered it is archived (its orders keep it).`) && action.run(p.id, async () => { await kitchenModulesApi.deleteProduct(p.id); reload(); })}><Trash2 className="w-3.5 h-3.5" /></Button>
+                  {PRODUCT_EDIT.some(can) && <Button variant="secondary" className="flex-1 !py-1.5 !text-xs" onClick={() => setEditing(p)}><Pencil className="w-3.5 h-3.5" /> Edit</Button>}
+                  {p.track_stock && STOCK_ACTIONS.some((x) => can(x.permission)) && <Button variant="soft" className="!py-1.5 !text-xs" onClick={() => setAdjusting(p)}><Boxes className="w-3.5 h-3.5" /> Stock</Button>}
+                  {p.track_stock && can('stock.movements') && <Button variant="soft" className="!py-1.5 !px-2.5" aria-label={`Stock history of ${p.name}`} title="Stock history" onClick={() => setHistory(p)}><History className="w-3.5 h-3.5" /></Button>}
+                  {can('products.delete') && <Button variant="danger" className="!py-1.5 !px-2.5" aria-label={`Remove ${p.name}`} onClick={() => window.confirm(`Remove ${p.name}? If it was ever ordered it is archived (its orders keep it).`) && action.run(p.id, async () => { await kitchenModulesApi.deleteProduct(p.id); reload(); })}><Trash2 className="w-3.5 h-3.5" /></Button>}
                 </div>
               )}
             </Card>
@@ -456,10 +510,28 @@ function ProductImages({ product }) {
   );
 }
 
+/** What someone may change on a product's page, besides its stock (any one shows Edit; the server checks each field). */
+const PRODUCT_EDIT = ['products.update', 'products.publish', 'products.manage_selling_price', 'products.manage_availability', 'products.manage_variants', 'stock.thresholds'];
+
+/** The stock changes, each its own button and permission. `sign`: what the amount does (0 = the person types + or -). */
+const STOCK_ACTIONS = [
+  { reason: 'received', label: 'Add stock', hint: 'A delivery arrived.', sign: 1, permission: 'stock.add' },
+  { reason: 'returned', label: 'Customer return', hint: 'Back on the shelf, sellable.', sign: 1, permission: 'stock.add' },
+  { reason: 'other', label: 'Remove stock', hint: 'Taken out for another reason (say why).', sign: -1, permission: 'stock.remove' },
+  { reason: 'damaged', label: 'Write off', hint: 'Damaged or expired, thrown away.', sign: -1, permission: 'stock.write_off' },
+  { reason: 'count', label: 'Correct after a count', hint: 'Type the difference you found: 3 or -3.', sign: 0, permission: 'stock.adjust' },
+];
+
 function StockForm({ product, onClose, onSaved }) {
-  const [form, setForm] = useState({ variant_id: product.variants?.[0]?.id || '', delta: '', reason: 'received', note: '' });
+  const { can } = useVendor();
+  const actions = STOCK_ACTIONS.filter((x) => can(x.permission));
+  const [form, setForm] = useState({ variant_id: product.variants?.[0]?.id || '', amount: '', reason: actions[0]?.reason || 'received', note: '' });
   const action = useAction();
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const chosen = STOCK_ACTIONS.find((x) => x.reason === form.reason);
+  const amount = Number(form.amount);
+  const delta = chosen?.sign ? chosen.sign * Math.abs(amount) : amount;
+  const steps = product.unit && product.unit !== 'piece';
   return (
     <Modal title={`Stock: ${product.name}`} onClose={onClose}>
       <div className="space-y-3">
@@ -470,21 +542,34 @@ function StockForm({ product, onClose, onSaved }) {
             </select>
           </Field>
         )}
-        {!product.has_variants && <p className="text-sm">{product.unit && product.unit !== 'piece' && product.stock_label ? product.stock_label : product.stock} in stock now.</p>}
-        <Field label="Change" hint={product.unit && product.unit !== 'piece' ? `Counted in steps of ${product.step_label}: 4 adds ${stepText(product.unit, 4 * (product.unit_amount || 1))}, -2 removes two steps.` : 'Positive adds stock (e.g. 5), negative removes it (e.g. -2).'}>
-          <input className={inputClass} type="number" value={form.delta} onChange={set('delta')} />
+        {!product.has_variants && <p className="text-sm">{steps && product.stock_label ? product.stock_label : product.stock} in stock now.</p>}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="What happened">
+          {actions.map((x) => (
+            <button
+              key={x.reason}
+              type="button"
+              role="radio"
+              aria-checked={form.reason === x.reason}
+              onClick={() => setForm({ ...form, reason: x.reason })}
+              className={`text-left rounded-xl border p-3 transition ${form.reason === x.reason ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-stone-200 hover:border-stone-300'}`}
+            >
+              <span className="block text-sm font-bold">{x.label}</span>
+              <span className="block text-xs text-stone-500 mt-0.5">{x.hint}</span>
+            </button>
+          ))}
+        </div>
+        <Field
+          label={chosen?.sign === 0 ? 'Difference' : chosen?.sign < 0 ? 'How much to take out' : 'How much to add'}
+          hint={steps ? `Counted in steps of ${product.step_label}: 4 means ${stepText(product.unit, 4 * (product.unit_amount || 1))}.` : undefined}
+        >
+          <input className={inputClass} type="number" min={chosen?.sign ? 1 : undefined} value={form.amount} onChange={set('amount')} />
         </Field>
-        <Field label="Why">
-          <select className={inputClass} value={form.reason} onChange={set('reason')}>
-            <option value="received">Received a delivery</option><option value="count">Stock count correction</option><option value="damaged">Damaged or expired</option><option value="returned">Returned by a customer</option><option value="other">Other</option>
-          </select>
-        </Field>
-        <Field label="Note (optional)"><input className={inputClass} value={form.note} onChange={set('note')} /></Field>
+        <Field label={form.reason === 'other' ? 'Why' : 'Note (optional)'}><input className={inputClass} value={form.note} onChange={set('note')} /></Field>
         <ErrorNote message={action.error} />
-        <Button className="w-full" busy={action.busy === 's'} onClick={() => action.run('s', async () => {
-          await kitchenModulesApi.adjustProductStock(product.id, { ...form, delta: Number(form.delta), variant_id: product.has_variants ? form.variant_id : undefined });
+        <Button className="w-full" disabled={!chosen || !delta || (form.reason === 'other' && !form.note.trim())} busy={action.busy === 's'} onClick={() => action.run('s', async () => {
+          await kitchenModulesApi.adjustProductStock(product.id, { reason: form.reason, note: form.note, delta, variant_id: product.has_variants ? form.variant_id : undefined });
           onSaved();
-        })}>Save</Button>
+        })}>{chosen ? `${chosen.label}${delta ? ` (${delta > 0 ? '+' : ''}${delta})` : ''}` : 'Save'}</Button>
       </div>
     </Modal>
   );
@@ -499,7 +584,7 @@ function CategoriesTab() {
   const action = useAction();
   return (
     <div className="space-y-4">
-      {can('store.products') && (
+      {can('categories.create') && (
         <div className="flex gap-2">
           <input className={inputClass} placeholder="New category, e.g. Coffee beans" value={name} onChange={(e) => setName(e.target.value)} />
           <Button busy={action.busy === 'add'} disabled={!name.trim()} onClick={() => action.run('add', async () => { await kitchenModulesApi.createStoreCategory({ name }); setName(''); reload(); })}><Plus className="w-4 h-4" /> Add</Button>
@@ -511,7 +596,7 @@ function CategoriesTab() {
           {data.categories.map((c) => (
             <div key={c.id} className="flex items-center justify-between p-4">
               <div><p className="font-bold">{c.name}</p><p className="text-xs text-stone-400">{c.product_count} product{c.product_count === 1 ? '' : 's'}</p></div>
-              {can('store.products') && (
+              {(can('categories.update') || can('categories.delete')) && (
                 <div className="flex gap-2">
                   <Button variant="secondary" className="!py-1.5 !text-xs" onClick={() => { const n = window.prompt('New name', c.name); if (n) action.run(c.id, async () => { await kitchenModulesApi.updateStoreCategory(c.id, { name: n }); reload(); }); }}><Pencil className="w-3.5 h-3.5" /></Button>
                   <Button variant="danger" className="!py-1.5 !px-2.5" onClick={() => window.confirm(`Remove ${c.name}? Its products stay, without a category.`) && action.run(c.id, async () => { await kitchenModulesApi.deleteStoreCategory(c.id); reload(); })}><Trash2 className="w-3.5 h-3.5" /></Button>
