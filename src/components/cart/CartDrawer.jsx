@@ -373,6 +373,7 @@ export default function CartDrawer() {
                       <div className="flex items-center justify-between mt-2">
                         <span className="font-extrabold text-xs text-[#4e2410]">
                           {(item.price * item.quantity).toLocaleString()} RWF
+                          {item.regularPrice ? <span className="ml-1 text-[10px] text-stone-400 line-through font-semibold">{(item.regularPrice * item.quantity).toLocaleString()} RWF</span> : null}
                         </span>
 
                         {/* Quantity Counter */}

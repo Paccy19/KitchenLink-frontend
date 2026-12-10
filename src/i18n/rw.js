@@ -585,6 +585,9 @@ const customerPhrases = {
   'ask me first': 'mbanza umbaze',
   'don\'t replace, refund me': 'ntugisimbuze, nsubiza amafaranga',
   'If out:': 'Nibishira:',
+  // Groceries: promotions.
+  'Promotion': 'Poromosiyo',
+  'Promotion until': 'Poromosiyo kugeza',
 };
 
 // One dictionary for the whole site; where both define a phrase, the customer wording wins.
@@ -592,6 +595,7 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
+  [/^Promotion until (.+)$/, (m) => `Poromosiyo kugeza ${m[1]}`],
   // The venue pin, placed from what was typed.
   [/^Pin placed on (.+)\. Not right\? Pick another from the list, or drag the pin\.$/, (m) => `Akamenyetso kashyizwe kuri ${m[1]}. Si ho? Hitamo ahandi ku rutonde, cyangwa ukurure akamenyetso.`],
   [/^Add (.+) to basket$/, (m) => `Shyira ${m[1]} mu gitebo`],

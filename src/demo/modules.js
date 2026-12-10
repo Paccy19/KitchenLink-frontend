@@ -313,6 +313,11 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       }
       return { order_id: o.id, cancelled: false, refund_rwf: o.payment_status === 'paid' ? reduction : 0, total_rwf: o.total_rwf };
     }],
+    // Batches expiring soon (the demo records none: an empty list).
+    ['GET', '/vendor/store/expiring', (r) => {
+      vendorOf(r, 'store');
+      return { days: Number(new URLSearchParams(r.query || '').get?.('days') || 30), batches: [] };
+    }],
     // GROCERIES: a line sold by weight, weighed while picking. Pays for what was weighed, never more.
     ['POST', '/vendor/store/orders/:id/items/:itemId/weight', (r, p) => {
       const v = vendorOf(r, 'store');
