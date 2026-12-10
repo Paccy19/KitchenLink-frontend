@@ -22,7 +22,7 @@ export default function OrderSummary({
   isSubmitting,
   disabled,
 }) {
-  const { updateQuantity } = useCart();
+  const { updateQuantity, cartService } = useCart();
   const distance = !isPickup && !deliveryQuote.kitchenDelivers ? formatDistance(deliveryQuote.distanceM, deliveryQuote.distanceKm) : '';
   return (
     <div className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200/80 shadow-xl sticky top-[calc(var(--app-header-h,112px)+1rem)] space-y-5">
@@ -52,7 +52,7 @@ export default function OrderSummary({
 
       <div className="space-y-2 pt-4 border-t border-stone-100 text-sm">
         <div className="flex justify-between text-stone-600">
-          <span>Food and items</span>
+          <span>{cartService === 'grocery' ? 'Groceries' : 'Food and items'}</span>
           <span className="font-bold">{rwf(subtotal)}</span>
         </div>
         <div className="flex justify-between text-stone-600">

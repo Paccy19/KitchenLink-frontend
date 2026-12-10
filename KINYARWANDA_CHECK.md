@@ -4309,3 +4309,43 @@ New phrases, not yet checked by a native speaker.
 | Ask for changes | Saba impinduka |  |
 | Mark sent | Byoherejwe |  |
 | Decide | Fata icyemezo |  |
+
+### Service heroes, grocery checkout and tracking (src/i18n/rw.js)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Need groceries? | Ukeneye ibiribwa? |  |
+| Groceries near you | Ibiribwa hafi yawe |  |
+| Fresh food and everyday groceries from shops around you. Delivered to your door, or pick them up yourself. | Ibiribwa bishya n’ibya buri munsi biva mu maduka akwegereye. Tukabikuzanira, cyangwa ukabyifatira. |  |
+| Rice, milk, tomatoes… or a shop | Umuceri, amata, inyanya… cyangwa iduka |  |
+| Shops near you | Amaduka akwegereye |  |
+| My grocery basket | Igitebo cyanjye cy’ibiribwa |  |
+| Sell your groceries | Gurisha ibiribwa byawe |  |
+| Grocery shops near you | Amaduka y’ibiribwa akwegereye |  |
+| Fresh every day | Bishya buri munsi |  |
+| From shops near you | Biva mu maduka akwegereye |  |
+| Going somewhere? | Hari aho ugiye? |  |
+| Share a ride | Sangira urugendo |  |
+| Offer a ride | Tanga urugendo |  |
+| Verified drivers | Abashoferi bagenzuwe |  |
+| Checked by KitchenLink | Bagenzuwe na KitchenLink |  |
+| Drivers already going your way share their free seats. You see the driver, the car, the pickup point and the price before you ask. | Abashoferi basanzwe bagana iyo ujya basangira imyanya irimo ubusa. Ubona umushoferi, imodoka, aho ufatirwa n’igiciro mbere yo gusaba. |  |
+| Pick where from, where to and when. | Hitamo aho uva, aho ujya n’igihe. |  |
+| Order food | Tumiza ibiryo |  |
+| Buy groceries | Gura ibiribwa |  |
+| A delivery worker brings your groceries | Umukozi ushinzwe kugeza ibintu akuzanira ibiribwa |  |
+| Collect it at the shop. No delivery cost. | Bifatire ku iduka. Nta mafaranga y’urugendo. |  |
+| After you order, you get a code. We tell you when your groceries are packed. Show the code at the shop. | Numara gutumiza, uhabwa kode. Tukubwira igihe ibiribwa byawe byapakiwe. Yereke kode ku iduka. |  |
+| + Add a note for the shop | + Ongeraho icyo ubwira iduka |  |
+| A note for the shop (e.g. ripe bananas please) | Icyo ubwira iduka (urugero: imineke yeze) |  |
+| Groceries | Ibiribwa |  |
+| Packing your groceries | Ibiribwa byawe birimo gupakirwa |  |
+| The shop is picking and packing your groceries. | Iduka riri gutoranya no gupakira ibiribwa byawe. |  |
+| Groceries packed and waiting for delivery. | Ibiribwa byapakiwe, bitegereje kugezwa. |  |
+| Your order was sent to the shop. | Komande yawe yoherejwe ku iduka. |  |
+| Confirmed by shop | Yemejwe n’iduka |  |
+| The shop accepted your order. | Iduka ryemeye komande yawe. |  |
+| Go to the shop and give them your pickup code. | Jya ku iduka ubahe kode yawe yo gufata. |  |
+| Message shop | Andikira iduka |  |
+| Call shop | Hamagara iduka |  |
+| The shop delivered your order. Enjoy! | Iduka ryakugejejeho komande. Uryoherwe! |  |

@@ -92,8 +92,10 @@ export default function OrderTrackingPage() {
   const isPickup = order.fulfillment === 'pickup';
   // Too far for delivery workers: the kitchen brings it and takes the same kind of code.
   const kitchenDelivers = order.fulfillment === 'vendor_delivery';
-  const statuses = wordStatuses(isPickup ? PICKUP_ORDER_STATUSES : kitchenDelivers ? KITCHEN_DELIVERY_ORDER_STATUSES : ORDER_STATUSES, order.contents);
-  const words = wordsForContents(order.contents);
+  const statuses = wordStatuses(isPickup ? PICKUP_ORDER_STATUSES : kitchenDelivers ? KITCHEN_DELIVERY_ORDER_STATUSES : ORDER_STATUSES, order.contents, order.service);
+  const words = wordsForContents(order.contents, order.service);
+  // Groceries come from a shop, food from a kitchen.
+  const place = order.service === 'grocery' ? 'shop' : 'kitchen';
   const currentStatusIndex = statuses.findIndex((s) => s.id === order.status);
   const isDeliveredOrDone = order.status === 'delivered';
   const isCancelled = order.status === 'cancelled';
@@ -205,7 +207,7 @@ export default function OrderTrackingPage() {
             {kitchenDelivers && (
               <span className="inline-flex items-center gap-1.5 mt-3 mr-2 text-[11px] font-black uppercase tracking-wide px-2.5 py-1 rounded-full bg-violet-50 text-violet-800 border border-violet-200">
                 <Store className="w-3.5 h-3.5" />
-                The kitchen delivers
+                The {place} delivers
               </span>
             )}
             {order.orderType && order.orderType !== 'immediate' && (
@@ -348,11 +350,11 @@ export default function OrderTrackingPage() {
               <p className="text-xs sm:text-sm text-stone-600 font-medium max-w-[240px] leading-relaxed">
                 {kitchenDelivers
                   ? order.pickup.readyForCollection
-                    ? `The kitchen is on the way. Give them this code when they hand you ${words.goods}.`
-                    : `The kitchen brings this order to you. Give them this code when they hand you ${words.goods}, never before.`
+                    ? `The ${place} is on the way. Give them this code when they hand you ${words.goods}.`
+                    : `The ${place} brings this order to you. Give them this code when they hand you ${words.goods}, never before.`
                   : order.pickup.readyForCollection
-                    ? `${words.goods.replace(/^your/, 'Your')} ${order.contents === 'products' ? 'are' : 'is'} ready. Give this code to the kitchen when you collect your order.`
-                    : `Give this code to the kitchen when you collect your order. We'll tell you when ${words.goods} ${order.contents === 'products' ? 'are' : 'is'} ready.`}
+                    ? `${words.goods.replace(/^your/, 'Your')} ${order.contents === 'products' ? 'are' : 'is'} ready. Give this code to the ${place} when you collect your order.`
+                    : `Give this code to the ${place} when you collect your order. We'll tell you when ${words.goods} ${order.contents === 'products' ? 'are' : 'is'} ready.`}
               </p>
             </div>
             <span className="text-[11px] font-bold text-stone-400 self-start sm:self-center">
@@ -364,7 +366,7 @@ export default function OrderTrackingPage() {
       {kitchenDelivers && isDeliveredOrDone && (
         <div className="mb-8 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 flex items-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-          <p className="text-sm font-semibold text-emerald-800">The kitchen delivered your order. Enjoy!</p>
+          <p className="text-sm font-semibold text-emerald-800">The {place} delivered your order. Enjoy!</p>
         </div>
       )}
       {isPickup && isDeliveredOrDone && (
@@ -399,7 +401,7 @@ export default function OrderTrackingPage() {
 
           {/* The kitchen's own courier: who brings it and where they are in the trip. */}
           {kitchenDelivers && (order.kitchenCourier || order.packingStatus) && !isCancelled && (
-            <KitchenCourierCard courier={order.kitchenCourier} packing={order.packingStatus} />
+            <KitchenCourierCard courier={order.kitchenCourier} packing={order.packingStatus} place={place} />
           )}
 
           {/* Driver Card (after delivery) */}
@@ -446,7 +448,7 @@ export default function OrderTrackingPage() {
                 <div className="text-xs flex-1 min-w-0">
                   <p className="font-bold text-gray-900">{order.vendorName}</p>
                   <p className="text-stone-600">
-                    {[order.pickup?.address, order.pickup?.neighborhood].filter(Boolean).join(', ') || 'Kitchen address unavailable'}
+                    {[order.pickup?.address, order.pickup?.neighborhood].filter(Boolean).join(', ') || (place === 'shop' ? 'Shop address unavailable' : 'Kitchen address unavailable')}
                   </p>
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
@@ -583,7 +585,9 @@ const COURIER_NOTE = {
 };
 
 /** Progress of a delivery the kitchen makes itself (its own courier). */
-function KitchenCourierCard({ courier, packing }) {
+function KitchenCourierCard({ courier, packing, place = 'kitchen' }) {
+  // "kitchen" or "shop" in the courier's steps and notes.
+  const say = (text) => text.replace(/kitchen/g, place);
   const status = courier?.status || '';
   const reached = (step) => {
     if (step === 'packed') return ['packed', 'handed_over'].includes(packing) || ['collected', 'in_transit', 'delivered'].includes(status);
@@ -594,12 +598,12 @@ function KitchenCourierCard({ courier, packing }) {
     <div className="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm kl-rise">
       <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#b5652b]">Delivered by the kitchen</p>
       <p className="font-display text-2xl text-[#2b1206] mt-1">{courier?.name ? `${courier.name} is your courier` : 'Getting your order ready'}</p>
-      {COURIER_NOTE[status] && <p className="text-sm text-stone-600 mt-1">{COURIER_NOTE[status]}</p>}
+      {COURIER_NOTE[status] && <p className="text-sm text-stone-600 mt-1">{say(COURIER_NOTE[status])}</p>}
       <ol className="mt-5 grid grid-cols-4 gap-2">
         {COURIER_STEPS.map(([id, label]) => (
           <li key={id} className="text-center">
             <span className={`block h-1.5 rounded-full transition-colors duration-700 ${reached(id) ? 'bg-[#e88532]' : 'bg-stone-200'}`} />
-            <span className={`block mt-2 text-[11px] font-bold ${reached(id) ? 'text-[#2b1206]' : 'text-stone-400'}`}>{label}</span>
+            <span className={`block mt-2 text-[11px] font-bold ${reached(id) ? 'text-[#2b1206]' : 'text-stone-400'}`}>{say(label)}</span>
           </li>
         ))}
       </ol>

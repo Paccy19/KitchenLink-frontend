@@ -239,6 +239,7 @@ export default function CheckoutPage() {
             onUpdateAddress={updateAddress}
             onError={setErrorMsg}
             onDraft={setDraftPlace}
+            isGrocery={cartService === 'grocery'}
           />
 
           {!eatHere && (<>
@@ -255,6 +256,7 @@ export default function CheckoutPage() {
           <ScheduleSection
             orderType={orderType}
             isPickup={isPickup}
+            isGrocery={cartService === 'grocery'}
             preorderSpecial={preorderSpecial}
             scheduledFor={scheduledFor}
             scheduledDate={scheduledDate}
@@ -266,7 +268,7 @@ export default function CheckoutPage() {
           {/* A note is optional: hidden behind one tap. */}
           {showNote || orderNotes ? (
             <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-sm space-y-2">
-              <label htmlFor="order-note" className="block text-sm font-bold text-stone-700">A note for the kitchen</label>
+              <label htmlFor="order-note" className="block text-sm font-bold text-stone-700">{cartService === 'grocery' ? 'A note for the shop (e.g. ripe bananas please)' : 'A note for the kitchen'}</label>
               <textarea
                 id="order-note"
                 value={orderNotes}
@@ -278,7 +280,7 @@ export default function CheckoutPage() {
               />
             </div>
           ) : (
-            <button type="button" onClick={() => setShowNote(true)} className="text-sm font-bold text-[#542813] underline underline-offset-2">+ Add a note for the kitchen</button>
+            <button type="button" onClick={() => setShowNote(true)} className="text-sm font-bold text-[#542813] underline underline-offset-2">{cartService === 'grocery' ? '+ Add a note for the shop' : '+ Add a note for the kitchen'}</button>
           )}
           </>)}
 

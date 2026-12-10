@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDownUp, CarFront, Clock, Footprints, MapPinned, Route, Search, ShieldCheck, Users } from 'lucide-react';
+import { ArrowDownUp, CarFront, Clock, Footprints, MapPinned, Route, Search, ShieldCheck, ShoppingBasket, Users, UtensilsCrossed } from 'lucide-react';
 import ServiceSwitcher from '../components/home/ServiceSwitcher';
+import ServiceHero, { HeroActions, heroButton } from '../components/home/ServiceHero';
 import TaxiShell, { DriverBadge, rwf, timeText } from '../components/taxi/TaxiShell';
 import TaxiRouteMap from '../components/taxi/TaxiRouteMap';
 import PlaceField from '../components/taxi/PlaceField';
@@ -38,22 +39,46 @@ export default function TaxiPage() {
   return <FindRide />;
 }
 
+/** TAXI's hero: "Going somewhere? Share a ride", the driver photo in the arch. */
+function TaxiHero({ intro, soon = false, children }) {
+  return (
+    <ServiceHero
+      label="Taxi"
+      tone="night"
+      question="Going somewhere?"
+      answer="Share a ride"
+      intro={(
+        <>
+          {soon && <span className="mr-2 inline-flex rounded-full bg-[#f28c18] px-2.5 py-0.5 text-[11px] font-black text-white align-middle">Coming soon</span>}
+          {intro}
+        </>
+      )}
+      photo="/images/home/hero-taxi.jpg"
+      photoSmall="/images/home/hero-taxi-sm.jpg"
+      photoAlt="A smiling driver at the wheel with a passenger, on a green road in Kigali"
+      photoPosition="object-[40%_50%]"
+      badge={{ icon: ShieldCheck, title: 'Verified drivers', text: 'Checked by KitchenLink' }}
+    >
+      {children}
+    </ServiceHero>
+  );
+}
+
 function ComingSoon() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-16">
       <ServiceSwitcher active="taxi" />
-      <section className="mt-6 rounded-[2rem] bg-[#1c1c1f] text-white px-5 sm:px-10 py-8 sm:py-12 relative overflow-hidden">
-        <CarFront aria-hidden="true" className="absolute -right-6 -bottom-6 w-48 h-48 text-white/5" />
-        <p className="inline-flex rounded-full bg-[#f28c18] px-3 py-1 text-xs font-black">Coming soon</p>
-        <h1 className="mt-3 font-display text-3xl sm:text-5xl">Share a ride going your way</h1>
-        <p className="mt-2 text-sm sm:text-base text-white/75 max-w-xl">
-          KitchenLink Taxi connects you with drivers already travelling your route. It is not open yet: we will let you know when you can book your first ride.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link to="/" className="px-5 py-2.5 rounded-xl bg-white text-[#1c1c1f] font-bold text-sm">Order food</Link>
-          <Link to="/groceries" className="px-5 py-2.5 rounded-xl border border-white/30 text-white font-bold text-sm">Buy groceries</Link>
-        </div>
-      </section>
+      <div className="mt-4 sm:mt-6">
+        <TaxiHero
+          intro="KitchenLink Taxi connects you with drivers already travelling your route. It is not open yet: we will let you know when you can book your first ride."
+          soon
+        >
+          <HeroActions>
+            <Link to="/" className={heroButton.main}><UtensilsCrossed className="w-4 h-4" /> Order food</Link>
+            <Link to="/groceries" className={heroButton.light}><ShoppingBasket className="w-4 h-4" /> Buy groceries</Link>
+          </HeroActions>
+        </TaxiHero>
+      </div>
       <section aria-label="How it works" className="mt-8">
         <h2 className="font-extrabold text-lg text-[#2b1206] mb-3">How it will work</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -104,10 +129,22 @@ function FindRide() {
   };
 
   return (
-    <TaxiShell title="Find a ride" subtitle="Drivers already going your way share their free seats. Pick where from, where to and when.">
+    <TaxiShell
+      hero={(
+        <TaxiHero intro="Drivers already going your way share their free seats. You see the driver, the car, the pickup point and the price before you ask.">
+          <HeroActions>
+            <button type="button" onClick={() => document.getElementById('find-ride')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={heroButton.main}><Search className="w-4 h-4" /> Find a ride</button>
+            <Link to="/taxi/drive" className={heroButton.light}><CarFront className="w-4 h-4" /> Offer a ride</Link>
+            <Link to="/taxi/bookings" className={heroButton.light}><Route className="w-4 h-4" /> My rides</Link>
+          </HeroActions>
+        </TaxiHero>
+      )}
+      title="Find a ride"
+      subtitle="Pick where from, where to and when."
+    >
       <div className="grid lg:grid-cols-[minmax(0,420px)_1fr] gap-5">
         <div className="space-y-4">
-          <form onSubmit={submit} className="rounded-3xl bg-white border border-stone-200 p-4 space-y-3">
+          <form id="find-ride" onSubmit={submit} className="scroll-mt-24 rounded-3xl bg-white border border-stone-200 p-4 space-y-3">
             <PlaceField label="From" value={from} onChange={setFrom} placeholder="Where are you?" allowMyLocation />
             <div className="flex justify-center -my-1">
               <button type="button" aria-label="Swap from and to" onClick={() => { setFrom(to); setTo(from); }} className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200">

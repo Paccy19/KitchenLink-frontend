@@ -54,8 +54,28 @@ const CONTENT_WORDS = {
     ready: 'Order packed and waiting for delivery.',
   },
 };
-export const wordsForContents = (contents) => CONTENT_WORDS[contents] || { goods: 'your food', enjoy: 'Enjoy your meal!' };
-export function wordStatuses(statuses, contents) {
+// GROCERIES: a shop packs them (the order's `service` is 'grocery').
+const GROCERY_WORDS = {
+  goods: 'your groceries', enjoy: 'Enjoy!',
+  preparing: { label: 'Packing your groceries', description: 'The shop is picking and packing your groceries.' },
+  ready: 'Groceries packed and waiting for delivery.',
+};
+const toShop = (text) => text.replace(/\bthe kitchen\b/g, 'the shop').replace(/\bThe kitchen\b/g, 'The shop').replace(/\bkitchen\b/g, 'shop');
+
+export const wordsForContents = (contents, service) =>
+  (service === 'grocery' ? GROCERY_WORDS : CONTENT_WORDS[contents]) || { goods: 'your food', enjoy: 'Enjoy your meal!' };
+export function wordStatuses(statuses, contents, service) {
+  if (service === 'grocery') {
+    return wordStatuses(statuses, 'products').map((s) => ({
+      ...s,
+      label: toShop(s.id === 'preparing' ? GROCERY_WORDS.preparing.label : s.label),
+      description: toShop(
+        s.id === 'preparing' ? GROCERY_WORDS.preparing.description
+          : s.id === 'ready' && s.description === CONTENT_WORDS.products.ready ? GROCERY_WORDS.ready
+            : s.description.replace('Enjoy your purchase!', GROCERY_WORDS.enjoy),
+      ),
+    }));
+  }
   const w = CONTENT_WORDS[contents];
   if (!w) return statuses;
   return statuses.map((s) => {

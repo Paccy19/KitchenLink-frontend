@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Package, Search, ShoppingBasket, Star } from 'lucide-react';
+import { Apple, MapPin, Package, ShoppingBasket, Star, Store } from 'lucide-react';
 import { searchGroceryProducts } from '../api/endpoints';
 import { formatRwf } from '../api/normalize';
 import ServiceSwitcher from '../components/home/ServiceSwitcher';
+import ServiceHero, { HeroActions, heroButton } from '../components/home/ServiceHero';
+import SearchBar from '../components/home/SearchBar';
+import { useCart } from '../context/CartContext';
 import EmptyState, { ErrorState } from '../components/common/EmptyState';
 import FadeImage from '../components/common/FadeImage';
 import useAllVendors from '../hooks/useAllVendors';
@@ -18,6 +21,12 @@ import { vendorTypeLabel } from '../data/vendorTypes';
 export default function GroceriesPage() {
   const [search, setSearch] = useState('');
   const shops = useAllVendors({ service: 'grocery', perPage: 24 });
+  const { switchBasket, setIsCartOpen, basketCounts } = useCart();
+  const groceryCount = basketCounts?.grocery || 0;
+  const openBasket = async () => {
+    if (await switchBasket('grocery')) setIsCartOpen(true);
+  };
+  const toShops = () => document.getElementById('grocery-shops')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   // Products of every shop matching the search (GET /grocery/products), once typing pauses.
   const [term, setTerm] = useState('');
   useEffect(() => {
@@ -42,20 +51,38 @@ export default function GroceriesPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-16">
       <ServiceSwitcher active="grocery" />
 
-      <section className="mt-6 rounded-[2rem] bg-[#eef6ee] border border-[#d6e8d4] px-5 sm:px-10 py-6 sm:py-10">
-        <h1 className="font-display text-3xl sm:text-5xl text-[#1c2b12]">Groceries near you</h1>
-        <p className="mt-2 text-sm sm:text-base text-[#3b5327] max-w-xl">Fresh food and everyday groceries from shops around you. Order for delivery or pick it up.</p>
-        <div className="relative mt-4 max-w-lg">
-          <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-stone-400" />
-          <input
-            className="w-full pl-10 pr-3 py-3 rounded-2xl border border-stone-200 bg-white text-sm"
-            placeholder="Search products or shops: rice, milk, tomatoes…"
-            aria-label="Search products or shops"
+      <div className="mt-4 sm:mt-6">
+        <ServiceHero
+          label="Groceries"
+          tone="green"
+          question="Need groceries?"
+          answer="Groceries near you"
+          intro="Fresh food and everyday groceries from shops around you. Delivered to your door, or pick them up yourself."
+          photo="/images/home/hero-groceries.jpg"
+          photoSmall="/images/home/hero-groceries-sm.jpg"
+          photoAlt="A smiling seller at a fresh market holding a basket of tomatoes, avocados and bananas"
+          photoPosition="object-[50%_30%]"
+          round="/images/home/food/salad.jpg"
+          badge={{ icon: Apple, title: 'Fresh every day', text: 'From shops near you' }}
+        >
+          <SearchBar
+            variant="hero"
+            inputId="groceries-search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={setSearch}
+            onSubmit={setSearch}
+            placeholder="Rice, milk, tomatoes… or a shop"
+            className="mt-4 w-full max-w-lg"
           />
-        </div>
-      </section>
+          <HeroActions>
+            <button type="button" onClick={toShops} className={heroButton.main}><MapPin className="w-4 h-4" /> Shops near you</button>
+            <button type="button" onClick={openBasket} className={heroButton.light}>
+              <ShoppingBasket className="w-4 h-4" /> My grocery basket{groceryCount ? ` (${groceryCount})` : ''}
+            </button>
+            <Link to="/vendor-register?service=grocery" className={`${heroButton.light} max-sm:hidden`}><Store className="w-4 h-4" /> Sell your groceries</Link>
+          </HeroActions>
+        </ServiceHero>
+      </div>
 
       {found.length > 0 && (
         <section className="mt-8">
@@ -66,8 +93,8 @@ export default function GroceriesPage() {
         </section>
       )}
 
-      <div className="mt-8">
-        {found.length > 0 && <p className="mb-3 text-sm font-bold text-stone-500">Shops</p>}
+      <div id="grocery-shops" className="mt-8 scroll-mt-24">
+        <p className="mb-3 font-extrabold text-lg text-[#1c2b12]">Grocery shops near you</p>
         {shops.isPending ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
             {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-56 rounded-3xl bg-stone-100 animate-pulse" />)}

@@ -7,6 +7,7 @@ import { formatScheduledFor, scheduleDayLabel } from '../../utils/schedule';
 export default function ScheduleSection({
   orderType,
   isPickup,
+  isGrocery = false,
   preorderSpecial,
   scheduledFor,
   scheduledDate,
@@ -23,8 +24,8 @@ export default function ScheduleSection({
   const scheduleDescription =
     orderType === 'immediate'
       ? isPickup
-        ? 'You get a code when you order. Show it at the kitchen.'
-        : 'It comes about 25 to 35 minutes after the food is ready.'
+        ? `You get a code when you order. Show it at the ${isGrocery ? 'shop' : 'kitchen'}.`
+        : `It comes about 25 to 35 minutes after ${isGrocery ? 'your groceries are packed' : 'the food is ready'}.`
       : orderType === 'preorder' && preorderSpecial
         ? `${preorderSpecial.text} — ${isPickup ? 'ready to collect' : 'arrives'} by ${formatScheduledFor(scheduledFor)}`
         : `${isPickup ? 'Ready' : 'Comes'}: ${scheduleDayLabel(scheduledDate)} at ${scheduledTime}`;
