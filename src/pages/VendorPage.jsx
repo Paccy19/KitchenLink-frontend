@@ -15,7 +15,6 @@ import { useWishlist } from '../context/WishlistContext';
 import { formatRwf } from '../api/normalize';
 import { VendorAvatar } from '../components/home/VendorCard';
 import DishHoverPreview from '../components/common/DishHoverPreview';
-import VendorTypeBadge from '../components/common/VendorTypeBadge';
 import ContactKitchen, { useOrderWithKitchen } from '../components/orders/ContactKitchen';
 import { orderingRuleLines } from '../data/vendorTypes';
 import { buildPreorderSpecial, formatScheduledFor } from '../utils/schedule';
@@ -189,7 +188,6 @@ export default function VendorPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
         <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xl border border-stone-200/80 mb-7">
           <div className="mb-4 flex flex-wrap gap-2">
-            <VendorTypeBadge type={vendor.typeCode || vendor.type} size="md" />
             {vendor.isOpen ? (
               <span className="px-2.5 py-1 rounded-full text-xs font-black bg-forest-600 text-white">
                 Open now
@@ -197,13 +195,6 @@ export default function VendorPage() {
             ) : (
               <span className="px-2.5 py-1 rounded-full text-xs font-black bg-stone-700 text-white">
                 Closed now · schedule for later
-              </span>
-            )}
-            {vendor.deliveryAvailable && (
-              // emerald-50 / emerald-200 (≈ forest-50): unlike forest-50, the dark theme in index.css restyles them.
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-50 text-forest-700 border border-emerald-200 flex items-center gap-1">
-                <Bike className="w-3.5 h-3.5" aria-hidden="true" />
-                Delivery available
               </span>
             )}
           </div>
