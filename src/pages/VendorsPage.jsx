@@ -4,7 +4,6 @@ import { ArrowLeft, ChefHat, Gift, Loader2, Map, MapPin, Navigation, SlidersHori
 import VendorCard from '../components/home/VendorCard';
 import EventVendorCard from '../components/home/EventVendorCard';
 import SpecialCard from '../components/home/SpecialCard';
-import CategoryBar from '../components/home/CategoryBar';
 import EmptyState, { ErrorState } from '../components/common/EmptyState';
 import { VendorCardSkeleton } from '../components/common/Skeleton';
 import { SORT_OPTIONS } from '../hooks/useNearbyVendors';
@@ -327,17 +326,7 @@ export default function VendorsPage() {
       )}
 
       {/* Kitchen type (Home Cook, Restaurant, Food Truck …) */}
-      <VendorTypeFilter value={vendorTypes} onChange={setVendorTypes} className="mb-4" />
-
-      {/* Categories */}
-      <div className="mb-7">
-        <CategoryBar
-          categories={categories.data ?? []}
-          activeId={categoryId}
-          onSelect={(id) => setParam('category', id)}
-          loading={categories.isPending}
-        />
-      </div>
+      <VendorTypeFilter value={vendorTypes} onChange={setVendorTypes} className="mb-7" />
 
       {/* Results */}
       {firstLoad ? (
