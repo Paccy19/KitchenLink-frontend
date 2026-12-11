@@ -166,6 +166,7 @@ const customerPhrases = {
   'Loading your feed': 'Biraza',
   'Loading kitchen': 'Igikoni kiraza',
   'You have seen all': 'Wabibonye byose',
+  "You've seen all dishes": 'Wabonye ibiryo byose',
   'Results for': 'Ibisubizo bya',
   Searching: 'Turashakisha',
   'Dish results': 'Ibiryo twabonye',

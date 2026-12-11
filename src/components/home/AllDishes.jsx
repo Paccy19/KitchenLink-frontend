@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import DishCard from './DishCard';
 import { RowHeading } from './HomeCardRow';
@@ -14,6 +14,10 @@ const SORTS = [
   { value: 'rating', label: 'Rating' },
   { value: 'delivery_time', label: 'Delivery time' },
 ];
+
+// Scrolling loads dishes by itself up to this many (5 pages of 8); after that
+// a button takes over, so the sections and footer below stay reachable.
+const AUTO_LOAD_LIMIT = 40;
 
 function DishTileSkeleton() {
   return (
@@ -31,8 +35,9 @@ function DishTileSkeleton() {
 
 /**
  * "All Dishes" on the homepage: every dish from every kitchen, 8 at a time
- * from GET /home/dishes, with category chips and a sort menu. "Load more
- * dishes" fetches the next page.
+ * from GET /home/dishes, with category chips and a sort menu. Scrolling near
+ * the end loads the next page, up to AUTO_LOAD_LIMIT dishes; then "Load more
+ * dishes" does. A new chip or sort starts again from the first page.
  */
 export default function AllDishes() {
   const [categoryId, setCategoryId] = useState(null);
@@ -47,6 +52,30 @@ export default function AllDishes() {
   const switching = dishes.isPlaceholderData;
 
   const chips = [{ id: null, name: 'All' }, ...(categories.data ?? [])];
+
+  // Infinite scroll: a sentinel under the grid asks for the next page once it
+  // comes within 600px. A failed page stops it (the button shows instead).
+  const autoLoad = list.length < AUTO_LOAD_LIMIT && !dishes.isFetchNextPageError;
+  const canAutoLoad = autoLoad && dishes.hasNextPage && !dishes.isFetchingNextPage && !switching;
+  // Which page this is (the list grows by a page each time): never fetch the same page twice.
+  const pageKey = `${categoryId ?? 'all'}|${sort}|${list.length}`;
+  const sentinelRef = useRef(null);
+  const requestedFor = useRef('');
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !canAutoLoad) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || requestedFor.current === pageKey) return;
+        requestedFor.current = pageKey;
+        dishes.fetchNextPage();
+      },
+      { rootMargin: '600px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canAutoLoad, pageKey]);
 
   return (
     <section aria-label="All dishes">
@@ -123,7 +152,10 @@ export default function AllDishes() {
             {dishes.isFetchingNextPage && Array.from({ length: 8 }, (_, i) => <DishTileSkeleton key={`more-${i}`} />)}
           </div>
 
-          {dishes.hasNextPage && !switching && (
+          {/* Invisible: coming near it loads the next page. */}
+          {canAutoLoad && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
+
+          {dishes.hasNextPage && !autoLoad && !switching && (
             <div className="mt-8 flex justify-center">
               <button
                 type="button"
@@ -135,6 +167,10 @@ export default function AllDishes() {
                 {dishes.isFetchingNextPage ? 'Loading…' : 'Load more dishes'}
               </button>
             </div>
+          )}
+
+          {!dishes.hasNextPage && !switching && (
+            <p className="mt-8 text-center text-xs font-semibold text-stone-400">You've seen all dishes</p>
           )}
         </>
       )}
