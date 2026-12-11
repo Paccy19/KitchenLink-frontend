@@ -6,6 +6,7 @@ import FadeImage from '../common/FadeImage';
 import LazyImage from '../common/LazyImage';
 import usePrefetchVendor from '../../hooks/usePrefetchVendor';
 import VendorTypeBadge from '../common/VendorTypeBadge';
+import { browseCategoryLabel, extraOfferings } from '../../data/browseCategories';
 import { formatRwf } from '../../api/normalize';
 import { useLocation } from '../../context/LocationContext';
 
@@ -38,8 +39,10 @@ export function VendorAvatar({ vendor, className = 'w-9 h-9 rounded-xl text-sm' 
  *
  * @param {{vendor:Object, variant?:'grid'|'tile', showDescription?:boolean}} props
  */
-export default function VendorCard({ vendor, variant = 'grid', showDescription = true }) {
+export default function VendorCard({ vendor, variant = 'grid', showDescription = true, browseCategory = null }) {
   const isTile = variant === 'tile';
+  // What it sells besides its main type ("Coffee", "Bakery"): two chips, then "+N".
+  const extras = extraOfferings(vendor);
   // Distances are only meaningful from the customer's measured GPS position,
   // not from the city-centre fallback or a picked neighbourhood.
   const { isGps } = useLocation();
@@ -117,6 +120,25 @@ export default function VendorCard({ vendor, variant = 'grid', showDescription =
           <MapPin className="w-3.5 h-3.5 text-[#8a5332] flex-shrink-0" aria-hidden="true" />
           <span className="line-clamp-1">{vendor.neighborhood}</span>
         </p>
+
+        {/* Listed in a browse category through a department, not its main type: say why. */}
+        {vendor.matchedByDepartment && browseCategory && (
+          <p className="text-[11px] font-bold text-[#8a5332] mt-1.5">Also has {browseCategoryLabel(browseCategory)}</p>
+        )}
+        {extras.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1 mt-2" aria-label="Also offers">
+            {extras.slice(0, 2).map((code) => (
+              <span key={code} className="px-2 py-0.5 rounded-full bg-[#faf6f2] border border-[#ebd7c5] text-[10px] font-bold text-[#6d391d]">
+                {browseCategoryLabel(code)}
+              </span>
+            ))}
+            {extras.length > 2 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-stone-100 text-[10px] font-bold text-stone-500" title={extras.slice(2).map((code) => browseCategoryLabel(code)).join(', ')}>
+                +{extras.length - 2}
+              </span>
+            )}
+          </div>
+        )}
 
         {showDescription && vendor.description && !isTile && (
           <p className="text-xs text-stone-500 mt-2 line-clamp-2 leading-relaxed">

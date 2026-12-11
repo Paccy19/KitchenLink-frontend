@@ -91,6 +91,15 @@ export function fetchAllVendors(params = {}) {
 }
 
 /**
+ * GET /vendors/categories — what customers browse kitchens by, with how many
+ * kitchens each has (by main type or an active department). Empty ones are
+ * left out. → { categories: [{ code, label, vendor_count }] }
+ */
+export function fetchVendorCategories() {
+  return apiRequest('/vendors/categories');
+}
+
+/**
  * GET /home/dishes?page&limit&category&sort — every available dish from every
  * kitchen, one page at a time. sort: recommended | price_asc | price_desc |
  * rating | delivery_time. Each dish says whether its kitchen is open.

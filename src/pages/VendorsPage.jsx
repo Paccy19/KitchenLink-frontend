@@ -13,7 +13,8 @@ import useVendorOffers from '../hooks/useVendorOffers';
 import OfferDayCard from '../components/home/OfferDayCard';
 import useCategories from '../hooks/useCategories';
 import useVendorTypeParam from '../hooks/useVendorTypeParam';
-import VendorTypeFilter from '../components/common/VendorTypeFilter';
+import BrowseCategoryFilter from '../components/common/BrowseCategoryFilter';
+import { browseCategoryLabel } from '../data/browseCategories';
 import { vendorTypeLabel } from '../data/vendorTypes';
 import { useLocation } from '../context/LocationContext';
 
@@ -55,6 +56,8 @@ export default function VendorsPage() {
   const { currentLocation, requestGps, status, source } = useLocation();
 
   const categoryId = searchParams.get('category');
+  // ?kind=bakery: browse category (Kitchen, Coffee, Bakery …), filtered by the server.
+  const browseCategory = searchParams.get('kind') || null;
   const preorderMode = searchParams.get('filter') === 'preorder';
   // ?events=1 (Big Event button): kitchens with a big-event offer. The
   // customer first enters their guests (?guests=120); the list then shows the
@@ -71,7 +74,7 @@ export default function VendorsPage() {
 
   const [vendorTypes, setVendorTypes] = useVendorTypeParam();
   const categories = useCategories({ enabled: !preorderMode });
-  const query = useAllVendors({ categoryId, vendorTypes, eventsOnly, guests, sort, perPage: 9, enabled: !preorderMode && !needGuests });
+  const query = useAllVendors({ categoryId, category: browseCategory, vendorTypes, eventsOnly, guests, sort, perPage: 9, enabled: !preorderMode && !needGuests });
   const specials = useVendorSpecials({ enabled: preorderMode });
   const offers = useVendorOffers({ enabled: preorderMode });
   const sentinelRef = useRef(null);
@@ -214,7 +217,7 @@ export default function VendorsPage() {
   const renderGrid = (list) => (
     <div className={gridClass}>
       {list.map((vendor) =>
-        eventsOnly ? <EventVendorCard key={vendor.id} vendor={vendor} pickup={pickup} /> : <VendorCard key={vendor.id} vendor={vendor} />,
+        eventsOnly ? <EventVendorCard key={vendor.id} vendor={vendor} pickup={pickup} /> : <VendorCard key={vendor.id} vendor={vendor} browseCategory={browseCategory} />,
       )}
     </div>
   );
@@ -239,6 +242,8 @@ export default function VendorsPage() {
           <h1 className="font-display text-3xl sm:text-4xl text-[#2b1206]">
             {activeCategory
               ? activeCategory.name
+              : browseCategory
+                ? browseCategoryLabel(browseCategory)
               : eventsOnly
                 ? 'Kitchens for Big Events'
                 : vendorTypes.length === 1
@@ -325,8 +330,8 @@ export default function VendorsPage() {
         </button>
       )}
 
-      {/* Kitchen type (Home Cook, Restaurant, Food Truck …) */}
-      <VendorTypeFilter value={vendorTypes} onChange={setVendorTypes} className="mb-7" />
+      {/* Browse category (Kitchen, Coffee, Bakery …): by main type or a department, from the server */}
+      <BrowseCategoryFilter value={browseCategory} onChange={(code) => setParam('kind', code)} className="mb-7" />
 
       {/* Results */}
       {firstLoad ? (
@@ -349,6 +354,8 @@ export default function VendorsPage() {
           message={
             activeCategory
               ? `No kitchen serves ${activeCategory.name.toLowerCase()} yet. Try another category.`
+              : browseCategory
+                ? `No kitchen offers ${browseCategoryLabel(browseCategory).toLowerCase()} yet. Try another category.`
               : eventsOnly
                 ? `No kitchen hosts events for ${guests} guests yet. Try a different number of guests.`
                 : vendorTypes.length
@@ -363,6 +370,15 @@ export default function VendorsPage() {
               className="text-xs font-bold text-[#542813] hover:underline"
             >
               Clear category filter
+            </button>
+          )}
+          {browseCategory && (
+            <button
+              type="button"
+              onClick={() => setParam('kind', null)}
+              className="text-xs font-bold text-[#542813] hover:underline"
+            >
+              Show all kitchens
             </button>
           )}
           {vendorTypes.length > 0 && (

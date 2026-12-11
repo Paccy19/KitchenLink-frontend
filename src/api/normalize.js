@@ -93,6 +93,11 @@ export function normalizeVendor(raw = {}) {
     name,
     type: toText(raw.vendor_type_label, vendorTypeLabel(raw.vendor_type ?? raw.type ?? raw.kitchen_type)),
     typeCode: toVendorTypeCode(raw.vendor_type ?? raw.type ?? raw.kitchen_type),
+    // Browse categories it sells (its main type's, then its active departments'):
+    // 'restaurant' | 'coffee' | 'bakery' | 'juice_bar' | 'bar' | 'desserts'.
+    offerings: Array.isArray(raw.offerings) ? raw.offerings.filter((code) => typeof code === 'string' && code) : [],
+    // In a ?category list only through a department (e.g. a restaurant with a bakery).
+    matchedByDepartment: toBool(raw.matched_by_department ?? raw.matchedByDepartment, false),
     // 'food' kitchen or 'grocery' shop.
     service: raw.service === 'grocery' ? 'grocery' : 'food',
     // How this kitchen type takes orders (advance-only, notice, limits).
@@ -219,6 +224,15 @@ export function normalizeDish(raw = {}, vendorRef = null) {
     vendor,
     rating: Number(toNumber(raw.rating, 0).toFixed(2)),
     matchedFields: Array.isArray(raw.matched_fields) ? raw.matched_fields : [],
+  };
+}
+
+/** A browse category from GET /vendors/categories: { code, label, vendorCount }. */
+export function normalizeVendorCategory(raw = {}) {
+  return {
+    code: toText(raw.code),
+    label: toText(raw.label, raw.code),
+    vendorCount: toNumber(raw.vendor_count ?? raw.vendorCount, 0),
   };
 }
 

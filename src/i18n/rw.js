@@ -224,6 +224,8 @@ const customerPhrases = {
   'Message kitchen': 'Andikira igikoni',
   Directions: 'Inzira',
   'Shop products': 'Gura ibicuruzwa',
+  'Kitchen category': 'Icyiciro cy’igikoni',
+  'Also offers': 'Banatanga',
   'Beans, equipment, cakes and more from this kitchen.': 'Ikawa, ibikoresho, keke n’ibindi by’iki gikoni.',
   'Training, classes and workshops you can apply for.': 'Amahugurwa n’amasomo ushobora gusaba.',
   'Beans, equipment, cakes and more': 'Ikawa, ibikoresho, keke n’ibindi',
@@ -592,6 +594,9 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
+  // Kitchens by category: why a kitchen is listed, and an empty category.
+  [/^Also has (.+)$/, (m, translate) => `Banafite ${translate(m[1]) ?? m[1]}`],
+  [/^No kitchen offers (.+) yet\. Try another category\.$/, (m, translate) => `Nta gikoni kiratanga ${translate(m[1].charAt(0).toUpperCase() + m[1].slice(1)) ?? m[1]}. Gerageza ikindi cyiciro.`],
   // The venue pin, placed from what was typed.
   [/^Pin placed on (.+)\. Not right\? Pick another from the list, or drag the pin\.$/, (m) => `Akamenyetso kashyizwe kuri ${m[1]}. Si ho? Hitamo ahandi ku rutonde, cyangwa ukurure akamenyetso.`],
   [/^Add (.+) to basket$/, (m) => `Shyira ${m[1]} mu gitebo`],

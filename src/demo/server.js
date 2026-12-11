@@ -267,6 +267,29 @@ function serviceParam(query) {
   return fail(400, 'service is invalid.', 'VALIDATION_ERROR', { service: 'expected one of: food, grocery' });
 }
 
+// Browse categories (mirror of backend config/browseCategories.js): a kitchen is
+// in one by its main type OR an active department of that kind.
+const BROWSE_CATEGORIES = [
+  { code: 'restaurant', label: 'Restaurant', types: ['restaurant'], kinds: ['restaurant'] },
+  { code: 'coffee', label: 'Coffee', types: ['cafe'], kinds: ['coffee'] },
+  { code: 'bakery', label: 'Bakery', types: ['bakery'], kinds: ['bakery'] },
+  { code: 'juice_bar', label: 'Juice bar', types: ['juice_drinks'], kinds: ['juice_bar'] },
+  { code: 'bar', label: 'Bar', types: [], kinds: ['bar'] },
+  { code: 'desserts', label: 'Desserts', types: [], kinds: ['desserts'] },
+];
+const browseOfType = (type) => BROWSE_CATEGORIES.find((c) => c.types.includes(type))?.code || null;
+const browseOfKind = (kind) => BROWSE_CATEGORIES.find((c) => c.kinds.includes(kind))?.code || null;
+const demoOfferings = (vendor) => [...new Set([
+  browseOfType(vendor.vendor_type),
+  ...(state.kitchenOps?.[vendor.id]?.departments || []).filter((d) => d.is_active !== false).map((d) => browseOfKind(d.category)),
+].filter(Boolean))];
+const browseParam = (query) => {
+  const raw = (query.get('category') || '').trim().toLowerCase();
+  if (!raw) return null;
+  const code = BROWSE_CATEGORIES.some((c) => c.code === raw) ? raw : browseOfType(raw);
+  return code || fail(400, `"${raw}" is not a kitchen category.`, 'VALIDATION_ERROR', { category: `expected one of: ${BROWSE_CATEGORIES.map((c) => c.code).join(', ')}` });
+};
+
 function publicVendor(vendor, from = null) {
   const point = vendorPoint(vendor);
   const km = from ? distanceKm(from, point) : null;
@@ -276,6 +299,8 @@ function publicVendor(vendor, from = null) {
     vendor_type: vendor.vendor_type,
     vendor_type_label: vendorTypeLabel(vendor.vendor_type),
     service: serviceOfVendor(vendor),
+    offerings: demoOfferings(vendor),
+    matched_by_department: false,
     rating: vendor.rating,
     reviews_count: vendor.reviews_count,
     ...(km != null ? { distance_km: km, is_nearby: km <= NEAR_RADIUS_KM } : {}),
@@ -307,6 +332,7 @@ function publicVendorDetail(vendorId) {
     ...publicVendor(vendor),
     location: { neighborhood: vendor.neighborhood, address: vendor.address, latitude: vendor.latitude, longitude: vendor.longitude },
     departments: departments.map((d) => ({ id: d.id, name: d.name, category: d.category, description: d.description || '' })),
+    offerings: demoOfferings(vendor),
     menu_photos: state.kitchenOps?.[vendor.id]?.menuPhotos || [],
     menu_categories: groups,
     menu: groups.map((category) => ({ category, items: items.filter((item) => categoryName(item.category_id) === category).map(publicDish) })),
@@ -365,12 +391,13 @@ const liveCategories = () => {
 
 function filterVendors(list, query) {
   const category = query.get('category_id');
+  const browse = browseParam(query);
   const types = (query.get('vendor_type') || '').split(',').filter(Boolean);
   // One service per list: kitchens unless ?service=grocery.
   const service = query.get('service') ? serviceParam(query) : types.length ? serviceOfType(types[0]) : 'food';
   return list.filter(
     (v) => serviceOfVendor(v) === service && (!category || v.categories.includes(category)) && (!types.length || types.includes(v.vendor_type)),
-  );
+  ).filter((v) => !browse || demoOfferings(v).includes(browse));
 }
 
 function sortVendors(list, query, from) {
@@ -1222,10 +1249,13 @@ const customerRoutes = [
     const from = coordsOf(r.query);
     // Big events: only kitchens with an event package that fits the guests.
     const events = r.query.get('events') ? eventVendors(r.query, from) : null;
-    const list = events || sortVendors(filterVendors(visibleVendors(), r.query), r.query, from);
+    const browse = browseParam(r.query);
+    const byDepartment = (v) => Boolean(browse) && browseOfType(v.vendor_type) !== browse;
+    // In a category: kitchens whose main type matches first, then department matches.
+    const list = events || sortVendors(filterVendors(visibleVendors(), r.query), r.query, from).sort((a, b) => byDepartment(a) - byDepartment(b));
     const { page, limit, total, slice } = paginate(list, r.query, 9);
     return {
-      vendors: events ? slice : slice.map((v) => publicVendor(v, from)),
+      vendors: events ? slice : slice.map((v) => ({ ...publicVendor(v, from), matched_by_department: byDepartment(v) })),
       meta: {
         page,
         limit,
@@ -1294,6 +1324,14 @@ const customerRoutes = [
     };
   }],
 
+  ['GET', '/vendors/categories', () => {
+    const kitchens = visibleVendors().filter((v) => serviceOfVendor(v) === 'food');
+    return {
+      categories: BROWSE_CATEGORIES
+        .map((c) => ({ code: c.code, label: c.label, vendor_count: kitchens.filter((v) => demoOfferings(v).includes(c.code)).length }))
+        .filter((c) => c.vendor_count > 0),
+    };
+  }],
   // ?service=food (default) | grocery | all, like the real API.
   ['GET', '/vendors/types', (r) => {
     const raw = r.query.get('service');
