@@ -61,6 +61,9 @@ import RoleAccountMenu from '../common/RoleAccountMenu';
 import ThemeToggle from '../common/ThemeToggle';
 import { LanguageSwitch } from '../../i18n/LanguageContext';
 import VendorNotificationBell from './VendorNotificationBell';
+import TeamNotificationBell from './TeamNotificationBell';
+import useTeamQueue from '../../hooks/useTeamQueue';
+import useNewTicketAlert from '../../hooks/useNewTicketAlert';
 import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS } from '../../data/vendorSettings';
 
 // `perm`: shown when the signed-in person holds any of these (the kitchen
@@ -68,6 +71,7 @@ import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS } from '../../data/vendo
 const NAV = [
   { to: '/vendor-dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/vendor-dashboard/inbox', label: 'Team inbox', icon: Inbox, badgeKey: 'inbox' },
+  { to: '/vendor-dashboard/team-messages', label: 'Team messages', icon: MessageCircle },
   { to: '/vendor-dashboard/orders', label: 'Orders', icon: ClipboardList, badgeKey: 'pendingOrders', perm: ['orders.view', 'orders.receive', 'orders.history', 'delivery.view_orders', 'delivery.history'], route: 'GET /vendor/orders' },
   { to: '/vendor-dashboard/kitchen', label: 'Cooking', icon: ChefHat, badgeKey: 'queue', perm: ['kitchen.view_queue'], route: 'GET /vendor/kitchen/queue' },
   { to: '/vendor-dashboard/floor', label: 'Floor', icon: LayoutGrid, badgeKey: 'floor', perm: ['tables.seat', 'tables.waitlist', 'tables.sessions_view', 'reservations.check_in'], route: 'GET /vendor/floor' },
@@ -115,7 +119,7 @@ const NAV = [
  * someone who may open only one of them sees just that page, under its own name.
  */
 const GROUPS = [
-  { key: 'inbox', label: 'Inbox', icon: Inbox, pages: ['inbox', 'notifications'] },
+  { key: 'inbox', label: 'Inbox', icon: Inbox, pages: ['inbox', 'team-messages', 'notifications'] },
   { key: 'tables', label: 'Bookings & tables', icon: LayoutGrid, pages: ['bookings', 'floor', 'reservations', 'tables'] },
   { key: 'my-tables', label: 'My tables', icon: HandPlatter, pages: ['my-tables', 'take-order'] },
   { key: 'handover', label: 'Handover', icon: ConciergeBell, pages: ['service', 'packing', 'deliveries'] },
@@ -130,7 +134,7 @@ const GROUPS = [
 ];
 // The page's name as a tab inside its group.
 const TAB_LABEL = {
-  inbox: 'Team messages', notifications: 'Notifications',
+  inbox: 'Team inbox', 'team-messages': 'Team messages', notifications: 'Notifications',
   bookings: 'All bookings', floor: 'Floor now', reservations: 'Table bookings', tables: 'Tables & QR codes',
   'my-tables': 'My tables', 'take-order': 'Take an order',
   service: 'Ready to hand over', packing: 'Packing', deliveries: 'Deliveries',
@@ -186,7 +190,7 @@ export function GroupTabs({ pages }) {
 
 // Sidebar groups, in order (pages not listed go under Settings).
 const SECTIONS = [
-  ['Today', ['', 'inbox', 'notifications', 'orders', 'kitchen', 'floor', 'reservations', 'tables', 'my-tables', 'take-order', 'service', 'packing', 'deliveries', 'special-deliveries']],
+  ['Today', ['', 'inbox', 'team-messages', 'notifications', 'orders', 'kitchen', 'floor', 'reservations', 'tables', 'my-tables', 'take-order', 'service', 'packing', 'deliveries', 'special-deliveries']],
   ['Money', ['invoices', 'cashier', 'finance', 'wallet', 'reports', 'report-builder']],
   ['Menu & stock', ['menu', 'promotions', 'inventory', 'store']],
   ['Guests', ['customers', 'messages', 'programmes']],
@@ -261,7 +265,10 @@ export default function VendorLayout() {
     routeAccess,
     isKitchenAdmin,
   } = useVendor();
-  const { connected } = useVendorRealtime({ enabled: true });
+  const { connected, mode: liveMode } = useVendorRealtime({ enabled: Boolean(hasToken && isAuthenticated) });
+  // The Team inbox queue: its badge (tickets waiting for this person), the chime and the tab title.
+  const teamQueue = useTeamQueue({ enabled: Boolean(hasToken && isAuthenticated && workspace) });
+  useNewTicketAlert(teamQueue.data);
   const canSupport = Boolean(workspace) && can('settings.kitchen_settings');
   const canChats = Boolean(workspace) && can('customers.complaints');
   const supportUnread = useSupportUnread(vendorApi.support, { enabled: Boolean(hasToken && isAuthenticated && canSupport) });
@@ -333,7 +340,7 @@ export default function VendorLayout() {
     if (item.badgeKey === 'queue') return workspace?.counts?.queue || 0;
     if (item.badgeKey === 'ready') return workspace?.counts?.ready_orders || 0;
     if (item.badgeKey === 'invoices') return workspace?.counts?.open_invoices || 0;
-    if (item.badgeKey === 'inbox') return workspace?.counts?.inbox || 0;
+    if (item.badgeKey === 'inbox') return teamQueue.data?.counts?.needsAction || 0;
     if (item.badgeKey === 'floor') return workspace?.counts?.waiting_list || 0;
     if (item.badgeKey === 'myTables') return workspace?.counts?.my_tables || 0;
     if (item.badgeKey === 'packing') return workspace?.counts?.to_pack || 0;
@@ -515,6 +522,8 @@ export default function VendorLayout() {
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3">
+                {/* Every team member: messages and alerts (order tickets are the Team inbox). */}
+                {workspace && <TeamNotificationBell />}
                 <span
                   className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border ${
                     connected
@@ -523,11 +532,12 @@ export default function VendorLayout() {
                   }`}
                 >
                   <Radio className={`w-3.5 h-3.5 ${connected ? 'animate-pulse' : ''}`} />
-                  {connected ? 'Live' : 'Connecting…'}
+                  {connected ? 'Live' : liveMode === 'polling' ? 'Auto-refresh' : 'Connecting…'}
                 </span>
                 <LanguageSwitch compact />
                 <ThemeToggle />
-                {can('notifications.view') && <VendorNotificationBell />}
+                {/* Account notifications (payouts…) keep their pop-ups; the bell is the team's. */}
+                {can('notifications.view') && <VendorNotificationBell popupsOnly />}
                 <RoleAccountMenu role="vendor" />
               </div>
             </div>

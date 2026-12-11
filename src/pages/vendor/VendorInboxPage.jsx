@@ -17,7 +17,7 @@ export default function VendorInboxPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Team inbox"
+        title="Team messages"
         actions={
           <>
             {workspace?.actor?.type === 'staff' && can('notifications.preferences') && <Button variant="secondary" onClick={() => setPrefs(true)}><BellOff className="w-4 h-4" /> Alerts I get</Button>}

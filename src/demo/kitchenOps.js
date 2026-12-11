@@ -136,6 +136,43 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
         items: order.items.filter((i) => i.ticket_id === t.id).map((i) => ({ ...i, service_status_label: SERVICE_LABEL[i.service_status], options: i.options || [] })),
       };
     });
+  // Team inbox: a ticket's queue stage and its view (mirror of the backend).
+  const teamStage = (order, t) => {
+    if (t.status === 'cancelled') return 'cancelled';
+    if (t.status === 'declined') return 'declined';
+    if (t.status === 'pending') return 'new';
+    if (t.status === 'accepted' || t.status === 'preparing') return 'preparing';
+    const items = order.items.filter((i) => i.ticket_id === t.id && i.service_status !== 'cancelled');
+    if (order.status === 'delivered' || (items.length && items.every((i) => i.service_status === 'served'))) return 'served';
+    if (items.length && items.every((i) => ['collected', 'served'].includes(i.service_status))) return 'picked_up';
+    return 'ready';
+  };
+  const TEAM_ACTIONS = { new: ['accept', 'decline'], preparing: ['ready', 'decline'], ready: ['pick_up'], picked_up: ['serve'], declined: ['reopen'], served: [] };
+  const teamTicket = (order, t, stage) => ({
+    id: t.id,
+    order_id: order.id,
+    order_number: order.order_number,
+    code: t.code,
+    kind: 'preparation',
+    department: { id: t.department_id, name: t.department_name || 'Kitchen' },
+    status: stage,
+    ticket_status: t.status,
+    destination: order.table_label ? { kind: 'table', label: order.table_label, table_label: order.table_label, seat_number: null } : { kind: 'pickup', label: 'Pickup', at: null },
+    items: order.items.filter((i) => i.ticket_id === t.id && i.service_status !== 'cancelled').map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, options: i.options || [], note: i.note || '', takeaway: false, service_status: i.service_status })),
+    note: order.note || '',
+    other_parts: order.tickets.filter((x) => x.id !== t.id && x.status !== 'cancelled').map((x) => ({ department_name: x.department_name || 'Kitchen', status: teamStage(order, x) })),
+    waiter: null,
+    paused: false,
+    created_at: order.created_at,
+    accepted_at: t.accepted_at || null,
+    accepted_by: t.accepted_by || null,
+    ready_at: t.ready_at || null,
+    picked_up_at: t.picked_up_at || null,
+    picked_up_by: t.picked_up_by || null,
+    served_at: t.served_at || null,
+    declined: t.status === 'declined' ? { reason: t.decline_reason, reason_label: { out_of_stock: 'Out of stock', too_busy: 'Too busy', other: 'Other' }[t.decline_reason] || '', note: t.decline_note || '', at: t.declined_at, by: t.declined_by } : null,
+    actions: [...(TEAM_ACTIONS[stage] || []), ...(['served', 'cancelled'].includes(stage) ? [] : ['reassign', 'override'])],
+  });
   const syncOrder = (order) => {
     const live = order.tickets.filter((t) => t.status !== 'cancelled');
     if (live.every((t) => t.status === 'ready')) order.status = order.status === 'delivered' ? 'delivered' : 'ready';
@@ -400,6 +437,75 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
       return { created, skipped };
     }],
     ['PATCH', '/vendor/tables/:id', (r, p) => tableView(mine(r), Object.assign(find(mine(r).tables, p.id, 'Table'), r.body))],
+    // Team inbox queue (mirror of backend teamQueueService). The demo signs in as
+    // the kitchen account, an administrator: every ticket, with every action.
+    ['GET', '/vendor/team/queue', (r) => {
+      const o = mine(r);
+      const groups = { new: [], preparing: [], ready: [], declined: [], done: [] };
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      for (const order of o.orders) {
+        if (order.status === 'cancelled') continue;
+        for (const t of order.tickets) {
+          const stage = teamStage(order, t);
+          if (stage === 'cancelled') continue;
+          const view = teamTicket(order, t, stage);
+          if (stage === 'served') { if (new Date(t.served_at || order.created_at) >= today) groups.done.push(view); continue; }
+          groups[stage === 'picked_up' ? 'ready' : stage].push(view);
+        }
+      }
+      groups.done.reverse();
+      const open = [...groups.new, ...groups.preparing, ...groups.ready, ...groups.declined];
+      return {
+        groups,
+        counts: { new: groups.new.length, preparing: groups.preparing.length, ready: groups.ready.length, declined: groups.declined.length, done: groups.done.length, open: open.length, needs_action: open.filter((t) => t.actions.some((a) => ['accept', 'ready', 'pick_up', 'serve', 'reopen'].includes(a))).length },
+        server_time: nowIso(),
+      };
+    }],
+    ['PATCH', '/vendor/team/tickets/:o/:t/:action', (r, p) => {
+      const o = mine(r);
+      const order = find(o.orders, p.o, 'Order');
+      const t = order.tickets.find((x) => x.id === p.t) || fail(404, 'Ticket not found.', 'TICKET_NOT_FOUND');
+      const items = order.items.filter((i) => i.ticket_id === t.id && i.service_status !== 'cancelled');
+      const stage = teamStage(order, t);
+      const now = nowIso();
+      const need = (ok) => ok || fail(409, `This ticket is ${stage.replace('_', ' ')} now. Refresh to see what's next.`, 'INVALID_TICKET_TRANSITION');
+      if (p.action === 'accept') {
+        if (stage !== 'new') fail(409, `Already accepted by ${t.accepted_by || 'someone else'}.`, 'TICKET_ALREADY_ACCEPTED');
+        Object.assign(t, { status: 'preparing', accepted_at: now, accepted_by: 'You' });
+      } else if (p.action === 'ready') {
+        need(stage === 'preparing');
+        Object.assign(t, { status: 'ready', ready_at: now });
+        items.forEach((i) => { if (i.service_status === 'pending') i.service_status = 'waiting_collection'; });
+      } else if (p.action === 'pick-up') {
+        need(stage === 'ready');
+        items.forEach((i) => { if (i.service_status === 'waiting_collection') i.service_status = 'collected'; });
+        Object.assign(t, { picked_up_at: now, picked_up_by: 'You' });
+      } else if (p.action === 'serve') {
+        need(['ready', 'picked_up'].includes(stage));
+        items.forEach((i) => { i.service_status = 'served'; });
+        t.served_at = now;
+        if (order.items.every((i) => ['served', 'cancelled'].includes(i.service_status))) order.status = 'delivered';
+      } else if (p.action === 'decline') {
+        need(['new', 'preparing'].includes(stage));
+        const reasons = { out_of_stock: 'Out of stock', too_busy: 'Too busy', other: 'Other' };
+        if (!reasons[r.body.reason]) fail(400, 'Say why you are declining it.', 'VALIDATION_ERROR', { reason: 'expected out_of_stock, too_busy or other' });
+        if (r.body.reason === 'other' && !String(r.body.note || '').trim()) fail(400, 'Write a few words about why.', 'VALIDATION_ERROR', { note: 'required when reason is other' });
+        Object.assign(t, { status: 'declined', decline_reason: r.body.reason, decline_note: String(r.body.note || '').trim(), declined_at: now, declined_by: 'You' });
+      } else if (p.action === 'reassign') {
+        if (t.status === 'declined') Object.assign(t, { status: 'pending', decline_reason: null, decline_note: '', declined_at: null, declined_by: null });
+      } else if (p.action === 'override') {
+        const to = { new: 'pending', preparing: 'preparing', ready: 'ready', served: 'served', cancelled: 'cancelled' }[r.body.status] || fail(400, 'Choose the stage to move it to.', 'VALIDATION_ERROR');
+        if (to === 'served') { t.status = 'ready'; items.forEach((i) => { i.service_status = 'served'; }); t.served_at = now; }
+        else {
+          t.status = to;
+          if (to === 'ready') items.forEach((i) => { if (i.service_status === 'pending') i.service_status = 'waiting_collection'; });
+          if (to === 'cancelled') items.forEach((i) => { i.service_status = 'cancelled'; });
+        }
+      } else fail(404, 'Unknown action.', 'NOT_FOUND');
+      syncOrder(order);
+      return { ticket: teamTicket(order, t, teamStage(order, t)), order_status: order.status };
+    }],
+
     ['POST', '/vendor/tables/:id/qr/rotate', (r, p) => tableView(mine(r), Object.assign(find(mine(r).tables, p.id, 'Table'), { token: `demo${Math.random().toString(36).slice(2, 16)}` }))],
     ['DELETE', '/vendor/tables/:id', (r, p) => {
       const o = mine(r);
@@ -581,6 +687,9 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
     // Newer kitchen tools: empty in the demo; changes need a real backend.
     ...[
       ['/vendor/inbox', () => ({ items: [], unread_count: 0, meta: { page: 1, limit: 30, total: 0 } })],
+      // The notification bell (the demo has no team messages yet).
+      ['/vendor/team/notifications', () => ({ items: [], unread_count: 0, meta: { page: 1, limit: 8, total: 0 } })],
+      ['/vendor/team/notifications/unread-count', () => ({ unread_count: 0 })],
       ['/vendor/inbox/preferences', () => ({ muted: [], alert_types: [] })],
       ['/vendor/customers', () => ({ customers: [], meta: { page: 1, limit: 30, total: 0 } })],
       ['/vendor/feedback', () => ({ feedback: [], average_rating: null, count: 0 })],
@@ -651,6 +760,7 @@ export function kitchenOpsRoutes({ getState, me, fail, nextId, nowIso, findVendo
     ].map(([path, handler]) => ['GET', path, handler]),
     ...[
       ['POST', '/vendor/inbox'], ['POST', '/vendor/inbox/read-all'], ['POST', '/vendor/inbox/:id/read'], ['PUT', '/vendor/inbox/preferences'],
+      ['POST', '/vendor/team/notifications/read-all'], ['POST', '/vendor/team/notifications/:id/read'],
       ['POST', '/vendor/customers'], ['POST', '/vendor/customers/notify'], ['PATCH', '/vendor/customers/:id'], ['POST', '/vendor/customers/:id/points'],
       ['POST', '/vendor/feedback/:id/reply'], ['POST', '/vendor/reservations'], ['PATCH', '/vendor/reservations/:id'],
       ['POST', '/vendor/promotions'], ['PATCH', '/vendor/promotions/:id'], ['DELETE', '/vendor/promotions/:id'],

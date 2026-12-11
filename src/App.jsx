@@ -70,6 +70,7 @@ const VendorActivityPage = lazy(() => import('./pages/vendor/VendorActivityPage'
 const VendorOperationsPage = lazy(() => import('./pages/vendor/VendorOperationsPage'));
 const TableMenuPage = lazy(() => import('./pages/TableMenuPage'));
 const VendorInboxPage = lazy(() => import('./pages/vendor/VendorInboxPage'));
+const VendorTeamQueuePage = lazy(() => import('./pages/vendor/VendorTeamQueuePage'));
 const VendorCustomersPage = lazy(() => import('./pages/vendor/VendorCustomersPage'));
 const VendorReservationsPage = lazy(() => import('./pages/vendor/VendorReservationsPage'));
 const VendorFloorPage = lazy(() => import('./pages/vendor/VendorFloorPage'));
@@ -306,7 +307,8 @@ export default function App() {
                 <Route path="reports" element={<VendorReportsPage />} />
                 <Route path="activity" element={<VendorActivityPage />} />
                 <Route path="operations" element={<VendorOperationsPage />} />
-                <Route path="inbox" element={<VendorInboxPage />} />
+                <Route path="inbox" element={<VendorTeamQueuePage />} />
+                <Route path="team-messages" element={<VendorInboxPage />} />
                 <Route path="customers" element={<VendorCustomersPage />} />
                 <Route path="reservations" element={<VendorReservationsPage />} />
                 <Route path="floor" element={<VendorFloorPage />} />

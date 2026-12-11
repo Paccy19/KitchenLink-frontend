@@ -3,6 +3,33 @@
  * exactly as it shows, then its Kinyarwanda). Merged into rw.js.
  */
 export const kitchenPhrases = {
+  // Team inbox (action queue) and the notification bell.
+  'All open': 'Ibifunguye byose',
+  'To accept': 'Ibyo kwemera',
+  'Ready at counter': 'Biteguye kuri konteri',
+  'Done today': 'Byarangiye uyu munsi',
+  'Needs you now': 'Bikeneye wowe ubu',
+  'Accept & start': 'Emera utangire',
+  Reopen: 'Ongera ufungure',
+  'Sound on': 'Ijwi rirafunguye',
+  'Sound off': 'Ijwi rirafunze',
+  'Too busy': 'Hari akazi kenshi',
+  'Decline and tell the manager': 'Banga, umenyeshe umuyobozi',
+  'All clear': 'Nta kibazo',
+  'See all notifications': 'Reba amatangazo yose',
+  'Auto-refresh': 'Bivugururwa ubwabyo',
+  Declined: 'Byanzwe',
+  'Move to': 'Bijyane kuri',
+  Assign: 'Ha',
+  'Give it to…': 'Bihe…',
+  'Waiter notified': 'Umuseriveri yamenyeshejwe',
+  'Accepted by you': 'Wabyemeye',
+  'Cancel this part': 'Hagarika iki gice',
+  'Note for the record (optional)': 'Icyitonderwa (si ngombwa)',
+  'Ready · at counter': 'Biteguye · kuri konteri',
+  'Picked up': 'Byafashwe',
+  'New tickets for you appear here as soon as they arrive.': 'Amatike mashya akugenewe agaragara hano akihagera.',
+  "Your manager is told right away, so the order doesn't get stuck.": 'Umuyobozi wawe amenyeshwa ako kanya, kugira ngo komande idahagarara.',
   'Fully paid': 'Byishyuwe byose',
   'To confirm': 'Bitegereje kwemezwa',
   'Arrived': 'Bageze',
@@ -1351,6 +1378,14 @@ export const kitchenAccessPhrases = {
 
 /** Kitchen phrases with a number or a name inside. */
 export const kitchenPatterns = [
+  // Team inbox: a ticket's waiting time, who took it, and the "already accepted" message.
+  [/^Waiting (\d+) min$/, (m) => `Bimaze iminota ${m[1]} bitegereje`],
+  [/^Preparing · (\d+) min$/, (m) => `Birategurwa · iminota ${m[1]}`],
+  [/^Accepted by (.+)$/, (m) => `Byemewe na ${m[1]}`],
+  [/^Picked up by (.+)$/, (m) => `Byafashwe na ${m[1]}`],
+  [/^Already accepted by (.+)\.$/, (m) => `Byamaze kwemerwa na ${m[1]}.`],
+  [/^Waiter: (.+)$/, (m) => `Umuseriveri: ${m[1]}`],
+  [/^The rest of this order goes to (.+) — you only see your part$/, (m) => `Ibisigaye kuri iyi komande bijya kuri ${m[1]} — ubona igice cyawe gusa`],
   [/^Costs you RWF ([\d,]+)(?: · margin (-?\d+)%)?$/, (m) => `Bigutwara RWF ${m[1]}${m[2] ? ` · inyungu ${m[2]}%` : ''}`],
   [/^(\d+) in open orders$/, (m) => `${m[1]} biri muri komande zitararangira`],
   [/^Expires (.+)$/, (m) => `Birangira ${m[1]}`],

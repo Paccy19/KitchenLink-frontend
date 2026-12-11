@@ -223,6 +223,16 @@ export const kitchenApi = {
   sendMessage: (body) => vendorRequest('/vendor/inbox', { method: 'POST', body }),
   readMessage: (notificationId) => vendorRequest(`/vendor/inbox/${id(notificationId)}/read`, { method: 'POST' }),
   readAllMessages: () => vendorRequest('/vendor/inbox/read-all', { method: 'POST' }),
+  // Team inbox queue: this person's department tickets with the actions their role allows.
+  teamQueue: () => vendorRequest('/vendor/team/queue'),
+  // action: accept | decline ({ reason, note }) | ready | pick-up | serve | reassign ({ staff_id }) | override ({ status, note })
+  ticketAction: (orderId, ticketId, action, body = {}) =>
+    vendorRequest(`/vendor/team/tickets/${id(orderId)}/${id(ticketId)}/${action}`, { method: 'PATCH', body }),
+  // The notification bell (messages and alerts; order tickets are the queue's). filter: all | messages | alerts
+  teamNotifications: (params) => vendorRequest(`/vendor/team/notifications${qs(params)}`),
+  teamUnreadCount: () => vendorRequest('/vendor/team/notifications/unread-count'),
+  readTeamNotification: (notificationId) => vendorRequest(`/vendor/team/notifications/${id(notificationId)}/read`, { method: 'POST' }),
+  readAllTeamNotifications: () => vendorRequest('/vendor/team/notifications/read-all', { method: 'POST' }),
   inboxPreferences: () => vendorRequest('/vendor/inbox/preferences'),
   saveInboxPreferences: (muted) => vendorRequest('/vendor/inbox/preferences', { method: 'PUT', body: { muted } }),
 

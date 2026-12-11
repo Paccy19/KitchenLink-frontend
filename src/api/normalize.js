@@ -426,3 +426,88 @@ export function pickList(payload, ...keys) {
   }
   return [];
 }
+
+/**
+ * A ticket in the Team inbox queue (GET /vendor/team/queue). `status` is its
+ * queue stage: new | preparing | ready | picked_up | served | declined.
+ * `actions` are the buttons this person gets, main one first (the server decides).
+ */
+export function normalizeQueueTicket(raw = {}) {
+  const dest = raw.destination || {};
+  return {
+    id: toText(raw.id),
+    orderId: toText(raw.order_id),
+    orderNumber: toText(raw.order_number),
+    code: toText(raw.code),
+    kind: toText(raw.kind, 'preparation'),
+    department: { id: raw.department?.id ?? null, name: toText(raw.department?.name, 'Kitchen') },
+    status: toText(raw.status, 'new'),
+    ticketStatus: toText(raw.ticket_status),
+    destination: {
+      kind: toText(dest.kind, 'table'),
+      label: toText(dest.label),
+      tableLabel: dest.table_label ?? null,
+      seatNumber: dest.seat_number ?? null,
+      at: dest.at ?? null,
+    },
+    items: (Array.isArray(raw.items) ? raw.items : []).map((item) => ({
+      id: toText(item.id),
+      name: toText(item.name),
+      quantity: toNumber(item.quantity, 1),
+      options: Array.isArray(item.options) ? item.options.filter(Boolean) : [],
+      note: toText(item.note),
+      takeaway: toBool(item.takeaway, false),
+      serviceStatus: toText(item.service_status, 'pending'),
+    })),
+    note: toText(raw.note),
+    otherParts: (Array.isArray(raw.other_parts) ? raw.other_parts : []).map((p) => ({ departmentName: toText(p.department_name), status: toText(p.status) })),
+    waiter: raw.waiter?.name ? { id: raw.waiter.id ?? null, name: raw.waiter.name } : null,
+    paused: toBool(raw.paused, false),
+    createdAt: raw.created_at ?? null,
+    acceptedAt: raw.accepted_at ?? null,
+    acceptedBy: raw.accepted_by ?? null,
+    readyAt: raw.ready_at ?? null,
+    pickedUpAt: raw.picked_up_at ?? null,
+    pickedUpBy: raw.picked_up_by ?? null,
+    servedAt: raw.served_at ?? null,
+    declined: raw.declined
+      ? { reason: toText(raw.declined.reason), reasonLabel: toText(raw.declined.reason_label), note: toText(raw.declined.note), at: raw.declined.at ?? null, by: raw.declined.by ?? null }
+      : null,
+    actions: Array.isArray(raw.actions) ? raw.actions.filter((a) => typeof a === 'string') : [],
+  };
+}
+
+/** GET /vendor/team/queue → { groups: { new, preparing, ready, declined, done }, counts, serverTime }. */
+export function normalizeTeamQueue(raw = {}) {
+  const groups = raw.groups || {};
+  const list = (key) => (Array.isArray(groups[key]) ? groups[key] : []).map(normalizeQueueTicket);
+  const counts = raw.counts || {};
+  return {
+    groups: { new: list('new'), preparing: list('preparing'), ready: list('ready'), declined: list('declined'), done: list('done') },
+    counts: {
+      new: toNumber(counts.new, 0),
+      preparing: toNumber(counts.preparing, 0),
+      ready: toNumber(counts.ready, 0),
+      declined: toNumber(counts.declined, 0),
+      done: toNumber(counts.done, 0),
+      open: toNumber(counts.open, 0),
+      needsAction: toNumber(counts.needs_action, 0),
+    },
+    serverTime: raw.server_time ?? null,
+  };
+}
+
+/** A message or alert for the notification bell (GET /vendor/team/notifications). */
+export function normalizeTeamNotification(raw = {}) {
+  return {
+    id: toText(raw.id),
+    kind: raw.kind === 'message' ? 'message' : 'alert',
+    alertType: raw.alert_type ?? null,
+    title: toText(raw.title),
+    body: toText(raw.body),
+    link: toText(raw.link),
+    read: toBool(raw.read, false),
+    from: typeof raw.from === 'string' ? raw.from || null : raw.from?.name ?? null,
+    createdAt: raw.created_at ?? null,
+  };
+}

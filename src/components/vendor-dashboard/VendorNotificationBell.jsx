@@ -6,8 +6,11 @@ import { notificationLink } from '../../utils/notificationLink';
 import { notificationMeta, timeAgo } from './notificationMeta';
 import NotificationPopups from '../common/NotificationPopups';
 
-/** Header bell: the latest vendor notifications; each opens its own page. */
-export default function VendorNotificationBell() {
+/**
+ * Header bell: the latest vendor notifications; each opens its own page.
+ * `popupsOnly`: just their pop-ups (the header bell is the team's, TeamNotificationBell).
+ */
+export default function VendorNotificationBell({ popupsOnly = false }) {
   const { notifications, unreadNotifications, notificationsLoaded, markNotificationRead, markAllNotificationsRead } = useVendor();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -27,6 +30,17 @@ export default function VendorNotificationBell() {
     setOpen(false);
     navigate(notificationLink(notification, 'vendor'));
   };
+
+  if (popupsOnly) {
+    return (
+      <NotificationPopups
+        notifications={notifications}
+        loaded={notificationsLoaded}
+        linkFor={(notification) => notificationLink(notification, 'vendor')}
+        onRead={(notification) => !notification.read && markNotificationRead(notification.id)}
+      />
+    );
+  }
 
   return (
     <div className="relative" ref={ref}>
