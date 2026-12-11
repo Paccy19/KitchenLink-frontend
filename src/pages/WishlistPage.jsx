@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Heart, ShoppingBag, Trash2 } from 'lucide-react';
+import { Heart, ShoppingBag, Trash2 } from 'lucide-react';
 import EmptyState from '../components/common/EmptyState';
 import LazyImage from '../components/common/LazyImage';
 import { useCart } from '../context/CartContext';

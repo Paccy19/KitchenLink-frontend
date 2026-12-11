@@ -173,7 +173,6 @@ export default function BigEventsCard() {
   };
 
   const inputClass = 'mt-1 w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-200 focus:border-[#542813] outline-none';
-  const smallInputClass = 'px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-[#542813] outline-none';
   const labelClass = 'text-[11px] font-bold text-stone-500 uppercase';
   const sectionClass = 'pt-4 border-t border-stone-100 space-y-3';
   const chipClass = (active) =>

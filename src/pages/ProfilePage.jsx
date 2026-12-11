@@ -3,15 +3,10 @@ import { shrinkAvatar } from '../utils/shrinkImage';
 import { Link, useSearchParams } from 'react-router-dom';
 import WishlistPage from './WishlistPage';
 import { 
-  User, 
   MapPin, 
-  CreditCard, 
   Plus, 
   Trash2, 
-  ShieldCheck, 
-  ListOrdered, 
-  Check, 
-  Smartphone,
+  ListOrdered,
   Edit2,
   Camera,
   Heart,

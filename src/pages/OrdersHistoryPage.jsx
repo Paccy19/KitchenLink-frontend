@@ -4,9 +4,7 @@ import {
   ArrowLeft, 
   Clock, 
   RotateCcw, 
-  MapPin, 
   Star, 
-  ChevronRight, 
   ShoppingBag, 
   ChefHat 
 } from 'lucide-react';

@@ -3,7 +3,6 @@ import { NavLink, Outlet, Navigate, useNavigate, useLocation } from 'react-route
 import {
   LayoutDashboard,
   Navigation,
-  History,
   Wallet,
   Settings,
   Menu as MenuIcon,

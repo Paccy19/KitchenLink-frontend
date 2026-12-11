@@ -11,7 +11,6 @@ import {
   Navigation,
   History,
   Settings,
-  ShieldCheck,
   LogOut,
 } from 'lucide-react';
 import FadeImage from './FadeImage';

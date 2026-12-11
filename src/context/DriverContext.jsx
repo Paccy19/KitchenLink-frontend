@@ -25,15 +25,6 @@ import { useToast } from '../components/common/Toast';
 
 const DriverContext = createContext(null);
 
-const readFlag = (key, fallback = false) => {
-  try {
-    const saved = localStorage.getItem(key);
-    return saved ? JSON.parse(saved) : fallback;
-  } catch {
-    return fallback;
-  }
-};
-
 const EMPTY_STATS = mapDriverStats({});
 
 // Delivery updates that pop up as they arrive, with their toast style.
@@ -212,7 +203,6 @@ export function DriverProvider({ children }) {
     if (!mounted.current) return [];
     const mapped = (raw.deliveries || []).map(mapDelivery);
 
-    const nextIds = new Set(mapped.map((delivery) => delivery.id));
     const newOffers = mapped.filter((delivery) => !knownOfferIds.current.has(delivery.id));
     const firstBatch = knownOfferIds.current.size === 0;
 

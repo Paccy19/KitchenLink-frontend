@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Bike, MapPin, Plus, Store, UtensilsCrossed } from 'lucide-react';
+import { AlertTriangle, Bike, MapPin, Plus, Store} from 'lucide-react';
 import DineInEntry from './DineInEntry';
 import StepCard from './StepCard';
 import KitchenLocationFields from '../vendor-dashboard/KitchenLocationFields';

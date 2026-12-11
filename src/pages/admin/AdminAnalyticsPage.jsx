@@ -12,7 +12,6 @@ import {
   Select,
   StatCard,
   Table,
-  formatDate,
   formatRwf,
   toTitle,
 } from '../../components/admin-dashboard/ui';

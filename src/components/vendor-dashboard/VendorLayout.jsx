@@ -261,8 +261,6 @@ export default function VendorLayout() {
     logout,
     workspace,
     can,
-    allowed,
-    routeAccess,
     isKitchenAdmin,
   } = useVendor();
   const { connected, mode: liveMode } = useVendorRealtime({ enabled: Boolean(hasToken && isAuthenticated) });

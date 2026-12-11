@@ -28,7 +28,6 @@ function OwnerOverview() {
     vendor,
     stats,
     orders,
-    menuItems,
     lastSyncedAt,
     markSynced,
     updateVendorProfile,
@@ -62,7 +61,6 @@ function OwnerOverview() {
   const pull = usePullToRefresh(sync, { enabled: true });
 
   const recentOrders = orders.slice(0, 4);
-  const unavailableCount = menuItems.filter((item) => !item.isAvailable).length;
   const syncedLabel = new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   return (

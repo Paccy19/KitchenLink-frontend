@@ -110,7 +110,7 @@ const Mini = ({ icon: Icon, label, value }) => (
 );
 
 function DepartmentForm({ department, categories, onClose, onSaved }) {
-  const { can, allowed } = useVendor();
+  const { can } = useVendor();
   const isNew = !department;
   const [form, setForm] = useState({
     name: department?.name || '',

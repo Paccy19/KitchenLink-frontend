@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { shrinkImage } from '../../utils/shrinkImage';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Store,
   User,

@@ -2,16 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation as useRouterLocation, useSearchParams } from 'react-router-dom';
 import { 
   ShoppingBag, 
-  User, 
-  Clock,
+  User,
   UtensilsCrossed, 
   LogOut, 
   ListOrdered,
-  CalendarDays,
   Heart,
   Store,
   Bike,
-  Map,
   Wallet,
   ExternalLink,
   LayoutDashboard,
@@ -22,7 +19,6 @@ import {
   LifeBuoy, PartyPopper } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
-import { useWishlist } from '../../context/WishlistContext';
 import { useVendor } from '../../context/VendorContext';
 import { useDriver } from '../../context/DriverContext';
 import { useAdmin } from '../../context/AdminContext';
@@ -37,7 +33,6 @@ import { chatApi } from '../../api/endpoints';
 import {
   Bell,
   CheckCheck,
-  MessageCircle,
   Truck,
   Search,
 } from 'lucide-react';
@@ -54,7 +49,6 @@ export default function Navbar() {
   useEffect(() => setHeaderQuery(urlQuery), [urlQuery]);
   const { user, isAuthenticated, logout } = useAuth();
   const { allItemCount: totalItemCount, goToBasket } = useCart();
-  const { items: wishlistItems } = useWishlist();
   const {
     isAuthenticated: isVendorSignedIn,
     hasToken,

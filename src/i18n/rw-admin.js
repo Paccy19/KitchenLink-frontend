@@ -160,7 +160,6 @@ export const adminPhrases = {
   'Change status': 'Hindura aho bigeze',
   'Set status': 'Shyiraho aho bigeze',
   'New status': 'Aho bigeze hashya',
-  'Set commission for this order': 'Shyiraho komisiyo y’iyi komande',
   'Order now': 'Tumiza ubu',
   'Orders for now: as soon as they are paid. Later orders: when the kitchen marks them ready.': 'Komande z’ubu: zikimara kwishyurwa. Iz’igihe kizaza: igikoni kimaze kuvuga ko ziteguye.',
   'Pending Pickup': 'Bitegereje gufatwa',

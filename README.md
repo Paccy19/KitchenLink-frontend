@@ -119,7 +119,7 @@ src/
 │   │                     LazyImage, ErrorBoundary
 │   └── home/             SearchBar, CategoryBar, VendorCard, DishCard,
 │                         HomeFeed, SearchResults, LocationIndicator,
-│                         LocationPrimer, PullToRefreshIndicator
+│                         PullToRefreshIndicator
 └── pages/                HomePage, VendorsPage, VendorPage (storefront),
                           CheckoutPage, OrdersHistoryPage, …
 ```
@@ -154,8 +154,7 @@ Field mapping between the raw contracts (snake_case) and the UI view-models
 
 ## Testing location-based features
 
-The app requests geolocation on first load **after** showing a clear
-explanation primer (`LocationPrimer`).
+The app requests geolocation to work out distances to kitchens.
 
 1. **Grant permission** → distances are computed from your real coordinates.
 2. **Deny permission** → the app falls back to Kigali city centre

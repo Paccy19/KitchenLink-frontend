@@ -29,7 +29,6 @@ export default function CartDrawer() {
     isCartOpen,
     setIsCartOpen,
     updateQuantity,
-    removeFromCart,
     clearCart,
     subtotal,
     deliveryFee,

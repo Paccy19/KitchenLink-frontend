@@ -16,7 +16,6 @@ import {
   getVendorToken,
   mapMenuItem,
   mapOrder,
-  mapSpecial,
   mapStats,
   mapVendorAccount,
   mapWallet,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Users, Plus, Pencil, Trash2, ShieldCheck, KeyRound, Power, Copy, Check, Send, LogOut, CalendarDays, Clock } from 'lucide-react';
+import { Users, Plus, Pencil, Trash2, ShieldCheck, KeyRound, Power, Copy, Check, Send, LogOut, CalendarDays} from 'lucide-react';
 import { kitchenApi } from '../../api/kitchenApi';
 import AttendanceTab from '../../components/vendor-dashboard/staff/AttendanceTab';
 import { useVendor } from '../../context/VendorContext';
