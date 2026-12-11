@@ -4390,3 +4390,28 @@ New phrases, not yet checked by a native speaker.
 | Less than ordered: the customer pays less. More: they pay what they agreed to, not more. | Bike ku byatumijwe: umukiriya yishyura make. Byinshi: yishyura ayo yemeye, nta kurenzaho. |  |
 | Offer to the customer | Bihe umukiriya ahitemo |  |
 | Weigh | Pima |  |
+| Promotion | Poromosiyo |  |
+| Promotion until | Poromosiyo kugeza |  |
+| Barcode (optional) | Barcode (si ngombwa) |  |
+| Scan or type the number on the pack. | Skana cyangwa wandike nimero iri ku gipfunyika. |  |
+| What it costs you. Customers never see it. | Icyo bigutwara. Abakiriya ntibabibona. |  |
+| VAT included in the price | TVA iri mu giciro |  |
+| None (exempt) | Nta na yo (isonewe) |  |
+| 18% VAT | TVA ya 18% |  |
+| Promotion (optional) | Poromosiyo (si ngombwa) |  |
+| A lower price between two dates. Customers see the regular price crossed out. Leave a date empty to start now or never end. | Igiciro gito hagati y’amatariki abiri. Abakiriya babona igiciro gisanzwe gisibye. Siga itariki ari ubusa ngo itangire ubu cyangwa itarangira. |  |
+| Promotional price (RWF) | Igiciro cya poromosiyo (RWF) |  |
+| From | Guhera |  |
+| Until | Kugeza |  |
+| Each option below takes its own promotional price. | Buri buryo bufite igiciro cyabwo cya poromosiyo. |  |
+| Barcode | Barcode |  |
+| Cost price | Igiciro waguzeho |  |
+| Promo price | Igiciro cya poromosiyo |  |
+| All products | Ibicuruzwa byose |  |
+| Expiring in 14 days | Birarangira mu minsi 14 |  |
+| On promotion | Biri kuri poromosiyo |  |
+| Name, SKU, brand or barcode | Izina, SKU, ikirango cyangwa barcode |  |
+| Batch number (optional) | Nimero y’icyiciro (si ngombwa) |  |
+| Expiry date (optional) | Itariki birangiriraho (si ngombwa) |  |
+| From which batch (optional) | Mu kihe cyiciro (si ngombwa) |  |
+| Not a particular batch | Nta cyiciro cyihariye |  |

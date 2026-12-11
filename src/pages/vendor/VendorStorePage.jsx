@@ -263,7 +263,9 @@ function ProductsTab() {
   const [editing, setEditing] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
   const [history, setHistory] = useState(null);
-  const { data, error, loading, reload } = useLoad(() => kitchenModulesApi.products({ search, stock, limit: 200 }), [search, stock]);
+  // The filter: stock (low / out), batches expiring within 14 days, or products on promotion.
+  const filter = stock === 'expiring' ? { expiring: 14 } : stock === 'promotion' ? { promotion: 'on' } : { stock };
+  const { data, error, loading, reload } = useLoad(() => kitchenModulesApi.products({ search, ...filter, limit: 200 }), [search, stock]);
   const categories = useLoad(() => kitchenModulesApi.storeCategories(), []);
   const action = useAction();
   const products = data?.products || [];
@@ -272,10 +274,10 @@ function ProductsTab() {
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3 top-3 text-stone-400" />
-          <input className={`${inputClass} pl-9`} placeholder="Name, SKU or brand" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className={`${inputClass} pl-9`} placeholder="Name, SKU, brand or barcode" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <select className={`${inputClass} sm:w-44`} value={stock} onChange={(e) => setStock(e.target.value)}>
-          <option value="">All stock</option><option value="low">Low stock</option><option value="out">Out of stock</option>
+          <option value="">All products</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="expiring">Expiring in 14 days</option><option value="promotion">On promotion</option>
         </select>
         {can('products.create') && <Button onClick={() => setEditing({})}><Plus className="w-4 h-4" /> New product</Button>}
       </div>
@@ -289,13 +291,21 @@ function ProductsTab() {
                 <div className="flex-1 min-w-0">
                   <p className="font-black truncate">{p.name}</p>
                   <p className="text-xs text-stone-500">{[p.category_name, p.brand, p.sku].filter(Boolean).join(' · ') || 'Uncategorised'}</p>
-                  <p className="text-sm font-bold mt-1">{p.price_range.from === p.price_range.to ? money(p.price_range.from) : `${money(p.price_range.from)} – ${money(p.price_range.to)}`}{p.unit && p.unit !== 'piece' ? <span className="text-xs text-stone-500 font-semibold"> / {p.step_label}</span> : null}</p>
+                  <p className="text-sm font-bold mt-1">
+                    {p.price_range.from === p.price_range.to ? money(p.price_range.from) : `${money(p.price_range.from)} – ${money(p.price_range.to)}`}
+                    {p.on_promotion && !p.has_variants && <span className="ml-1.5 text-xs text-stone-400 line-through font-semibold">{money(p.regular_price_rwf)}</span>}
+                    {p.unit && p.unit !== 'piece' ? <span className="text-xs text-stone-500 font-semibold"> / {p.step_label}</span> : null}
+                  </p>
+                  {p.cost_price_rwf != null && <p className="text-[11px] text-stone-500">Costs you {money(p.cost_price_rwf)}{p.price_rwf > 0 ? ` · margin ${Math.round(((p.price_rwf - p.cost_price_rwf) / p.price_rwf) * 100)}%` : ''}</p>}
                   {p.sold_by_measure && p.unit_amount !== 1 && <p className="text-[11px] text-stone-500">{money(p.unit_price_rwf)} per {p.unit}</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5 mt-3">
                 <Badge tone={p.status === 'published' ? 'emerald' : p.status === 'archived' ? 'stone' : 'amber'}>{p.status === 'published' ? 'In the store' : p.status === 'archived' ? 'Archived' : 'Draft'}</Badge>
                 {p.track_stock ? <Badge tone={!p.in_stock ? 'red' : p.low_stock ? 'amber' : 'stone'}>{p.unit && p.unit !== 'piece' && p.stock_label ? p.stock_label : p.stock} in stock</Badge> : <Badge>Stock not counted</Badge>}
+                {p.track_stock && p.reserved > 0 && <Badge tone="blue">{p.reserved} in open orders</Badge>}
+                {p.on_promotion && <Badge tone="red">On promotion{p.promo_ends_at ? ` until ${new Date(p.promo_ends_at).toLocaleDateString()}` : ''}</Badge>}
+                {p.next_expiry && <Badge tone={new Date(p.next_expiry) - Date.now() < 7 * 86400000 ? 'red' : 'stone'}>Expires {new Date(p.next_expiry).toLocaleDateString()}</Badge>}
                 {p.has_variants && <Badge tone="blue">{p.variants.length} options</Badge>}
                 {p.is_featured && <Badge tone="brown">Featured</Badge>}
                 <Badge>{p.sold_count} sold</Badge>
@@ -348,29 +358,50 @@ function StockHistory({ product, onClose }) {
   );
 }
 
-const blankVariant = () => ({ name: '', sku: '', price_rwf: '', stock: 0, is_active: true });
+const blankVariant = () => ({ name: '', sku: '', price_rwf: '', stock: 0, is_active: true, barcode: '', cost_price_rwf: '', promo_price_rwf: '' });
 
 const NEW_CATEGORY = '__new__';
 
+/** A date from the server as the value of a datetime-local field (local time), and back. */
+const toLocalInput = (iso) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+const fromLocalInput = (value) => (value ? new Date(value).toISOString() : null);
+
 function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, onSaved }) {
+  const { can } = useVendor();
   const isNew = !product.id;
+  // price_rwf is what it sells for now (the promotional price during a promotion): the form edits the regular price.
+  const regular = product.regular_price_rwf ?? product.price_rwf;
+  // Fields only some people may change (the server checks each again).
+  const may = {
+    cost: can('products.view_cost_price') && (can('products.manage_cost_price') || !isNew),
+    editCost: can('products.manage_cost_price'),
+    barcode: can('products.manage_barcodes'),
+    tax: can('products.manage_tax'),
+    promo: can('products.manage_promotions'),
+  };
   const [form, setForm] = useState({
+    barcode: product.barcode || '',
+    cost_price_rwf: product.cost_price_rwf ?? '',
+    tax_rate_percent: product.tax_rate_percent ?? 0,
+    promo_price_rwf: product.promo_price_rwf ?? '',
+    promo_starts_at: toLocalInput(product.promo_starts_at),
+    promo_ends_at: toLocalInput(product.promo_ends_at),
     name: product.name || '',
     description: product.description || '',
     category_id: product.category_id || '',
     brand: product.brand || '',
     sku: product.sku || '',
-    price_rwf: product.price_rwf ?? '',
+    price_rwf: regular ?? '',
     unit: product.unit || 'piece',
     unit_amount: product.unit_amount ?? 1,
-    unit_price_rwf: product.unit_price_rwf ?? '',
+    unit_price_rwf: regular != null ? Math.round(regular / (product.unit_amount || 1)) : '',
     track_stock: product.track_stock ?? true,
     stock: 0,
     low_stock_threshold: product.low_stock_threshold ?? 0,
     is_featured: product.is_featured || false,
     status: product.status || 'draft',
   });
-  const [variants, setVariants] = useState((product.variants || []).map((v) => ({ ...v })));
+  const [variants, setVariants] = useState((product.variants || []).map((v) => ({ ...v, price_rwf: v.regular_price_rwf ?? v.price_rwf, promo_price_rwf: v.promo_price_rwf ?? '', cost_price_rwf: v.cost_price_rwf ?? '', barcode: v.barcode || '' })));
   const [file, setFile] = useState(null);
   const [added, setAdded] = useState([]);
   const [newCategory, setNewCategory] = useState(null); // text while adding one
@@ -391,16 +422,32 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
   const setVariant = (i, key, value) => setVariants((list) => list.map((v, j) => (j === i ? { ...v, [key]: value } : v)));
   const save = () => action.run('s', async () => {
     const byMeasure = MEASURES.includes(form.unit);
-    const { unit_price_rwf: perUnit, ...rest } = form;
+    const { unit_price_rwf: perUnit, barcode, cost_price_rwf: cost, tax_rate_percent: tax, promo_price_rwf: promo, promo_starts_at: starts, promo_ends_at: ends, ...rest } = form;
+    const moneyOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
     const body = {
       ...rest,
+      ...(may.barcode ? { barcode } : {}),
+      ...(may.editCost ? { cost_price_rwf: moneyOrNull(cost) } : {}),
+      ...(may.tax ? { tax_rate_percent: Number(tax || 0) } : {}),
+      ...(may.promo ? { promo_price_rwf: moneyOrNull(promo), promo_starts_at: fromLocalInput(starts), promo_ends_at: fromLocalInput(ends) } : {}),
       unit_amount: Number(form.unit_amount || 1),
       // By kg / litre the shop gives the price per unit; the server works out the step's price.
       ...(byMeasure && !variants.length ? { unit_price_rwf: Number(perUnit || 0) } : {}),
       price_rwf: Number(form.price_rwf || 0),
       low_stock_threshold: Number(form.low_stock_threshold || 0),
       category_id: form.category_id || null,
-      variants: variants.filter((v) => String(v.name || '').trim()).map((v) => ({ ...(v.id ? { id: v.id } : {}), name: v.name, sku: v.sku, price_rwf: Number(v.price_rwf || 0), stock: Number(v.stock || 0), is_active: v.is_active !== false })),
+      variants: variants.filter((v) => String(v.name || '').trim()).map((v) => ({
+        ...(v.id ? { id: v.id } : {}),
+        name: v.name,
+        sku: v.sku,
+        price_rwf: Number(v.price_rwf || 0),
+        stock: Number(v.stock || 0),
+        is_active: v.is_active !== false,
+        // Left out when this person may not change them: the server keeps them as they were.
+        ...(may.barcode ? { barcode: v.barcode || '' } : {}),
+        ...(may.editCost ? { cost_price_rwf: moneyOrNull(v.cost_price_rwf) } : {}),
+        ...(may.promo ? { promo_price_rwf: moneyOrNull(v.promo_price_rwf) } : {}),
+      })),
     };
     if (isNew) body.stock = Number(form.stock || 0);
     else delete body.stock;
@@ -442,7 +489,17 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
             <Field label={form.unit === 'piece' && Number(form.unit_amount) === 1 ? 'Price (RWF)' : `Price per ${stepText(form.unit, form.unit_amount)} (RWF)`} hint={variants.length ? 'Each option below has its own price.' : 'Needed before it shows in the store; a draft can wait.'}><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
           )}
           <Field label="Brand (optional)"><input className={inputClass} value={form.brand} onChange={set('brand')} /></Field>
-          <Field label="SKU (optional)"><input className={inputClass} value={form.sku} onChange={set('sku')} /></Field>
+          <Field label="SKU (optional)"><input className={inputClass} value={form.sku} onChange={set('sku')} disabled={!isNew && !may.barcode} /></Field>
+          {(may.barcode || form.barcode) && <Field label="Barcode (optional)" hint="Scan or type the number on the pack."><input className={inputClass} inputMode="numeric" value={form.barcode} onChange={set('barcode')} disabled={!may.barcode} /></Field>}
+          {may.cost && !variants.length && <Field label={`Cost price per ${stepText(form.unit, form.unit_amount)} (RWF, optional)`} hint="What it costs you. Customers never see it."><input className={inputClass} type="number" min="0" value={form.cost_price_rwf} onChange={set('cost_price_rwf')} disabled={!may.editCost} /></Field>}
+          {may.tax && (
+            <Field label="VAT included in the price">
+              <select className={inputClass} value={String(form.tax_rate_percent)} onChange={set('tax_rate_percent')}>
+                <option value="0">None (exempt)</option><option value="18">18% VAT</option>
+                {![0, 18].includes(Number(form.tax_rate_percent)) && <option value={String(form.tax_rate_percent)}>{form.tax_rate_percent}%</option>}
+              </select>
+            </Field>
+          )}
           <Field label="Shown in the store">
             <select className={inputClass} value={form.status} onChange={set('status')}>
               <option value="draft">Draft (hidden)</option><option value="published">In the store</option><option value="archived">Archived</option>
@@ -457,6 +514,18 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
           <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.track_stock} onChange={set('track_stock')} /> Count stock</label>
           <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.is_featured} onChange={set('is_featured')} /> Featured</label>
         </div>
+        {may.promo && (
+          <div className="rounded-2xl border border-stone-200 p-3 space-y-2">
+            <p className="font-bold text-sm">Promotion (optional)</p>
+            <p className="text-xs text-stone-500">A lower price between two dates. Customers see the regular price crossed out. Leave a date empty to start now or never end.</p>
+            <div className="grid sm:grid-cols-3 gap-3">
+              {!variants.length && <Field label="Promotional price (RWF)"><input className={inputClass} type="number" min="0" value={form.promo_price_rwf} onChange={set('promo_price_rwf')} /></Field>}
+              <Field label="From"><input className={inputClass} type="datetime-local" value={form.promo_starts_at} onChange={set('promo_starts_at')} /></Field>
+              <Field label="Until"><input className={inputClass} type="datetime-local" value={form.promo_ends_at} onChange={set('promo_ends_at')} /></Field>
+            </div>
+            {variants.length > 0 && <p className="text-xs text-stone-500">Each option below takes its own promotional price.</p>}
+          </div>
+        )}
         {form.track_stock && (
           <div className="grid sm:grid-cols-2 gap-3">
             {isNew && !variants.length && <Field label="Opening stock (optional)" hint={form.unit !== 'piece' || Number(form.unit_amount) !== 1 ? `Counted in steps of ${stepText(form.unit, form.unit_amount)}.` : undefined}><input className={inputClass} type="number" min="0" value={form.stock} onChange={set('stock')} /></Field>}
@@ -476,6 +545,13 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
               <Field label="Price"><input className={inputClass} type="number" min="0" value={v.price_rwf} onChange={(e) => setVariant(i, 'price_rwf', e.target.value)} /></Field>
               <Field label={v.id ? 'Stock (use Stock)' : 'Stock'}><input className={inputClass} type="number" min="0" value={v.stock} disabled={Boolean(v.id)} onChange={(e) => setVariant(i, 'stock', e.target.value)} /></Field>
               <Button variant="danger" className="!py-2 !px-2.5" aria-label="Remove option" onClick={() => setVariants(variants.filter((_, j) => j !== i))}><Minus className="w-3.5 h-3.5" /></Button>
+              {(may.barcode || may.cost || may.promo) && (
+                <div className="col-span-2 sm:col-span-5 grid grid-cols-3 gap-2 pb-2 border-b border-stone-100">
+                  {may.barcode && <Field label="Barcode"><input className={inputClass} inputMode="numeric" value={v.barcode} onChange={(e) => setVariant(i, 'barcode', e.target.value)} /></Field>}
+                  {may.cost && <Field label="Cost price"><input className={inputClass} type="number" min="0" value={v.cost_price_rwf} disabled={!may.editCost} onChange={(e) => setVariant(i, 'cost_price_rwf', e.target.value)} /></Field>}
+                  {may.promo && <Field label="Promo price"><input className={inputClass} type="number" min="0" value={v.promo_price_rwf} onChange={(e) => setVariant(i, 'promo_price_rwf', e.target.value)} /></Field>}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -511,7 +587,7 @@ function ProductImages({ product }) {
 }
 
 /** What someone may change on a product's page, besides its stock (any one shows Edit; the server checks each field). */
-const PRODUCT_EDIT = ['products.update', 'products.publish', 'products.manage_selling_price', 'products.manage_availability', 'products.manage_variants', 'stock.thresholds'];
+const PRODUCT_EDIT = ['products.update', 'products.publish', 'products.manage_selling_price', 'products.manage_availability', 'products.manage_variants', 'stock.thresholds', 'products.manage_cost_price', 'products.manage_barcodes', 'products.manage_tax', 'products.manage_promotions'];
 
 /** The stock changes, each its own button and permission. `sign`: what the amount does (0 = the person types + or -). */
 const STOCK_ACTIONS = [
@@ -525,13 +601,15 @@ const STOCK_ACTIONS = [
 function StockForm({ product, onClose, onSaved }) {
   const { can } = useVendor();
   const actions = STOCK_ACTIONS.filter((x) => can(x.permission));
-  const [form, setForm] = useState({ variant_id: product.variants?.[0]?.id || '', amount: '', reason: actions[0]?.reason || 'received', note: '' });
+  const [form, setForm] = useState({ variant_id: product.variants?.[0]?.id || '', amount: '', reason: actions[0]?.reason || 'received', note: '', batch_number: '', expiry_date: '', batch_id: '' });
   const action = useAction();
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const chosen = STOCK_ACTIONS.find((x) => x.reason === form.reason);
   const amount = Number(form.amount);
   const delta = chosen?.sign ? chosen.sign * Math.abs(amount) : amount;
   const steps = product.unit && product.unit !== 'piece';
+  // Batches of this product (or of the chosen option) not all thrown away yet.
+  const batches = (product.batches || []).filter((b) => b.quantity > b.written_off && (!product.has_variants || b.variant_id === form.variant_id));
   return (
     <Modal title={`Stock: ${product.name}`} onClose={onClose}>
       <div className="space-y-3">
@@ -564,10 +642,32 @@ function StockForm({ product, onClose, onSaved }) {
         >
           <input className={inputClass} type="number" min={chosen?.sign ? 1 : undefined} value={form.amount} onChange={set('amount')} />
         </Field>
+        {form.reason === 'received' && (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Batch number (optional)"><input className={inputClass} value={form.batch_number} onChange={set('batch_number')} /></Field>
+            <Field label="Expiry date (optional)"><input className={inputClass} type="date" value={form.expiry_date} onChange={set('expiry_date')} /></Field>
+          </div>
+        )}
+        {form.reason === 'damaged' && batches.length > 0 && (
+          <Field label="From which batch (optional)">
+            <select className={inputClass} value={form.batch_id} onChange={set('batch_id')}>
+              <option value="">Not a particular batch</option>
+              {batches.map((b) => <option key={b.id} value={b.id}>{b.batch_number || 'No number'}{b.expiry_date ? ` · expires ${new Date(b.expiry_date).toLocaleDateString()}` : ''} · {b.quantity - b.written_off} left</option>)}
+            </select>
+          </Field>
+        )}
         <Field label={form.reason === 'other' ? 'Why' : 'Note (optional)'}><input className={inputClass} value={form.note} onChange={set('note')} /></Field>
         <ErrorNote message={action.error} />
         <Button className="w-full" disabled={!chosen || !delta || (form.reason === 'other' && !form.note.trim())} busy={action.busy === 's'} onClick={() => action.run('s', async () => {
-          await kitchenModulesApi.adjustProductStock(product.id, { reason: form.reason, note: form.note, delta, variant_id: product.has_variants ? form.variant_id : undefined });
+          await kitchenModulesApi.adjustProductStock(product.id, {
+            reason: form.reason,
+            note: form.note,
+            delta,
+            variant_id: product.has_variants ? form.variant_id : undefined,
+            ...(form.reason === 'received' && form.batch_number ? { batch_number: form.batch_number } : {}),
+            ...(form.reason === 'received' && form.expiry_date ? { expiry_date: new Date(`${form.expiry_date}T23:59:00`).toISOString() } : {}),
+            ...(form.reason === 'damaged' && form.batch_id ? { batch_id: form.batch_id } : {}),
+          });
           onSaved();
         })}>{chosen ? `${chosen.label}${delta ? ` (${delta > 0 ? '+' : ''}${delta})` : ''}` : 'Save'}</Button>
       </div>

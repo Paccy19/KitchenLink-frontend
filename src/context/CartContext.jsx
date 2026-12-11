@@ -100,6 +100,8 @@ export const CartProvider = ({ children }) => {
       stockLeft: item.stock_left ?? null,
       name: item.name,
       price: item.price_rwf,
+      // A product on promotion: its regular price (shown crossed out).
+      regularPrice: item.on_promotion ? item.regular_price_rwf ?? null : null,
       image: item.image_url ?? '',
       quantity: item.quantity,
       selectedOptions: {},
