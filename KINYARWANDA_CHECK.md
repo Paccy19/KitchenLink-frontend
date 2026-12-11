@@ -4415,3 +4415,46 @@ New phrases, not yet checked by a native speaker.
 | Expiry date (optional) | Itariki birangiriraho (si ngombwa) |  |
 | From which batch (optional) | Mu kihe cyiciro (si ngombwa) |  |
 | Not a particular batch | Nta cyiciro cyihariye |  |
+| Stocktakes | Ibarura ry’ububiko |  |
+| Returns | Ibyagaruwe |  |
+| Record a return | Andika ibyagaruwe |  |
+| How many | Bingahe |  |
+| Condition | Uko bimeze |  |
+| Can be sold again | Byagurishwa nanone |  |
+| Damaged, throw away | Byangiritse, bijugunywe |  |
+| Refund (RWF) | Amafaranga asubizwa (RWF) |  |
+| Empty: the full price | Ubusa: igiciro cyose |  |
+| Why it came back | Impamvu byagaruwe |  |
+| Paid in the app: the money goes back to the customer through KitchenLink, out of your balance (the commission on it comes back to you). | Byishyuwe muri porogaramu: amafaranga asubizwa umukiriya binyuze kuri KitchenLink, avuye kuri konti yawe (komisiyo yayo igusubizwa). |  |
+| Paid in person: give the money back at the till. | Byishyuwe imbonankubone: subiza amafaranga kuri kesi. |  |
+| Everything from this order was already brought back. | Ibyo muri iyi komande byose byamaze kugarurwa. |  |
+| Waiting for approval | Bitegereje kwemezwa |  |
+| Approved | Byemejwe |  |
+| Refused | Byanzwe |  |
+| All | Byose |  |
+| To record a return, open the finished order in Orders and choose “Record a return”. | Kugira ngo wandike ibyagaruwe, fungura komande yarangiye muri Komande uhitemo “Andika ibyagaruwe”. |  |
+| No returns here | Nta byagaruwe hano |  |
+| Someone allowed to approve returns (not the person who recorded it) decides. | Umuntu wemerewe kwemeza ibyagaruwe (atari uwabyanditse) ni we ufata icyemezo. |  |
+| Approve | Emeza |  |
+| Refuse | Yanga |  |
+| back through KitchenLink | bisubizwa binyuze kuri KitchenLink |  |
+| back at the till | bisubizwa kuri kesi |  |
+| back on the shelf | bisubijwe ku gipangu |  |
+| thrown away | byajugunywe |  |
+| Every product | Ibicuruzwa byose |  |
+| Start a stocktake | Tangira ibarura |  |
+| Count everything in the shop, including orders packed but not collected yet. Stock changes only when someone approves the count. | Bara ibiri mu iduka byose, harimo komande zapakiwe zitarafatwa. Ububiko buhinduka ari uko umuntu yemeje ibarura. |  |
+| No stocktakes yet | Nta barura riraba |  |
+| Counting | Birabarwa |  |
+| Open | Fungura |  |
+| ← All stocktakes | ← Amabarura yose |  |
+| Lines | Imirongo |  |
+| Counted | Byabaruwe |  |
+| Differ | Bitandukanye |  |
+| Difference at cost | Ikinyuranyo ku giciro waguzeho |  |
+| Find a product | Shaka igicuruzwa |  |
+| Save counts | Bika ibyabaruwe |  |
+| Submit for approval | Ohereza ngo byemezwe |  |
+| Send back | Garura ngo byongere bibarwe |  |
+| Someone allowed to approve stocktakes (not the person who submitted it) approves it. | Umuntu wemerewe kwemeza amabarura (atari uwayohereje) ni we uyemeza. |  |
+| Cancel | Hagarika |  |

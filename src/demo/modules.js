@@ -313,6 +313,20 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       }
       return { order_id: o.id, cancelled: false, refund_rwf: o.payment_status === 'paid' ? reduction : 0, total_rwf: o.total_rwf };
     }],
+    // Stocktakes and returns: listed empty in the demo; starting or recording one needs a real shop.
+    ['GET', '/vendor/store/stocktakes', (r) => { vendorOf(r, 'store'); return { stocktakes: [] }; }],
+    ['POST', '/vendor/store/stocktakes', (r) => { vendorOf(r, 'store'); fail(409, 'Stocktakes work in a live shop, not in the demo.', 'DEMO_ONLY'); }],
+    ['GET', '/vendor/store/stocktakes/:id', (r) => { vendorOf(r, 'store'); fail(404, 'Stocktake not found.', 'STOCKTAKE_NOT_FOUND'); }],
+    ['PATCH', '/vendor/store/stocktakes/:id/counts', () => fail(404, 'Stocktake not found.', 'STOCKTAKE_NOT_FOUND')],
+    ['POST', '/vendor/store/stocktakes/:id/submit', () => fail(404, 'Stocktake not found.', 'STOCKTAKE_NOT_FOUND')],
+    ['POST', '/vendor/store/stocktakes/:id/send-back', () => fail(404, 'Stocktake not found.', 'STOCKTAKE_NOT_FOUND')],
+    ['POST', '/vendor/store/stocktakes/:id/approve', () => fail(404, 'Stocktake not found.', 'STOCKTAKE_NOT_FOUND')],
+    ['POST', '/vendor/store/stocktakes/:id/cancel', () => fail(404, 'Stocktake not found.', 'STOCKTAKE_NOT_FOUND')],
+    ['GET', '/vendor/store/returns', (r) => { vendorOf(r, 'store'); return { returns: [] }; }],
+    ['GET', '/vendor/store/orders/:id/returnable', (r) => { vendorOf(r, 'store'); return { eligible: false, why_not: 'Returns work in a live shop, not in the demo.', refund_via: 'app', lines: [] }; }],
+    ['POST', '/vendor/store/returns', () => fail(409, 'Returns work in a live shop, not in the demo.', 'DEMO_ONLY')],
+    ['POST', '/vendor/store/returns/:id/approve', () => fail(404, 'Return not found.', 'RETURN_NOT_FOUND')],
+    ['POST', '/vendor/store/returns/:id/reject', () => fail(404, 'Return not found.', 'RETURN_NOT_FOUND')],
     // Batches expiring soon (the demo records none: an empty list).
     ['GET', '/vendor/store/expiring', (r) => {
       vendorOf(r, 'store');
