@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus, History, PackageX, Repeat, Scale } from 'lucide-react';
+import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus, History, PackageX, Repeat, Scale, ClipboardCheck, Undo2 } from 'lucide-react';
 import { kitchenModulesApi } from '../../api/moduleApi';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, Stat, inputClass, useLoad, useAction, when, money } from '../../components/vendor-dashboard/ops/ui';
 
+// [key, label, who sees it]
 const TABS = [
-  ['products', 'Products'],
-  ['categories', 'Categories'],
-  ['orders', 'Orders'],
+  ['products', 'Products', () => true],
+  ['categories', 'Categories', () => true],
+  ['orders', 'Orders', () => true],
+  ['stocktakes', 'Stocktakes', (can) => can('stock.count') || can('stock.approve_counts')],
+  ['returns', 'Returns', (can) => can('returns.view')],
 ];
 
 /**
@@ -27,14 +30,16 @@ export default function VendorStorePage() {
         title={grocery ? 'Shop' : 'Store'}
         subtitle={grocery ? 'Your products, their stock and your orders. Sell by the piece, the kg or the litre.' : 'Things you sell next to your food. Customers buy them with the food, on one bill.'}
       />
-      <div className="flex gap-2">
-        {TABS.map(([key, label]) => (
+      <div className="flex flex-wrap gap-2">
+        {TABS.filter(([, , shown]) => shown(can)).map(([key, label]) => (
           <button key={key} type="button" onClick={() => setTab(key)} className={`px-4 py-2 rounded-full text-sm font-bold border ${tab === key ? 'bg-[#2b1206] text-white border-[#2b1206]' : 'bg-white text-stone-600 border-stone-200'}`}>{label}</button>
         ))}
       </div>
       {tab === 'orders' && <OrdersTab />}
       {tab === 'products' && <ProductsTab />}
       {tab === 'categories' && <CategoriesTab />}
+      {tab === 'stocktakes' && <StocktakesTab />}
+      {tab === 'returns' && <ReturnsTab />}
     </div>
   );
 }
@@ -57,6 +62,7 @@ function OrdersTab() {
   const counts = data?.counts || {};
   const [missing, setMissing] = useState(null); // { order, line }
   const [weighing, setWeighing] = useState(null); // { order, line }
+  const [returning, setReturning] = useState(null); // a finished order
   const advance = (order, next) => action.run(`${order.id}:${next}`, async () => {
     await kitchenModulesApi.advanceStoreOrder(order.id, { status: next });
     reload();
@@ -110,6 +116,7 @@ function OrdersTab() {
                         {!l.cancelled && !l.substituted_for && l.substitution && !l.proposed_substitute && <span className="block text-[11px] text-stone-500">{SUBSTITUTION_TEXT[l.substitution]}</span>}
                         {!l.cancelled && l.proposed_substitute && <span className="block text-[11px] font-bold text-amber-700">Offered {l.proposed_substitute.name}: waiting for the customer’s answer</span>}
                         {!l.cancelled && l.weighed && <span className="block text-[11px] text-emerald-700">Weighed: {l.actual_label}</span>}
+                        {l.returned_quantity > 0 && <span className="block text-[11px] text-purple-700">{l.returned_quantity} brought back</span>}
                       </span>
                       <span className="font-bold">{money(l.subtotal_rwf)}</span>
                       {!l.cancelled && WEIGHED_UNITS.includes(l.unit) && !l.weighed && !l.proposed_substitute && can('picking.confirm_items') && ['pending', 'accepted', 'preparing'].includes(t.status) && (
@@ -128,12 +135,16 @@ function OrdersTab() {
                     {t.allowed_next_statuses.map((n) => <Button key={n.id} variant={n.id === 'ready' ? 'success' : 'secondary'} className="!py-1.5 !text-xs" busy={action.busy === `${o.id}:${n.id}`} onClick={() => advance(o, n.id)}>{n.label}</Button>)}
                   </div>
                 )}
+                {o.status === 'delivered' && can('returns.create') && (
+                  <Button variant="secondary" className="!py-1.5 !text-xs mt-3" onClick={() => setReturning(o)}><Undo2 className="w-4 h-4" /> Record a return</Button>
+                )}
                 {t.status === 'ready' && <p className="text-[11px] text-stone-500 mt-2">Handed over with the rest of the order: {o.fulfillment === 'pickup' ? "the customer's pickup code at the counter" : 'by delivery'}.</p>}
               </Card>
             );
           })}
         </div>
       )}
+      {returning && <ReturnForm order={returning} onClose={() => setReturning(null)} onSaved={() => { setReturning(null); reload(); }} />}
       {weighing && <WeighForm order={weighing.order} line={weighing.line} onClose={() => setWeighing(null)} onSaved={() => { setWeighing(null); reload(); }} />}
       {missing && <UnavailableForm order={missing.order} line={missing.line} onClose={() => setMissing(null)} onSaved={() => { setMissing(null); reload(); }} />}
     </div>
@@ -251,6 +262,226 @@ function UnavailableForm({ order, line, onClose, onSaved }) {
         </div>
       </div>
     </Modal>
+  );
+}
+
+/* ------------------------------------------------------------ returns */
+
+/** Record products a customer brought back from a finished order (approved by someone else). */
+function ReturnForm({ order, onClose, onSaved }) {
+  const { data, error, loading } = useLoad(() => kitchenModulesApi.returnable(order.id), [order.id]);
+  const [rows, setRows] = useState({}); // { [itemId]: { quantity, condition, refund_rwf } }
+  const [reason, setReason] = useState('');
+  const [done, setDone] = useState(null);
+  const action = useAction();
+  const setRow = (itemId, key, value) => setRows((r) => ({ ...r, [itemId]: { condition: 'resellable', ...r[itemId], [key]: value } }));
+  const lines = (data?.lines || []).filter((l) => l.returnable > 0);
+  const chosen = Object.entries(rows)
+    .filter(([, r]) => Number(r.quantity) > 0)
+    .map(([itemId, r]) => ({ item_id: itemId, quantity: Number(r.quantity), condition: r.condition || 'resellable', ...(r.refund_rwf !== undefined && r.refund_rwf !== '' ? { refund_rwf: Number(r.refund_rwf) } : {}) }));
+  const total = chosen.reduce((sum, c) => {
+    const line = lines.find((l) => l.item_id === c.item_id);
+    return sum + (c.refund_rwf ?? (line ? line.price_per_step_rwf * c.quantity : 0));
+  }, 0);
+  if (done) {
+    return (
+      <Modal title={`Return ${done.number} recorded`} onClose={onSaved}>
+        <div className="space-y-3 text-sm">
+          <p>{money(done.refund_rwf)} to give back. Someone allowed to approve returns approves it; then the stock and the money move.</p>
+          <Button className="w-full" onClick={onSaved}>OK</Button>
+        </div>
+      </Modal>
+    );
+  }
+  return (
+    <Modal title={`Return from ${order.order_number}`} onClose={onClose} wide>
+      <div className="space-y-3 text-sm">
+        <ErrorNote message={error || action.error} />
+        {loading && !data ? <Loading /> : !data?.eligible ? <p>{data?.why_not}</p> : !lines.length ? <p>Everything from this order was already brought back.</p> : (
+          <>
+            <p className="text-stone-600">{data.refund_via === 'app' ? 'Paid in the app: the money goes back to the customer through KitchenLink, out of your balance (the commission on it comes back to you).' : 'Paid in person: give the money back at the till.'}</p>
+            <div className="rounded-2xl border border-stone-200 divide-y divide-stone-100">
+              {lines.map((l) => (
+                <div key={l.item_id} className="p-3 grid sm:grid-cols-[2fr_1fr_1.3fr_1fr] gap-2 items-end">
+                  <div><p className="font-bold">{l.name}</p><p className="text-[11px] text-stone-500">Bought {l.quantity_label} · {money(l.price_per_step_rwf)} each · up to {l.returnable} can come back</p></div>
+                  <Field label="How many"><input className={inputClass} type="number" min="0" max={l.returnable} value={rows[l.item_id]?.quantity || ''} onChange={(e) => setRow(l.item_id, 'quantity', e.target.value)} /></Field>
+                  <Field label="Condition">
+                    <select className={inputClass} value={rows[l.item_id]?.condition || 'resellable'} onChange={(e) => setRow(l.item_id, 'condition', e.target.value)}>
+                      <option value="resellable">Can be sold again</option><option value="damaged">Damaged, throw away</option>
+                    </select>
+                  </Field>
+                  <Field label="Refund (RWF)" hint="Empty: the full price"><input className={inputClass} type="number" min="0" value={rows[l.item_id]?.refund_rwf ?? ''} onChange={(e) => setRow(l.item_id, 'refund_rwf', e.target.value)} /></Field>
+                </div>
+              ))}
+            </div>
+            <Field label="Why it came back"><input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sour milk, unopened tray" /></Field>
+            <Button className="w-full" disabled={!chosen.length || !reason.trim()} busy={action.busy === 's'} onClick={() => action.run('s', async () => setDone(await kitchenModulesApi.createReturn({ order_id: order.id, reason, lines: chosen })))}>
+              <Undo2 className="w-4 h-4" /> Record return · {money(total)}
+            </Button>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+const RETURN_TONE = { pending: 'amber', approved: 'emerald', rejected: 'red' };
+
+function ReturnsTab() {
+  const [status, setStatus] = useState('pending');
+  const { data, error, loading, reload } = useLoad(() => kitchenModulesApi.returns(status || undefined), [status]);
+  const action = useAction();
+  const rows = data?.returns || [];
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+        <select className={`${inputClass} sm:w-52`} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="pending">Waiting for approval</option><option value="approved">Approved</option><option value="rejected">Refused</option><option value="">All</option>
+        </select>
+        <p className="text-xs text-stone-500">To record a return, open the finished order in Orders and choose “Record a return”.</p>
+      </div>
+      <ErrorNote message={error || action.error} />
+      {loading && !data ? <Loading /> : !rows.length ? <Card><Empty icon={Undo2} title="No returns here" /></Card> : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {rows.map((r) => (
+            <Card key={r.id} className="!p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-black">{r.number} · {r.order_number}</p>
+                  <p className="text-[11px] text-stone-500">{when(r.created_at)} · recorded by {r.created_by || '—'}</p>
+                </div>
+                <Badge tone={RETURN_TONE[r.status]}>{r.status === 'pending' ? 'Waiting' : r.status === 'approved' ? 'Approved' : 'Refused'}</Badge>
+              </div>
+              <ul className="text-sm mt-2 space-y-0.5">
+                {r.lines.map((l) => <li key={l.id} className="flex justify-between gap-2"><span>{l.quantity_label} {l.name} <span className="text-[11px] text-stone-500">· {l.condition === 'resellable' ? 'back on the shelf' : 'thrown away'}</span></span><span className="font-bold">{money(l.refund_rwf)}</span></li>)}
+              </ul>
+              <p className="text-xs text-stone-600 mt-2">“{r.reason}”</p>
+              <p className="text-sm font-black mt-1">{money(r.refund_rwf)} {r.refund_via === 'app' ? 'back through KitchenLink' : 'back at the till'}</p>
+              {r.status === 'rejected' && <p className="text-xs text-red-700 mt-1">Refused: {r.rejection_reason}</p>}
+              {r.status === 'pending' && !r.can_decide && <p className="text-xs text-stone-500 mt-2">Someone allowed to approve returns (not the person who recorded it) decides.</p>}
+              {r.can_decide && (
+                <div className="flex gap-2 mt-3">
+                  <Button variant="success" className="flex-1 !py-1.5 !text-xs" busy={action.busy === `a${r.id}`} onClick={() => window.confirm(`Approve ${r.number}? ${money(r.refund_rwf)} goes back to the customer.`) && action.run(`a${r.id}`, async () => { await kitchenModulesApi.approveReturn(r.id); reload(); })}>Approve</Button>
+                  <Button variant="danger" className="!py-1.5 !text-xs" busy={action.busy === `r${r.id}`} onClick={() => { const why = window.prompt('Why is the return refused?'); if (why) action.run(`r${r.id}`, async () => { await kitchenModulesApi.rejectReturn(r.id, why); reload(); }); }}>Refuse</Button>
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ stocktakes */
+
+const STOCKTAKE_LABEL = { counting: 'Counting', submitted: 'Waiting for approval', approved: 'Approved', cancelled: 'Cancelled' };
+const STOCKTAKE_TONE = { counting: 'blue', submitted: 'amber', approved: 'emerald', cancelled: 'stone' };
+
+function StocktakesTab() {
+  const { can } = useVendor();
+  const { data, error, loading, reload } = useLoad(() => kitchenModulesApi.stocktakes(), []);
+  const categories = useLoad(() => kitchenModulesApi.storeCategories(), []);
+  const [category, setCategory] = useState('');
+  const [open, setOpen] = useState(null);
+  const action = useAction();
+  const rows = data?.stocktakes || [];
+  const busy = rows.some((r) => ['counting', 'submitted'].includes(r.status));
+  if (open) return <StocktakeSheet id={open} onBack={() => { setOpen(null); reload(); }} />;
+  return (
+    <div className="space-y-4">
+      {can('stock.count') && !busy && (
+        <Card className="!p-4 flex flex-col sm:flex-row gap-2 sm:items-end">
+          <Field label="Count">
+            <select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Every product</option>
+              {(categories.data?.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Button busy={action.busy === 'start'} onClick={() => action.run('start', async () => { const st = await kitchenModulesApi.startStocktake(category ? { category_id: category } : {}); setOpen(st.id); })}>
+            <ClipboardCheck className="w-4 h-4" /> Start a stocktake
+          </Button>
+          <p className="text-xs text-stone-500 sm:ml-2">Count everything in the shop, including orders packed but not collected yet. Stock changes only when someone approves the count.</p>
+        </Card>
+      )}
+      <ErrorNote message={error || action.error} />
+      {loading && !data ? <Loading /> : !rows.length ? <Card><Empty icon={ClipboardCheck} title="No stocktakes yet" /></Card> : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {rows.map((st) => (
+            <Card key={st.id} className="!p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-black">{st.number}</p>
+                  <p className="text-[11px] text-stone-500">{when(st.created_at)} · {st.created_by}</p>
+                </div>
+                <Badge tone={STOCKTAKE_TONE[st.status]}>{STOCKTAKE_LABEL[st.status]}</Badge>
+              </div>
+              <p className="text-sm mt-2">{st.summary.counted} of {st.summary.lines} counted · {st.summary.with_difference} differ{st.summary.difference_value_rwf != null ? ` · ${money(st.summary.difference_value_rwf)} at cost` : ''}</p>
+              <Button variant="secondary" className="!py-1.5 !text-xs mt-3" onClick={() => setOpen(st.id)}>Open</Button>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StocktakeSheet({ id, onBack }) {
+  const { data: st, error, loading, reload } = useLoad(() => kitchenModulesApi.stocktake(id), [id]);
+  const [counts, setCounts] = useState({});
+  const [filter, setFilter] = useState('');
+  const action = useAction();
+  if (loading && !st) return <Loading />;
+  if (!st) return <ErrorNote message={error} />;
+  const dirty = Object.keys(counts).length > 0;
+  const save = async () => {
+    if (!dirty) return;
+    await kitchenModulesApi.saveStocktakeCounts(st.id, Object.entries(counts).map(([line_id, v]) => ({ line_id, counted: v === '' ? null : Number(v) })));
+    setCounts({});
+  };
+  const lines = st.lines.filter((l) => !filter || l.name.toLowerCase().includes(filter.toLowerCase()));
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" className="!py-1.5 !text-xs" onClick={onBack}>← All stocktakes</Button>
+        <p className="font-black text-lg">{st.number}</p>
+        <Badge tone={STOCKTAKE_TONE[st.status]}>{STOCKTAKE_LABEL[st.status]}</Badge>
+      </div>
+      {st.returned_note && st.status === 'counting' && <p className="text-sm font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sent back: {st.returned_note}</p>}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Stat label="Lines" value={st.summary.lines} />
+        <Stat label="Counted" value={st.summary.counted} />
+        <Stat label="Differ" value={st.summary.with_difference} tone={st.summary.with_difference ? 'warn' : undefined} />
+        {st.summary.difference_value_rwf != null && <Stat label="Difference at cost" value={money(st.summary.difference_value_rwf)} />}
+      </div>
+      <input className={inputClass} placeholder="Find a product" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      <ErrorNote message={error || action.error} />
+      <div className="rounded-2xl border border-stone-200 divide-y divide-stone-100 bg-white">
+        {lines.map((l) => {
+          const value = counts[l.id] ?? (l.counted ?? '');
+          const diff = value === '' ? null : Number(value) - l.expected;
+          return (
+            <div key={l.id} className="p-3 flex items-center gap-3 text-sm">
+              <span className="flex-1 min-w-0"><span className="font-bold">{l.name}</span><span className="block text-[11px] text-stone-500">System: {l.expected_label}{l.counted_by ? ` · counted by ${l.counted_by}` : ''}</span></span>
+              {diff !== null && <span className={`text-xs font-bold ${diff === 0 ? 'text-emerald-700' : 'text-red-700'}`}>{diff > 0 ? '+' : ''}{diff}</span>}
+              {st.can_count ? (
+                <div className="w-24 shrink-0"><input className={inputClass} type="number" min="0" aria-label={`Counted ${l.name}`} value={value} onChange={(e) => setCounts({ ...counts, [l.id]: e.target.value })} /></div>
+              ) : (
+                <span className="w-24 shrink-0 text-right font-bold">{l.counted_label ?? '—'}</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {st.can_count && <Button variant="secondary" disabled={!dirty} busy={action.busy === 'save'} onClick={() => action.run('save', async () => { await save(); reload(); })}>Save counts</Button>}
+        {st.can_count && <Button busy={action.busy === 'submit'} onClick={() => action.run('submit', async () => { await save(); await kitchenModulesApi.submitStocktake(st.id); reload(); })}>Submit for approval</Button>}
+        {st.can_approve && <Button variant="success" busy={action.busy === 'approve'} onClick={() => window.confirm('Approve? Each difference is applied to the stock now.') && action.run('approve', async () => { await kitchenModulesApi.approveStocktake(st.id); reload(); })}>Approve</Button>}
+        {st.can_approve && <Button variant="secondary" onClick={() => { const note = window.prompt('What should be counted again?'); if (note) action.run('back', async () => { await kitchenModulesApi.sendBackStocktake(st.id, note); reload(); }); }}>Send back</Button>}
+        {st.status === 'submitted' && !st.can_approve && <p className="text-xs text-stone-500 self-center">Someone allowed to approve stocktakes (not the person who submitted it) approves it.</p>}
+        {st.can_cancel && <Button variant="danger" onClick={() => window.confirm(`Cancel ${st.number}? Nothing changes in the stock.`) && action.run('cancel', async () => { await kitchenModulesApi.cancelStocktake(st.id); reload(); })}>Cancel</Button>}
+      </div>
+    </div>
   );
 }
 

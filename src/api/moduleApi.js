@@ -40,6 +40,21 @@ export const kitchenModulesApi = {
   updateStoreCategory: (categoryId, body) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'PATCH', body }),
   deleteStoreCategory: (categoryId) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'DELETE' }),
   products: (params) => vendorRequest(`/vendor/store/products${qs(params)}`),
+  // Stocktakes: count, submit, then someone else (or an administrator) approves.
+  stocktakes: () => vendorRequest('/vendor/store/stocktakes'),
+  stocktake: (stId) => vendorRequest(`/vendor/store/stocktakes/${id(stId)}`),
+  startStocktake: (body = {}) => vendorRequest('/vendor/store/stocktakes', { method: 'POST', body }),
+  saveStocktakeCounts: (stId, counts) => vendorRequest(`/vendor/store/stocktakes/${id(stId)}/counts`, { method: 'PATCH', body: { counts } }),
+  submitStocktake: (stId) => vendorRequest(`/vendor/store/stocktakes/${id(stId)}/submit`, { method: 'POST' }),
+  sendBackStocktake: (stId, note) => vendorRequest(`/vendor/store/stocktakes/${id(stId)}/send-back`, { method: 'POST', body: { note } }),
+  approveStocktake: (stId) => vendorRequest(`/vendor/store/stocktakes/${id(stId)}/approve`, { method: 'POST' }),
+  cancelStocktake: (stId) => vendorRequest(`/vendor/store/stocktakes/${id(stId)}/cancel`, { method: 'POST' }),
+  // Returns: products brought back from a finished order; someone else (or an administrator) approves.
+  returns: (status) => vendorRequest(`/vendor/store/returns${qs({ status })}`),
+  returnable: (orderId) => vendorRequest(`/vendor/store/orders/${id(orderId)}/returnable`),
+  createReturn: (body) => vendorRequest('/vendor/store/returns', { method: 'POST', body }),
+  approveReturn: (returnId) => vendorRequest(`/vendor/store/returns/${id(returnId)}/approve`, { method: 'POST' }),
+  rejectReturn: (returnId, reason) => vendorRequest(`/vendor/store/returns/${id(returnId)}/reject`, { method: 'POST', body: { reason } }),
   // Batches expiring within `days` (or already expired), not all written off.
   expiringBatches: (days = 30) => vendorRequest(`/vendor/store/expiring${qs({ days })}`),
   product: (productId) => vendorRequest(`/vendor/store/products/${id(productId)}`),
