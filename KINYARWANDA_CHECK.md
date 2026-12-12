@@ -4458,3 +4458,18 @@ New phrases, not yet checked by a native speaker.
 | Send back | Garura ngo byongere bibarwe |  |
 | Someone allowed to approve stocktakes (not the person who submitted it) approves it. | Umuntu wemerewe kwemeza amabarura (atari uwayohereje) ni we uyemeza. |  |
 | Cancel | Hagarika |  |
+| Till | Kesi |  |
+| Scan or add products. | Skana cyangwa wongeremo ibicuruzwa. |  |
+| Scan a barcode (or type it) and press Enter | Skana barcode (cyangwa uyandike) ukande Enter |  |
+| Or search by name | Cyangwa shakisha ukoresheje izina |  |
+| Sale | Igurisha |  |
+| Total | Igiteranyo |  |
+| + Split the payment | + Gabanya ubwishyu |  |
+| Cash handed over (optional) | Amafaranga yatanzwe (si ngombwa) |  |
+| To work out the change. | Kugira ngo ubare amafaranga asagutse. |  |
+| Your till must be open (Bills & till → Cashier till). Every payment is counted when you close it. | Kesi yawe igomba kuba ifunguye (Inyemezabuguzi & kesi → Kesi). Buri bwishyu bubarwa iyo uyifunze. |  |
+| Next customer | Umukiriya ukurikira |  |
+| Amount | Amafaranga |  |
+| Remove payment | Kuraho ubwishyu |  |
+| Mobile Money | Mobile Money |  |
+| Other | Ikindi |  |

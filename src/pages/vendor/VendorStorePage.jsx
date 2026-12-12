@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus, History, PackageX, Repeat, Scale, ClipboardCheck, Undo2 } from 'lucide-react';
+import { ShoppingBag, Plus, Pencil, Trash2, Package, Search, Boxes, Tag, ImagePlus, Minus, History, PackageX, Repeat, Scale, ClipboardCheck, Undo2, ScanLine, Printer, X } from 'lucide-react';
 import { kitchenModulesApi } from '../../api/moduleApi';
+import { kitchenApi } from '../../api/kitchenApi';
+import { vendorDownload } from '../../api/vendorApi';
 import { useVendor } from '../../context/VendorContext';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, Stat, inputClass, useLoad, useAction, when, money } from '../../components/vendor-dashboard/ops/ui';
 
@@ -9,6 +11,7 @@ const TABS = [
   ['products', 'Products', () => true],
   ['categories', 'Categories', () => true],
   ['orders', 'Orders', () => true],
+  ['till', 'Till', (can) => ['invoices.process_payment', 'invoices.cash', 'invoices.digital'].some(can)],
   ['stocktakes', 'Stocktakes', (can) => can('stock.count') || can('stock.approve_counts')],
   ['returns', 'Returns', (can) => can('returns.view')],
 ];
@@ -38,6 +41,7 @@ export default function VendorStorePage() {
       {tab === 'orders' && <OrdersTab />}
       {tab === 'products' && <ProductsTab />}
       {tab === 'categories' && <CategoriesTab />}
+      {tab === 'till' && <TillTab />}
       {tab === 'stocktakes' && <StocktakesTab />}
       {tab === 'returns' && <ReturnsTab />}
     </div>
@@ -262,6 +266,146 @@ function UnavailableForm({ order, line, onClose, onSaved }) {
         </div>
       </div>
     </Modal>
+  );
+}
+
+/* ------------------------------------------------------------ till */
+
+const TILL_METHODS = [
+  { id: 'cash', label: 'Cash', permission: 'invoices.cash' },
+  { id: 'mobile_money', label: 'Mobile Money', permission: 'invoices.digital' },
+  { id: 'card', label: 'Card', permission: 'invoices.digital' },
+  { id: 'other', label: 'Other', permission: 'invoices.digital' },
+];
+const newKey = () => `till-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * Selling at the till: scan a barcode or search, adjust quantities, take the
+ * payment (one method or two), give change. The server prices the sale (the
+ * screen's total is only a preview), takes the stock and records the payments
+ * in the cashier's open till.
+ */
+function TillTab() {
+  const { can } = useVendor();
+  const methods = TILL_METHODS.filter((m) => can('invoices.process_payment') || can(m.permission));
+  const [code, setCode] = useState('');
+  const [search, setSearch] = useState('');
+  const [cart, setCart] = useState([]); // [{ key, product_id, variant_id, name, price_rwf, quantity, step_label }]
+  const [pay, setPay] = useState([{ method: methods[0]?.id || 'cash', amount: '' }]);
+  const [tendered, setTendered] = useState('');
+  const [key, setKey] = useState(newKey);
+  const [done, setDone] = useState(null);
+  const action = useAction();
+  const found = useLoad(() => (search.trim().length >= 2 ? kitchenModulesApi.products({ search, status: 'published', limit: 12 }) : Promise.resolve({ products: [] })), [search]);
+  const total = cart.reduce((s, l) => s + l.price_rwf * l.quantity, 0);
+  // One payment line: it follows the total until the cashier changes it.
+  const payLines = pay.length === 1 && pay[0].amount === '' ? [{ ...pay[0], amount: String(total) }] : pay;
+  const paid = payLines.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const cashPart = payLines.filter((p) => p.method === 'cash').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const change = tendered !== '' ? Number(tendered) - cashPart : 0;
+  const add = (item) => setCart((list) => {
+    const k = `${item.product_id}:${item.variant_id || ''}`;
+    const existing = list.find((l) => l.key === k);
+    return existing ? list.map((l) => (l.key === k ? { ...l, quantity: l.quantity + 1 } : l)) : [...list, { ...item, key: k, quantity: 1 }];
+  });
+  const scan = () => action.run('scan', async () => {
+    const hit = await kitchenModulesApi.tillLookup(code.trim());
+    if (hit.needs_variant) { setSearch(hit.name); setCode(''); return; }
+    add({ product_id: hit.product_id, variant_id: hit.variant_id, name: hit.name, price_rwf: hit.price_rwf, step_label: hit.step_label });
+    setCode('');
+  });
+  const sell = () => action.run('sell', async () => {
+    const result = await kitchenModulesApi.tillSale({
+      idempotency_key: key,
+      lines: cart.map((l) => ({ product_id: l.product_id, variant_id: l.variant_id || undefined, quantity: l.quantity })),
+      payments: payLines.filter((p) => Number(p.amount) > 0).map((p) => ({ method: p.method, amount_rwf: Number(p.amount) })),
+      ...(tendered !== '' ? { cash_tendered_rwf: Number(tendered) } : {}),
+    });
+    setDone(result);
+  });
+  const next = () => { setDone(null); setCart([]); setPay([{ method: methods[0]?.id || 'cash', amount: '' }]); setTendered(''); setKey(newKey()); };
+  const printReceipt = (invoiceId) => action.run('print', async () => {
+    const blob = await vendorDownload(kitchenApi.invoiceDocumentUrl(invoiceId, 'receipt'));
+    window.open(URL.createObjectURL(blob), '_blank');
+  });
+  if (done) {
+    return (
+      <Card className="!p-6 max-w-lg space-y-3">
+        <p className="text-lg font-black">Sold · {money(done.total_rwf)}</p>
+        <ul className="text-sm space-y-0.5">{done.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.quantity_label} {l.name}</span><span>{money(l.subtotal_rwf)}</span></li>)}</ul>
+        <p className="text-sm text-stone-600">{done.payments.map((p) => `${TILL_METHODS.find((m) => m.id === p.method)?.label || p.method} ${money(p.amount_rwf)}`).join(' · ')}</p>
+        {done.change_rwf > 0 && <p className="text-2xl font-black text-emerald-700">Change: {money(done.change_rwf)}</p>}
+        <ErrorNote message={action.error} />
+        <div className="flex gap-2">
+          {done.invoice_id && <Button variant="secondary" busy={action.busy === 'print'} onClick={() => printReceipt(done.invoice_id)}><Printer className="w-4 h-4" /> Receipt {done.invoice_number}</Button>}
+          <Button className="flex-1" onClick={next}>Next customer</Button>
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+      <div className="space-y-3">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <ScanLine className="w-4 h-4 absolute left-3 top-3 text-stone-400" />
+            <input className={`${inputClass} pl-9`} autoFocus placeholder="Scan a barcode (or type it) and press Enter" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && code.trim()) scan(); }} />
+          </div>
+        </div>
+        <input className={inputClass} placeholder="Or search by name" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {(found.data?.products || []).length > 0 && (
+          <div className="rounded-2xl border border-stone-200 divide-y divide-stone-100 bg-white">
+            {found.data.products.map((p) => (
+              <div key={p.id} className="p-2.5 flex flex-wrap items-center gap-2 text-sm">
+                <span className="flex-1 min-w-0">{p.name} <span className="text-[11px] text-stone-400">{money(p.price_rwf)} / {p.step_label}{p.track_stock ? ` · ${p.stock} left` : ''}</span></span>
+                {p.has_variants
+                  ? p.variants.filter((v) => v.is_active !== false && v.in_stock !== false).map((v) => <Button key={v.id} variant="secondary" className="!py-1 !text-xs" onClick={() => add({ product_id: p.id, variant_id: v.id, name: `${p.name} (${v.name})`, price_rwf: v.price_rwf, step_label: p.step_label })}>{v.name}</Button>)
+                  : <Button variant="secondary" className="!py-1 !text-xs" disabled={!p.in_stock} onClick={() => add({ product_id: p.id, variant_id: null, name: p.name, price_rwf: p.price_rwf, step_label: p.step_label })}><Plus className="w-3.5 h-3.5" /> Add</Button>}
+              </div>
+            ))}
+          </div>
+        )}
+        <ErrorNote message={action.error || found.error} />
+      </div>
+      <Card className="!p-4 space-y-3 h-fit">
+        <p className="font-black">Sale</p>
+        {!cart.length ? <p className="text-sm text-stone-400">Scan or add products.</p> : (
+          <div className="divide-y divide-stone-100">
+            {cart.map((l) => (
+              <div key={l.key} className="py-2 flex items-center gap-2 text-sm">
+                <span className="flex-1 min-w-0">{l.name}<span className="block text-[11px] text-stone-400">{money(l.price_rwf)} / {l.step_label}</span></span>
+                <button type="button" aria-label={`One less ${l.name}`} className="w-7 h-7 rounded-lg bg-stone-100" onClick={() => setCart((list) => list.map((x) => (x.key === l.key ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x)))}><Minus className="w-3.5 h-3.5 mx-auto" /></button>
+                <span className="w-6 text-center font-bold">{l.quantity}</span>
+                <button type="button" aria-label={`One more ${l.name}`} className="w-7 h-7 rounded-lg bg-stone-100" onClick={() => setCart((list) => list.map((x) => (x.key === l.key ? { ...x, quantity: x.quantity + 1 } : x)))}><Plus className="w-3.5 h-3.5 mx-auto" /></button>
+                <span className="w-20 text-right font-bold">{money(l.price_rwf * l.quantity)}</span>
+                <button type="button" aria-label={`Remove ${l.name}`} className="text-stone-400 hover:text-red-600" onClick={() => setCart((list) => list.filter((x) => x.key !== l.key))}><X className="w-4 h-4" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="flex justify-between text-lg font-black"><span>Total</span><span>{money(total)}</span></p>
+        {payLines.map((p, i) => (
+          <div key={i} className="flex gap-2">
+            <select className={inputClass} aria-label="Paid with" value={p.method} onChange={(e) => setPay(payLines.map((x, j) => (j === i ? { ...x, method: e.target.value } : x)))}>
+              {methods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+            <input className={inputClass} type="number" min="0" aria-label="Amount" value={p.amount} onChange={(e) => setPay(payLines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
+            {payLines.length > 1 && <button type="button" aria-label="Remove payment" onClick={() => setPay(payLines.filter((_, j) => j !== i))}><X className="w-4 h-4 text-stone-400" /></button>}
+          </div>
+        ))}
+        {payLines.length < 3 && methods.length > 1 && <button type="button" className="text-xs font-bold text-[#6d391d]" onClick={() => setPay([...payLines, { method: methods.find((m) => m.id !== payLines[0].method)?.id || methods[0].id, amount: String(Math.max(0, total - paid)) }])}>+ Split the payment</button>}
+        {cashPart > 0 && (
+          <Field label="Cash handed over (optional)" hint={tendered !== '' && change >= 0 ? `Change: ${money(change)}` : 'To work out the change.'}>
+            <input className={inputClass} type="number" min="0" aria-label="Cash handed over" value={tendered} onChange={(e) => setTendered(e.target.value)} />
+          </Field>
+        )}
+        {cart.length > 0 && paid !== total && <p className="text-xs font-bold text-amber-700">The payments must add up to {money(total)}.</p>}
+        <Button className="w-full" disabled={!cart.length || paid !== total || (tendered !== '' && change < 0)} busy={action.busy === 'sell'} onClick={sell}>
+          Complete sale · {money(total)}
+        </Button>
+        <p className="text-[11px] text-stone-500">Your till must be open (Bills & till → Cashier till). Every payment is counted when you close it.</p>
+      </Card>
+    </div>
   );
 }
 

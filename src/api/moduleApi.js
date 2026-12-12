@@ -40,6 +40,9 @@ export const kitchenModulesApi = {
   updateStoreCategory: (categoryId, body) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'PATCH', body }),
   deleteStoreCategory: (categoryId) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'DELETE' }),
   products: (params) => vendorRequest(`/vendor/store/products${qs(params)}`),
+  // Selling at the till: find a product by barcode or SKU, then a sale paid in one or more ways.
+  tillLookup: (code) => vendorRequest(`/vendor/store/till/lookup${qs({ code })}`),
+  tillSale: (body) => vendorRequest('/vendor/store/till/sales', { method: 'POST', body }),
   // Stocktakes: count, submit, then someone else (or an administrator) approves.
   stocktakes: () => vendorRequest('/vendor/store/stocktakes'),
   stocktake: (stId) => vendorRequest(`/vendor/store/stocktakes/${id(stId)}`),

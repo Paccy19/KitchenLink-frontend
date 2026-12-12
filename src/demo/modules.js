@@ -313,6 +313,9 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       }
       return { order_id: o.id, cancelled: false, refund_rwf: o.payment_status === 'paid' ? reduction : 0, total_rwf: o.total_rwf };
     }],
+    // Selling at the till needs a real shop (an open till, stock and bills).
+    ['GET', '/vendor/store/till/lookup', () => fail(404, 'The till works in a live shop, not in the demo.', 'DEMO_ONLY')],
+    ['POST', '/vendor/store/till/sales', () => fail(409, 'The till works in a live shop, not in the demo.', 'DEMO_ONLY')],
     // Stocktakes and returns: listed empty in the demo; starting or recording one needs a real shop.
     ['GET', '/vendor/store/stocktakes', (r) => { vendorOf(r, 'store'); return { stocktakes: [] }; }],
     ['POST', '/vendor/store/stocktakes', (r) => { vendorOf(r, 'store'); fail(409, 'Stocktakes work in a live shop, not in the demo.', 'DEMO_ONLY'); }],
