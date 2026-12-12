@@ -82,14 +82,15 @@ export function PopularDishes({ dishes = [] }) {
           </div>
         )}
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      {/* The best seller is the wide card; cards keep their own height, lined up at the top. */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 items-start gap-4 sm:gap-5">
         {shown.map((dish, i) => {
           const rank = dishes.indexOf(dish);
           return (
-            <div key={dish.id} className="relative min-w-0 kl-rise" style={{ animationDelay: `${i * 60}ms` }}>
+            <div key={dish.id} className={`relative min-w-0 kl-rise ${rank === 0 ? 'col-span-2' : ''}`} style={{ animationDelay: `${i * 60}ms` }}>
               {rank === 0 && <Tag className="bg-[#e88532]">Best seller</Tag>}
               {rank > 0 && rank < 3 && <Tag className="bg-[#2b1206]">Popular</Tag>}
-              <DishCard dish={dish} actions hideVendor className="h-full" />
+              <DishCard dish={dish} actions featured={rank === 0} hideVendor className="h-full" />
             </div>
           );
         })}

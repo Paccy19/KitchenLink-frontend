@@ -624,6 +624,7 @@ export const patternsCustomer = [
   [/^kitchens$/, () => 'ibikoni'],
   [/^(\d+) min$/, (m) => `iminota ${m[1]}`],
   [/^About (\d+) min to prepare$/, (m) => `Iminota igera kuri ${m[1]} yo gutegura`],
+  [/^(\d+) dish(es)?$/, (m) => `ibiryo ${m[1]}`],
   [/^Everything on the menu from every kitchen · (\d+) dish(es)?$/, (m) => `Ibiryo byose by’ibikoni byose · ${m[1]}`],
   [/^Send the code again in (\d+)s$/, (m) => `Ongera unyoherereze kode mu masegonda ${m[1]}`],
   [/^Get it at (.+)$/, (m) => `Ubifatire kuri ${m[1]}`],

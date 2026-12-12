@@ -24,11 +24,26 @@ function DishTileSkeleton() {
     <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden" aria-hidden="true">
       <Skeleton className="aspect-[4/3] w-full rounded-none" />
       <div className="p-3.5 space-y-2.5">
-        <Skeleton className="h-2.5 w-1/3" />
         <Skeleton className="h-4 w-5/6" />
-        <Skeleton className="h-3 w-1/2" />
+        <Skeleton className="h-4 w-1/2" />
         <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-3 w-12" />
       </div>
+    </div>
+  );
+}
+
+/** Heading over a picked category's grid: orange bar, the name, then "N dishes". */
+function CategoryHeading({ name, count }) {
+  return (
+    <div className="flex items-center gap-3 mb-4 min-w-0">
+      <span aria-hidden="true" className="w-1.5 self-stretch min-h-7 rounded-full bg-[#e88532] flex-shrink-0" />
+      <h3 className="min-w-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <span className="text-xl sm:text-2xl font-black text-[#2b1206] break-words">{name}</span>
+        <span className="text-sm font-semibold text-stone-400 whitespace-nowrap">
+          {count} {count === 1 ? 'dish' : 'dishes'}
+        </span>
+      </h3>
     </div>
   );
 }
@@ -52,6 +67,9 @@ export default function AllDishes() {
   const switching = dishes.isPlaceholderData;
 
   const chips = [{ id: null, name: 'All' }, ...(categories.data ?? [])];
+  // A picked chip heads the grid with its name (from the chip list) and the
+  // server's count for it; "All" stays one grid without a heading.
+  const activeCategory = categoryId ? chips.find((chip) => chip.id === categoryId) : null;
 
   // Infinite scroll: a sentinel under the grid asks for the next page once it
   // comes within 600px. A failed page stops it (the button shows instead).
@@ -142,6 +160,9 @@ export default function AllDishes() {
         </p>
       ) : (
         <>
+          {activeCategory && !switching && (
+            <CategoryHeading name={activeCategory.name} count={total} />
+          )}
           <div
             aria-busy={dishes.isFetching}
             className={`grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 transition-opacity ${switching ? 'opacity-50' : ''}`}
