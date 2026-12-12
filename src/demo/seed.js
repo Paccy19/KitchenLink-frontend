@@ -507,7 +507,12 @@ export function createSeed() {
       category_id: categoryId,
       image_url: image,
       is_available: true,
+      // Popularity is the server's to work out from customer activity; the demo
+      // seeds a score for the dishes marked popular in MENU.
+      popularity_score: popular ? 100 - menuItems.length : 0,
       is_popular: popular,
+      is_best_seller: false,
+      is_kitchen_best_seller: false,
       is_preorder: false,
       preorder_cutoff: '',
       preparation_time_minutes: prep,
@@ -515,6 +520,15 @@ export function createSeed() {
     };
     menuByVendor[vendorId].push(item);
     menuItems.push(item);
+  });
+  // Best sellers: the top-scored dish site-wide and in each kitchen.
+  const ranked = menuItems.filter((item) => item.popularity_score > 0).sort((a, b) => b.popularity_score - a.popularity_score);
+  if (ranked[0]) ranked[0].is_best_seller = true;
+  const kitchenBest = new Set();
+  ranked.forEach((item) => {
+    if (kitchenBest.has(item.vendor_id)) return;
+    kitchenBest.add(item.vendor_id);
+    item.is_kitchen_best_seller = true;
   });
 
   const tomorrow = new Date(now + 24 * 3600_000);

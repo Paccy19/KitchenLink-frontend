@@ -180,7 +180,7 @@ One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one gr
 | GET | `/home/services` | Public | `fetchHomeServices` | Food, Groceries and Taxi, in order: `{ services: [{ code, label, seller_label, description, available, status: 'open'\|'coming_soon', seller_count? }] }`. Taxi is `coming_soon` until the server sets `TAXI_ENABLED=true`. |
 | GET | `/home/categories` | Public | `fetchCategories` | Active categories with an available menu item from a live kitchen. |
 | GET | `/home/dishes` | Public | `fetchDishes` | Query: `page&limit&category&sort`. Returns available dishes from active kitchens (including closed kitchens), plus `{ page, limit, total, has_more, sort, category_id }`; sorts: `recommended`, `price_asc`, `price_desc`, `rating`, `delivery_time`. |
-| GET | `/home/feed` | Public | `fetchHomeFeed` | Query: `lat={lat}&lng={lng}`. Combined home screen payload: categories + featured/nearby kitchens + popular dishes for the given coordinates. |
+| GET | `/home/feed` | Public | `fetchHomeFeed` | Query: `lat={lat}&lng={lng}`. Combined home screen payload: categories + featured/nearby kitchens + popular dishes for the given coordinates. `popular_dishes` come highest `popularity_score` first (worked out by the server from delivered orders, repeat buyers and favourites; kitchens can't set it). Each has `estimated_prep_time` and the system's badges: `is_best_seller` (the one dish with the most delivered orders site-wide), `is_kitchen_best_seller` (its kitchen's), `is_popular` (top `POPULARITY_TOP_N` that also has at least 5 delivered orders from 3 customers in 30 days) and `is_new`. One place (the 4th) goes to a dish added in the last 14 days, available, with a photo, from a live kitchen; if it's already in the list it stays where it is, marked `is_new`. Show a badge only from these flags. |
 | GET | `/home/search` | Public | `searchHome` | Query: `q={query}&lat={lat}&lng={lng}`. |
 | GET | `/home/vendors` | Public | `fetchAllVendors` | Query: `service&lat&lng&category_id&sort&page&limit`. `service=grocery` lists grocery shops; otherwise (default `food`) kitchens only. Every seller list (`/home/vendors*`, `/home/feed`, `/home/search`, `/vendors`) is scoped this way, and each seller carries `service`. A `vendor_type` of another service is a 400. Every kitchen in the system, near or far; with lat/lng the nearby ones (`is_nearby`) come first. `category=restaurant|coffee|bakery|juice_bar|bar|desserts` (a business-type code like `cafe` means its category; another value is a 400): kitchens whose main type maps to it OR with an ACTIVE department of that kind, filtered and counted in the database; main-type matches come first. Every kitchen carries `offerings` (its main type's category, then its active departments' kinds, no duplicates) and `matched_by_department` (true when in `category` only through a department; false without `category`); `meta.category`. The mapping is the backend's `config/browseCategories.js`. |
 | GET | `/home/vendors/map` | Public | `fetchMapVendors` | Query: `lat&lng&category_id`. every kitchen whose store is open, at any distance, for exploring on the map. With lat/lng each has `distance_km` and they come nearest first. |
@@ -401,7 +401,7 @@ Called from `src/api/vendorApi.js` (45 endpoints). The function names are in tha
 | GET | `/vendor/menu` | Kitchen | `listMenu` |  |
 | POST (multipart form) | `/vendor/menu` | Kitchen | `createMenuItem` |  |
 | DELETE | `/vendor/menu/:id` | Kitchen | `deleteMenuItem` |  |
-| PUT (multipart form) | `/vendor/menu/:id` | Kitchen | `updateMenuItem` |  |
+| PUT (multipart form) | `/vendor/menu/:id` | Kitchen | `updateMenuItem` | `popularity_score`, `is_popular`, `is_best_seller`, `is_kitchen_best_seller`, `popularity_updated_at` and `orders_count` are set by the system only: they are ignored in create and update bodies (and returned read-only). |
 | PATCH | `/vendor/menu/:id/availability` | Kitchen | `setMenuAvailability` |  |
 | POST | `/vendor/menu/categories` | Kitchen | `createCategory` | A kitchen adds a food category (an existing one with that name is reused). |
 
@@ -925,6 +925,12 @@ Grocery shops themselves are managed with the other sellers: `GET /admin/vendors
 | POST | `/admin/platform/owner/withdrawals/:id/complete` | Owner | `ownerCompleteWithdrawal` |  |
 | GET | `/admin/platform/transactions` | Admin | `platformTransactions` |  |
 | GET | `/admin/platform/wallet` | Admin | `platformWallet` | The platform's money books (finance role). |
+
+### /admin/popularity
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| POST | `/admin/popularity/recalculate` | Owner | — | Recalculates every dish's popularity score and badges now (the server also does it every `POPULARITY_INTERVAL_MINUTES`). Answers `{ popularity: { dishes_scored, popular, best_seller_id, kitchen_best_sellers, cart_adds_counted, updated_at } }`; 409 `RECALCULATION_RUNNING` when a run is already going. Super admin only. |
 
 ### /admin/refunds
 

@@ -56,9 +56,10 @@ function Circle({ label, image, icon: Icon, onClick, delay = 0 }) {
 }
 
 /**
- * "Popular dishes": what people near you order most (the server sends them
- * most ordered first, so the first one is the best seller). Tabs switch
- * between the kitchens these dishes come from.
+ * "Popular dishes": the server sends them highest popularity score first
+ * (worked out from customer activity). Badges come only from its flags: BEST
+ * SELLER, POPULAR or NEW; otherwise none. Tabs switch between the kitchens
+ * these dishes come from.
  */
 export function PopularDishes({ dishes = [] }) {
   const kitchens = [...new Map(dishes.filter((d) => d.vendor?.id).map((d) => [d.vendor.id, d.vendor.name])).entries()].slice(0, 4);
@@ -85,16 +86,18 @@ export function PopularDishes({ dishes = [] }) {
       {/* Every card the same size; only the badge marks the best seller. Fixed columns,
           so a kitchen with fewer dishes keeps normal-width cards on the left. */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-        {shown.map((dish, i) => {
-          const rank = dishes.indexOf(dish);
-          return (
-            <div key={dish.id} className="relative min-w-0 kl-rise" style={{ animationDelay: `${i * 60}ms` }}>
-              {rank === 0 && <Tag className="bg-[#e88532]">Best seller</Tag>}
-              {rank > 0 && rank < 3 && <Tag className="bg-[#2b1206]">Popular</Tag>}
-              <DishCard dish={dish} actions hideVendor className="h-full" />
-            </div>
-          );
-        })}
+        {shown.map((dish, i) => (
+          <div key={dish.id} className="relative min-w-0 kl-rise" style={{ animationDelay: `${i * 60}ms` }}>
+            {dish.isBestSeller ? (
+              <Tag className="bg-[#e88532]">Best seller</Tag>
+            ) : dish.popular ? (
+              <Tag className="bg-[#2b1206]">Popular</Tag>
+            ) : dish.isNew ? (
+              <Tag className="bg-[#2f7a4f]">New</Tag>
+            ) : null}
+            <DishCard dish={dish} actions hideVendor className="h-full" />
+          </div>
+        ))}
       </div>
     </section>
   );

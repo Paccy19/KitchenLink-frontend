@@ -17,7 +17,6 @@ const EMPTY = {
   isAvailable: true,
   isPreorder: false,
   preorderCutoff: '',
-  popular: false,
   options: [],
   departmentId: '',
   preparationNotes: '',
@@ -224,7 +223,6 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
       isAvailable: form.isAvailable,
       isPreorder: form.isPreorder,
       preorderCutoff: form.isPreorder ? form.preorderCutoff.trim() : '',
-      popular: form.popular,
       // Only when the picker was shown.
       departmentId: departments.length || missingKinds.length ? departmentId : undefined,
       preparationNotes: form.preparationNotes.trim(),
@@ -569,12 +567,6 @@ export default function MenuItemFormModal({ isOpen, item, onClose, onSubmit }) {
               onChange={(value) => update({ isAvailable: value })}
               label="Available now"
               hint="Show this dish as orderable"
-            />
-            <Toggle
-              checked={form.popular}
-              onChange={(value) => update({ popular: value })}
-              label="Mark as popular"
-              hint="Highlight in the storefront"
             />
             <Toggle
               checked={form.isPreorder}

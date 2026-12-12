@@ -253,7 +253,9 @@ export function mapMenuItem(raw = {}) {
     isAvailable: raw.is_available !== false,
     isPreorder: Boolean(raw.is_preorder),
     preorderCutoff: raw.preorder_cutoff || '',
+    // Set by the system from customer activity (read-only here).
     popular: Boolean(raw.is_popular),
+    bestSeller: Boolean(raw.is_kitchen_best_seller),
     departmentId: raw.department_id || '',
     preparationNotes: raw.preparation_notes || '',
     recipe: raw.recipe || [],
@@ -618,7 +620,6 @@ export function buildMenuItemPayload(data = {}, categoriesByName = {}) {
     is_available: data.isAvailable !== false,
     is_preorder: Boolean(data.isPreorder),
     preorder_cutoff: data.isPreorder ? data.preorderCutoff || '' : '',
-    is_popular: Boolean(data.popular),
   };
   // '' = the whole kitchen; left out when the form didn't offer departments.
   if (data.departmentId !== undefined) payload.department_id = data.departmentId;

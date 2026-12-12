@@ -339,6 +339,35 @@ function publicVendorDetail(vendorId) {
   };
 }
 
+const NEW_DISH_DAYS = 14;
+
+/**
+ * Mirrors the backend's "Popular dishes": highest popularity score first, and
+ * the 4th place for a dish added in the last 14 days (available, with a photo)
+ * unless it's listed already (then it's marked new where it is).
+ */
+function popularDishes(openVendors) {
+  const fromOpen = (item) => openVendors.some((v) => v.id === item.vendor_id);
+  const score = (item) => item.popularity_score ?? Number(Boolean(item.is_popular));
+  const list = liveItems()
+    .filter(fromOpen)
+    .sort((a, b) => score(b) - score(a) || (b.orders_count ?? 0) - (a.orders_count ?? 0))
+    .slice(0, 12)
+    .map((item) => ({ ...publicDish(item), is_new: false }));
+  const since = Date.now() - NEW_DISH_DAYS * 24 * 3600_000;
+  const fresh = liveItems()
+    .filter((item) => fromOpen(item) && item.image_url && item.created_at && new Date(item.created_at).getTime() >= since)
+    .sort((a, b) => score(b) - score(a) || new Date(b.created_at) - new Date(a.created_at))[0];
+  if (!fresh) return list;
+  const listed = list.find((dish) => dish.id === fresh.id);
+  if (listed) {
+    listed.is_new = true;
+    return list;
+  }
+  list.splice(Math.min(3, list.length), 0, { ...publicDish(fresh), is_new: true });
+  return list.slice(0, 12);
+}
+
 function publicDish(item) {
   const vendor = findVendor(item.vendor_id);
   return {
@@ -353,6 +382,9 @@ function publicDish(item) {
     is_preorder: item.is_preorder,
     preorder_cutoff: item.preorder_cutoff,
     popular: item.is_popular,
+    is_popular: Boolean(item.is_popular),
+    is_best_seller: Boolean(item.is_best_seller),
+    is_kitchen_best_seller: Boolean(item.is_kitchen_best_seller),
     department_id: item.department_id || null,
     options: groupOptions(item.options),
     vendor: { id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type },
@@ -1230,7 +1262,7 @@ const customerRoutes = [
       categories: liveCategories(),
       featured_vendors: [...open].sort((a, b) => b.rating - a.rating).slice(0, 6).map((v) => publicVendor(v, from)),
       nearby_vendors: sortVendors(open, r.query, from || KIGALI).map((v) => publicVendor(v, from)),
-      popular_dishes: liveItems().filter((item) => item.is_popular && open.some((v) => v.id === item.vendor_id)).slice(0, 12).map(publicDish),
+      popular_dishes: popularDishes(open),
       updated_at: nowIso(),
     };
   }],
@@ -1624,7 +1656,10 @@ function rawMenuItem(item) {
     is_available: item.is_available,
     is_preorder: item.is_preorder,
     preorder_cutoff: item.preorder_cutoff,
-    is_popular: item.is_popular,
+    is_popular: Boolean(item.is_popular),
+    is_best_seller: Boolean(item.is_best_seller),
+    is_kitchen_best_seller: Boolean(item.is_kitchen_best_seller),
+    popularity_score: item.popularity_score ?? 0,
     department_id: item.department_id || null,
     preparation_notes: item.preparation_notes || '',
     options: item.options,
@@ -1640,7 +1675,8 @@ function menuPatch(form) {
   });
   if (get('price_rwf') != null) patch.price_rwf = Number(get('price_rwf'));
   if (get('preparation_time_minutes') != null) patch.preparation_time_minutes = Number(get('preparation_time_minutes'));
-  ['is_available', 'is_preorder', 'is_popular'].forEach((key) => {
+  // (Popularity fields are the system's: a kitchen can't set them.)
+  ['is_available', 'is_preorder'].forEach((key) => {
     if (get(key) != null) patch[key] = String(get(key)) === 'true';
   });
   if (get('category_id')) patch.category_id = String(get('category_id'));
@@ -1789,12 +1825,16 @@ const vendorRoutes = [
       category_id: vendor.categories[0] || state.categories[0].id,
       image_url: '',
       is_available: true,
-      is_popular: false,
       is_preorder: false,
       preorder_cutoff: '',
       preparation_time_minutes: 20,
       options: [],
       ...patch,
+      popularity_score: 0,
+      is_popular: false,
+      is_best_seller: false,
+      is_kitchen_best_seller: false,
+      created_at: nowIso(),
     };
     state.menuItems.push(item);
     return { item: rawMenuItem(item) };

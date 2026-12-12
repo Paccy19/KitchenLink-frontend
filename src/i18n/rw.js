@@ -124,6 +124,7 @@ const customerPhrases = {
   'Most ordered': 'Ibitumizwa cyane',
   'Popular dishes': 'Ibiryo bikunzwe',
   'Best seller': 'Bigurwa cyane',
+  Popular: 'Bikunzwe',
   Available: 'Birahari',
   'Kitchens Near You': 'Ibikoni biri hafi yawe',
   'Kitchens near you': 'Ibikoni biri hafi yawe',

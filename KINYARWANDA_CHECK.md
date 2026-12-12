@@ -62,6 +62,7 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Most ordered | Ibitumizwa cyane |  |
 | Popular dishes | Ibiryo bikunzwe |  |
 | Best seller | Bigurwa cyane |  |
+| Popular | Bikunzwe |  |
 | Available | Birahari |  |
 | Kitchens Near You | Ibikoni biri hafi yawe |  |
 | Kitchens near you | Ibikoni biri hafi yawe |  |
@@ -774,7 +775,6 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Add option | Ongeraho amahitamo |  |
 | Show this dish as orderable | Erekana ko iri funguro rishobora gutumizwa |  |
 | Available now | Birahari ubu |  |
-| Mark as popular | Bishyire mu bikunzwe |  |
 | Search your dishes… | Shakisha amafunguro yawe… |  |
 | Who makes it? | Ni nde urikora? |  |
 | Preparation notes (staff only) | Ibisobanuro byo gutegura (abakozi gusa) |  |
@@ -847,7 +847,6 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | None: the product has one price and one stock count. | Nta na kimwe: igicuruzwa gifite igiciro kimwe n’umubare umwe mu bubiko. |  |
 | Needed before it shows in the store; a draft can wait. | Gikenewe mbere yo kugaragara mu iduka; ikitarasohoka gishobora gutegereza. |  |
 | Featured | Gishyizwe imbere |  |
-| Highlight in the storefront | Erekana imbere mu iduka |  |
 | Variants & stock | Ubwoko n’ububiko |  |
 | Storefront & cart | Iduka n’igitebo |  |
 | Store orders & fulfilment | Komande z’iduka no kuzitanga |  |
@@ -1383,7 +1382,6 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Manage product availability | Kugena ibihari |  |
 | Activate/deactivate products | Gufungura no gufunga amafunguro |  |
 | Assign products to departments | Gushyira amafunguro mu mashami |  |
-| Manage featured products | Gucunga ibishyizwe imbere |  |
 | Manage discounts and promotions | Gucunga igabanyirizwa na poromosiyo |  |
 | View all orders | Kureba komande zose |  |
 | Receive new orders | Kwakira komande nshya |  |

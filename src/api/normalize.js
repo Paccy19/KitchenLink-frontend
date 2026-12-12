@@ -214,7 +214,11 @@ export function normalizeDish(raw = {}, vendorRef = null) {
     prepTime: formatPrepTime(raw.estimated_prep_time ?? raw.prep_time ?? raw.prepTime),
     isPreorder: toBool(raw.is_preorder ?? raw.isPreorder, false),
     preorderCutoff: toText(raw.preorder_cutoff ?? raw.preorderCutoff),
-    popular: toBool(raw.popular ?? raw.is_popular, false),
+    // Badges come only from the server's flags (it works them out from customer activity).
+    popular: toBool(raw.is_popular ?? raw.popular, false),
+    isBestSeller: toBool(raw.is_best_seller, false),
+    isKitchenBestSeller: toBool(raw.is_kitchen_best_seller, false),
+    isNew: toBool(raw.is_new, false),
     categoryId: toText(raw.category_id),
     // The kitchen department that prepares it (Food, Coffee …), if any.
     departmentId: toText(raw.department_id),
