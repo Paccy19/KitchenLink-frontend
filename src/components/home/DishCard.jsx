@@ -29,13 +29,10 @@ const hasPrep = (dish) => Boolean(dish.prepTime) && dish.prepTime !== '—';
  * their details instead). When the dish's kitchen is closed it shows "Kitchen
  * closed", fades to 75% and disables "+" (tooltip: when it opens).
  *
- * `featured` (with `actions`): the wide Best Seller card: a larger name and
- * price, and no reserved second name line.
- *
  * `hideVendor`: leave out the kitchen's name line (it stays in the aria-label).
- * @param {{dish:Object, highlightedQuery?:string, variant?:'tile'|'row', compact?:boolean, actions?:boolean, featured?:boolean, hideVendor?:boolean, className?:string}} props
+ * @param {{dish:Object, highlightedQuery?:string, variant?:'tile'|'row', compact?:boolean, actions?:boolean, hideVendor?:boolean, className?:string}} props
  */
-export default function DishCard({ dish, highlightedQuery = '', variant = 'tile', compact = false, actions = false, featured = false, hideVendor = false, className = '' }) {
+export default function DishCard({ dish, highlightedQuery = '', variant = 'tile', compact = false, actions = false, hideVendor = false, className = '' }) {
   const [open, setOpen] = useState(false);
   const [modalDish, setModalDish] = useState(dish);
   const vendor = dish.vendor
@@ -55,7 +52,7 @@ export default function DishCard({ dish, highlightedQuery = '', variant = 'tile'
   if (variant === 'tile' && actions) {
     return (
       <>
-        <ShopDishTile dish={dish} vendor={vendor} name={name} label={label} onOpen={showDetails} featured={featured} className={className} />
+        <ShopDishTile dish={dish} vendor={vendor} name={name} label={label} onOpen={showDetails} className={className} />
         {details}
       </>
     );
@@ -176,7 +173,7 @@ function opensAtLabel(opensAt) {
 }
 
 /** The full-size tile with a favourite heart and an add-to-basket "+" (DishCard `actions`). */
-function ShopDishTile({ dish, vendor, name, label, onOpen, featured = false, className }) {
+function ShopDishTile({ dish, vendor, name, label, onOpen, className }) {
   const queryClient = useQueryClient();
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
@@ -272,15 +269,15 @@ function ShopDishTile({ dish, vendor, name, label, onOpen, featured = false, cla
 
           <div className="flex flex-1 flex-col p-3.5 lg:p-2.5">
             {/* Two lines are kept for the name, so one- and two-line names leave the price rows level. */}
-            <h3 className={`font-extrabold text-gray-900 group-hover:text-[#542813] transition-colors line-clamp-2 leading-snug ${featured ? 'text-lg sm:text-xl' : 'min-h-[2.75em] text-sm sm:text-[15px] lg:text-xs'}`}>
+            <h3 className="min-h-[2.75em] font-extrabold text-sm sm:text-[15px] lg:text-xs text-gray-900 group-hover:text-[#542813] transition-colors line-clamp-2 leading-snug">
               {name}
             </h3>
             {/* Price, then prep time under it. Room on the right for the "+" button, which sits over the card. */}
-            <div className={`mt-auto pr-10 flex flex-col gap-0.5 ${featured ? 'pt-2' : 'pt-2.5 lg:pt-2 lg:pr-6'}`}>
+            <div className="mt-auto pt-2.5 pr-10 flex flex-col gap-0.5 lg:pt-2 lg:pr-6">
               {/* On the narrowest cards a long price breaks after "RWF" rather than running under the "+". */}
-              <span className={`min-w-0 font-black text-[#4e2410] ${featured ? 'text-base sm:text-xl' : 'text-sm sm:text-base lg:text-xs'}`}>{formatRwf(dish.price)}</span>
+              <span className="min-w-0 text-sm sm:text-base lg:text-xs font-black text-[#4e2410]">{formatRwf(dish.price)}</span>
               {hasPrep(dish) && (
-                <span className={`flex items-center gap-1 text-stone-400 font-semibold whitespace-nowrap ${featured ? 'text-xs sm:text-sm' : 'text-[11px]'}`}>
+                <span className="flex items-center gap-1 text-[11px] text-stone-400 font-semibold whitespace-nowrap">
                   <Clock className="w-3 h-3 flex-shrink-0 text-[#8a5332]" aria-hidden="true" />
                   {dish.prepTime}
                 </span>
