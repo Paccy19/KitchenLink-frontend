@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Flag, MapPin, Phone, Share2, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Flag, Phone, Share2, ShieldAlert } from 'lucide-react';
 import TaxiShell, { DriverBadge, SignInFirst, rwf, timeText } from '../../components/taxi/TaxiShell';
 import TaxiRouteMap from '../../components/taxi/TaxiRouteMap';
 import { ChatPanel, PaymentDialog, RateDialog, ReportDialog, TaxiDialog } from '../../components/taxi/TaxiTrust';
@@ -14,7 +14,7 @@ const PAYMENT_LABEL = {
   paid: 'Paid by mobile money (held until the ride ends)',
   pending: 'Approve the payment on your phone',
   failed: 'The payment did not go through',
-  unpaid: 'Pay cash in the car',
+  unpaid: 'Not paid yet',
   partly_refunded: 'Partly refunded',
   refunded: 'Refunded',
 };
@@ -35,14 +35,14 @@ function Booking() {
   const toast = useToast();
   const client = useQueryClient();
   const [busy, setBusy] = useState('');
-  const [dialog, setDialog] = useState(null); // 'confirm' | 'pay' | 'rate' | 'report' | 'sos'
-  const { data: b, error, refetch, isPending } = useQuery({ queryKey: ['taxi', 'booking', bookingId], queryFn: () => taxiApi.booking(bookingId), refetchInterval: 10000 });
+  const [dialog, setDialog] = useState(null); // 'pay' | 'rate' | 'report' | 'sos'
+  // Every 4 s while a mobile money payment waits on the phone, else every 10 s.
+  const { data: b, error, refetch, isPending } = useQuery({ queryKey: ['taxi', 'booking', bookingId], queryFn: () => taxiApi.booking(bookingId), refetchInterval: (q) => (q.state.data?.payment_status === 'pending' ? 4000 : 10000) });
   const j = b?.journey;
   const routes = useMemo(() => (j ? [{ id: j.id, coords: j.route, highlighted: true }] : []), [j]);
   const points = useMemo(() => (b ? [
     { lat: b.pickup.latitude, lng: b.pickup.longitude, emoji: 'A', color: '#2b1206', label: 'Pickup' },
     { lat: b.dropoff.latitude, lng: b.dropoff.longitude, emoji: 'B', color: '#b5652b', label: 'Drop-off' },
-    ...(b.suggested_pickup ? [{ lat: b.suggested_pickup.latitude, lng: b.suggested_pickup.longitude, emoji: '★', color: '#15803d', label: 'Suggested pickup' }] : []),
     ...(b.driver_location ? [{ lat: b.driver_location.latitude, lng: b.driver_location.longitude, emoji: '🚗', color: '#1d4ed8', label: 'Your driver' }] : []),
   ] : []), [b]);
 
@@ -83,7 +83,7 @@ function Booking() {
     return null;
   }, 'Link ready: send it to someone you trust.').catch(() => null);
 
-  const live = ['accepted', 'confirmed', 'driver_arriving', 'picked_up'].includes(b.status);
+  const live = ['confirmed', 'driver_arriving', 'picked_up'].includes(b.status);
   const has = (action) => b.allowed_actions.includes(action);
 
   return (
@@ -107,25 +107,21 @@ function Booking() {
             {b.eta_pickup && live && <div className="flex justify-between gap-3"><dt className="text-stone-500">Driver at your pickup</dt><dd className="font-bold">{timeText(b.eta_pickup)}</dd></div>}
             {j?.vehicle?.plate_number && ['confirmed', 'driver_arriving', 'picked_up'].includes(b.status) && <div className="flex justify-between gap-3"><dt className="text-stone-500">Car</dt><dd className="font-bold">{[j.vehicle.colour, j.vehicle.make, j.vehicle.model].filter(Boolean).join(' ')} · {j.vehicle.plate_number}</dd></div>}
             <div className="flex justify-between gap-3"><dt className="text-stone-500">Seats</dt><dd className="font-bold">{b.seats}</dd></div>
-            <div className="flex justify-between gap-3 border-t border-stone-100 pt-2"><dt className="font-bold">You contribute</dt><dd className="font-black text-[#2b1206]">{rwf(b.contribution_rwf)}</dd></div>
+            {b.distance_m > 0 && <div className="flex justify-between gap-3"><dt className="text-stone-500">Distance</dt><dd className="font-bold">{formatMeters(b.distance_m)}</dd></div>}
+            <div className="flex justify-between gap-3 border-t border-stone-100 pt-2"><dt className="font-bold">Fare</dt><dd className="font-black text-[#2b1206]">{rwf(b.total_rwf)}</dd></div>
             {b.payment_method && <div className="flex justify-between gap-3"><dt className="text-stone-500">Payment</dt><dd className="font-bold text-right">{PAYMENT_LABEL[b.payment_status] || b.payment_status}</dd></div>}
             {b.fee_rwf > 0 && <div className="flex justify-between gap-3"><dt className="text-stone-500">Fee kept</dt><dd className="font-bold">{rwf(b.fee_rwf)}</dd></div>}
             {b.refunded_rwf > 0 && <div className="flex justify-between gap-3"><dt className="text-stone-500">Refund</dt><dd className="font-bold">{rwf(b.refunded_rwf)}</dd></div>}
           </dl>
+          {b.status === 'pending_payment' && b.payment_status !== 'pending' && <p className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">Pay to keep your seat: unpaid seats are freed after 15 minutes.</p>}
+          {b.payment_status === 'pending' && <p className="rounded-2xl bg-[#fbeee0] p-3 text-xs text-[#6d391d] font-bold">Approve the payment on your phone. Your seat is booked as soon as it arrives.</p>}
           {b.payment_status === 'pending' && <button type="button" onClick={() => run('check', () => taxiApi.checkPayment(b.id), null).catch(() => null)} className="text-xs font-bold text-[#b5652b]">I approved it: check again</button>}
-          {b.suggested_pickup && (
-            <p className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 flex gap-2"><MapPin className="w-4 h-4 flex-shrink-0" /> The driver suggests meeting at {b.suggested_pickup.label} ({formatMeters(Math.hypot((b.suggested_pickup.latitude - b.pickup.latitude) * 110540, (b.suggested_pickup.longitude - b.pickup.longitude) * 111320))} from your pickup).</p>
-          )}
           {b.dispute && <p className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">Dispute: {b.dispute.reason}{b.dispute.resolution ? ` · Decision: ${b.dispute.resolution}` : ' · KitchenLink is looking into it.'}</p>}
-          {b.decline_reason && <p className="text-xs text-stone-500">Driver's note: {b.decline_reason}</p>}
           {b.cancel_reason && <p className="text-xs text-stone-500">Reason: {b.cancel_reason}</p>}
           {j?.notes && <p className="text-xs text-stone-500">Driver's notes: {j.notes}</p>}
           <div className="flex flex-wrap gap-2 pt-1">
-            {has('confirm') && <button type="button" onClick={() => setDialog('confirm')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Confirm my seat</button>}
             {has('pay') && <button type="button" onClick={() => setDialog('pay')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Pay</button>}
-            {has('use_suggested_pickup') && <button type="button" disabled={Boolean(busy)} onClick={() => run('pickup', () => taxiApi.bookingAction(b.id, 'use-suggested-pickup'), 'Pickup point changed.').catch(() => null)} className="px-4 py-2.5 rounded-xl bg-stone-100 font-bold text-sm">Use the suggested pickup</button>}
             {has('rate') && <button type="button" onClick={() => setDialog('rate')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Rate your driver</button>}
-            {has('decline') && <button type="button" disabled={Boolean(busy)} onClick={() => run('decline', () => taxiApi.bookingAction(b.id, 'decline', { reason: '' }), 'Offer declined.').catch(() => null)} className="px-4 py-2.5 rounded-xl bg-stone-100 font-bold text-sm">Decline this offer</button>}
             {has('cancel') && <button type="button" disabled={Boolean(busy)} onClick={cancel} className="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 font-bold text-sm">Cancel my seat{b.cancellation_fee_rwf ? ` (${rwf(b.cancellation_fee_rwf)} fee)` : ''}</button>}
             {has('dispute') && <button type="button" disabled={Boolean(busy)} onClick={dispute} className="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm">Something went wrong</button>}
           </div>
@@ -147,12 +143,11 @@ function Booking() {
       </div>
       <TaxiRouteMap routes={routes} points={points} className="h-[360px] lg:h-[560px] lg:sticky lg:top-24" fitKey={b.id} />
 
-      {(dialog === 'confirm' || dialog === 'pay') && (
+      {dialog === 'pay' && (
         <PaymentDialog
-          amount={b.contribution_rwf}
-          title={dialog === 'confirm' ? 'Confirm your seat' : 'Pay for your seat'}
+          amount={b.total_rwf}
           onClose={() => setDialog(null)}
-          onSubmit={(choice) => run(dialog, () => (dialog === 'confirm' ? taxiApi.confirm(b.id, choice) : taxiApi.pay(b.id, choice)), dialog === 'confirm' ? 'Seat confirmed.' : 'Payment sent.')}
+          onSubmit={({ phone }) => run('pay', () => taxiApi.pay(b.id, phone), 'Approve the payment on your phone.')}
         />
       )}
       {dialog === 'rate' && <RateDialog who="driver" onClose={() => setDialog(null)} onSubmit={(stars, comment) => run('rate', () => taxiApi.rate(b.id, stars, comment), 'Thank you for rating.')} />}

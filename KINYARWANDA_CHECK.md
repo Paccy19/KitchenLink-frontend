@@ -4471,3 +4471,137 @@ New phrases, not yet checked by a native speaker.
 | Remove payment | Kuraho ubwishyu |  |
 | Mobile Money | Mobile Money |  |
 | Other | Ikindi |  |
+
+### Shop stock & suppliers report
+
+| English | Kinyarwanda | Correction |
+| --- | --- | --- |
+| Shop stock & suppliers | Ibiri mu iduka n’abatanga-bicuruzwa |  |
+| Products on the shelf | Ibicuruzwa bihari |  |
+| Stock value at cost | Agaciro k’ibiri mu bubiko (ku giciro waguzeho) |  |
+| Stock × cost price | Ibiri mu bubiko × igiciro waguzeho |  |
+| Stock value at selling price | Agaciro k’ibiri mu bubiko (ku giciro ugurishaho) |  |
+| Stock × regular price | Ibiri mu bubiko × igiciro gisanzwe |  |
+| Low or out of stock | Biri gushira cyangwa byashize |  |
+| Batches expiring within 30 days | Ibyiciro birangira mu minsi 30 |  |
+| Expired batches not written off | Ibyiciro byarengeje igihe bitarakurwa mu bubiko |  |
+| Written off (at cost) | Ibyakuwe mu bubiko (ku giciro waguzeho) |  |
+| Stock count differences (at cost) | Itandukaniro ry’ibaruwa (ku giciro waguzeho) |  |
+| Negative: less on the shelf than the system said | Munsi ya zeru: ibihari ni bike ku byo sisitemu yerekanaga |  |
+| Write-offs | Ibyakuwe mu bubiko |  |
+| Returns approved | Ibyagaruwe byemejwe |  |
+| Refunded for returns | Amafaranga yasubijwe ku byagaruwe |  |
+| Spent with suppliers | Ayishyuwe abatanga-bicuruzwa |  |
+| Still to be delivered | Bitaragezwa |  |
+| Open purchase orders | Ibyatumijwe bitararangira |  |
+| Stock value by category (selling price) | Agaciro k’ibiri mu bubiko ku cyiciro (ku giciro ugurishaho) |  |
+| Losses by reason (units) | Ibihombo ku mpamvu (umubare) |  |
+| Expiring within 30 days, and expired | Birangira mu minsi 30, n’ibyarengeje igihe |  |
+| Purchases by supplier | Ibyaguzwe ku mutanga-bicuruzwa |  |
+| Write-offs and count differences | Ibyakuwe mu bubiko n’itandukaniro ry’ibaruwa |  |
+| Stock on hand | Ibiri mu bubiko ubu |  |
+| Product | Igicuruzwa |  |
+| Batch | Icyiciro |  |
+| Expires | Birangira |  |
+| Not written off | Bitarakurwa mu bubiko |  |
+| State | Uko bimeze |  |
+| In stock | Birahari |  |
+| Spent | Ayakoreshejwe |  |
+| Orders received | Ibyatumijwe byakiriwe |  |
+| Open orders | Ibyatumijwe bitararangira |  |
+| Reason | Impamvu |  |
+| Value at cost | Agaciro ku giciro waguzeho |  |
+| By | Uwabikoze |  |
+| Decided | Igihe icyemezo cyafatiweho |  |
+| Return | Ibyagaruwe |  |
+| Refunded by | Byasubijwe na |  |
+| SKU | SKU |  |
+| Cost | Igiciro waguzeho |  |
+| Value at selling price | Agaciro ku giciro ugurishaho |  |
+| Next expiry | Ibirangira vuba |  |
+| Expired | Byarengeje igihe |  |
+| Soon | Vuba |  |
+| Written off | Byakuwe mu bubiko |  |
+| Stock count difference | Itandukaniro ry’ibaruwa |  |
+| The shop (till) | Iduka (kuri kesi) |  |
+| KitchenLink | KitchenLink |  |
+| No supplier | Nta mutanga-bicuruzwa |  |
+| Removed supplier | Umutanga-bicuruzwa wakuweho |  |
+| Removed product | Igicuruzwa cyakuweho |  |
+| Till sale | Igurisha kuri kesi |  |
+| Stock, its value and expiry dates are as they are now; losses, returns and purchases are for the period. | Ibiri mu bubiko, agaciro kabyo n’amatariki birangiriraho ni uko bimeze ubu; ibihombo, ibyagaruwe n’ibyaguzwe ni iby’iki gihe. |  |
+| Purchases are counted as paid when they are recorded: KitchenLink does not track money owed to suppliers. | Ibyaguzwe bibarwa nk’ibyishyuwe iyo byanditswe: KitchenLink ntikurikirana amafaranga ufitiye abatanga-bicuruzwa. |  |
+| N products without a cost price not counted | Ibicuruzwa N bidafite igiciro waguzeho ntibibarwa |  |
+| N days left | Hasigaye iminsi N |  |
+| N returned item(s) were damaged and did not go back on the shelf. | Ibyagaruwe N byari byangiritse ntibyasubijwe mu bubiko. |  |
+
+
+## Taxi (simple version: rides list, instant booking, fare by distance)
+
+| English | Kinyarwanda | Correction |
+| --- | --- | --- |
+| Rides going somewhere | Ingendo zigiye ahantu |  |
+| See the rides | Reba ingendo |  |
+| Pick a ride going your way | Hitamo urugendo rugana iyo ujya |  |
+| Pick a ride going your way on the Taxi page. | Hitamo urugendo rugana iyo ujya ku rupapuro rwa Tagisi. |  |
+| Drivers going somewhere share their free seats. Pick a ride going your way, pay in the app, and you are booked. | Abashoferi bagiye ahantu basangira imyanya irimo ubusa. Hitamo urugendo rugana iyo ujya, wishyure muri porogaramu, uhite ubona umwanya. |  |
+| People already driving somewhere offer their free seats. | Abasanzwe batwaye imodoka bagiye ahantu batanga imyanya irimo ubusa. |  |
+| Drivers post their rides | Abashoferi batangaza ingendo zabo |  |
+| Every upcoming ride is listed: where it goes, when it leaves, the driver and the car. | Urugendo rwose rutegerejwe rugaragara: aho rujya, igihe ruhaguruka, umushoferi n’imodoka. |  |
+| Every upcoming ride with a free seat, soonest first. | Urugendo rwose rutegerejwe rufite umwanya, urwa vuba mbere. |  |
+| Pay in the app | Ishyura muri porogaramu |  |
+| The price is set by distance, like delivery. Pay by Mobile Money and your seat is booked. | Igiciro kigenwa n’intera, nk’uko bigenda ku kuzana ibiryo. Ishyura na Mobile Money uhite ubona umwanya. |  |
+| The price is set by distance, like delivery. You pay in the app now; KitchenLink pays the driver after the ride, and refunds you if the driver cancels. | Igiciro kigenwa n’intera, nk’uko bigenda ku kuzana ibiryo. Wishyura muri porogaramu ubu; KitchenLink yishyura umushoferi nyuma y’urugendo, kandi ikagusubiza amafaranga umushoferi aramutse ahagaritse. |  |
+| Where are you going? (e.g. Remera) | Ujya he? (urugero: Remera) |  |
+| Could not load the rides | Ntibyakunze kuzana ingendo |  |
+| No rides right now | Nta rugendo ruhari ubu |  |
+| No rides yet | Nta ngendo ziraba |  |
+| New rides appear here as soon as drivers post them. Check again soon. | Ingendo nshya zigaragara hano abashoferi bakimara kuzitangaza. Ongera urebe vuba. |  |
+| Show all rides | Erekana ingendo zose |  |
+| Book a seat | Fata umwanya |  |
+| Booking… | Turimo kugufatira umwanya… |  |
+| seat | umwanya |  |
+| seats | imyanya |  |
+| Leaves | Ihaguruka |  |
+| left | isigaye |  |
+| I get on or off somewhere on the way | Ninjira cyangwa nsohoka ahandi mu nzira |  |
+| Get on at | Ninjirira |  |
+| Get off at | Nsohokera |  |
+| Get on | Kwinjira |  |
+| Get off | Gusohoka |  |
+| Your point | Aho uri |  |
+| Working out the price… | Turimo kubara igiciro… |  |
+| You pay | Wishyura |  |
+| Mobile money number | Nimero ya Mobile Money |  |
+| Pay | Ishyura |  |
+| Approve the payment on your phone. | Emeza kwishyura kuri telefoni yawe. |  |
+| Approve the payment on your phone. Your seat is booked as soon as it arrives. | Emeza kwishyura kuri telefoni yawe. Umwanya wawe uhita ufatwa amafaranga akigera. |  |
+| Pay to keep your seat: unpaid seats are freed after 15 minutes. | Ishyura kugira ngo ugumane umwanya: imyanya itishyuwe irekurwa nyuma y’iminota 15. |  |
+| Your seat is booked. | Umwanya wawe wafashwe. |  |
+| Waiting for your payment | Dutegereje ubwishyu bwawe |  |
+| Booked | Wafashwe |  |
+| Not paid yet | Ntirarishyurwa |  |
+| Fare | Igiciro cy’urugendo |  |
+| Pickup | Aho ufatirwa |  |
+| Destination | Aho ujya |  |
+| Passenger | Umugenzi |  |
+| Driver there | Umushoferi yahageze |  |
+| Your rides are kept in your account. | Ingendo zawe zibikwa kuri konti yawe. |  |
+| Sign in to offer a ride. | Injira kugira ngo utange urugendo. |  |
+| No journeys yet | Nta ngendo ziraba |  |
+| No past journeys | Nta ngendo zashize |  |
+| Nobody has booked yet. Passengers see your ride on the Taxi page. | Nta wurafata umwanya. Abagenzi babona urugendo rwawe ku rupapuro rwa Tagisi. |  |
+| Tell the passenger why (optional). They get all their money back. | Bwira umugenzi impamvu (si ngombwa). Asubizwa amafaranga ye yose. |  |
+| Post a ride you are making: passengers see it on the Taxi page and book a seat. | Tangaza urugendo ugiye gukora: abagenzi barubona ku rupapuro rwa Tagisi bagafata umwanya. |  |
+| You don't set a price: each passenger pays by distance, like delivery, in the app. KitchenLink pays you after the ride (less the platform fee). | Ntushyiraho igiciro: buri mugenzi yishyura ukurikije intera, nk’uko bigenda ku kuzana ibiryo, muri porogaramu. KitchenLink ikwishyura nyuma y’urugendo (hakuwemo amafaranga ya serivisi). |  |
+| Saved as a draft. | Byabitswe nk’umushinga. |  |
+| Your ride is on the Taxi page. | Urugendo rwawe ruri ku rupapuro rwa Tagisi. |  |
+| Your ride shows on the Taxi page. Passengers book a seat and pay in the app. | Urugendo rwawe rugaragara ku rupapuro rwa Tagisi. Abagenzi bafata umwanya bakishyura muri porogaramu. |  |
+| Fares: by road distance, with the delivery fee prices (Settings → Delivery fee). Paid in the app. | Ibiciro: ukurikije intera y’umuhanda, hakoreshejwe ibiciro byo kuzana ibiryo (Igenamiterere → Amafaranga yo kuzana). Byishyurwa muri porogaramu. |  |
+| No ride going to "X" right now | Nta rugendo rugana "X" ruhari ubu |  |
+| Pay RWF N | Ishyura RWF N |  |
+| N seat(s) | Imyanya N |  |
+| N seat(s) left | Hasigaye imyanya N |  |
+| Leaves TIME | Ihaguruka TIME |  |
+| Start: PLACE / End: PLACE | Intangiriro: PLACE / Iherezo: PLACE |  |
+| N ended booking(s) (cancelled or not paid in time). | Imyanya N yarangiye (yahagaritswe cyangwa ntiyishyuwe ku gihe). |  |

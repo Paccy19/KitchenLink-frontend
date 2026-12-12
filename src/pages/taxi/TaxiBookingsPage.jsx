@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import TaxiShell, { DriverBadge, SignInFirst, rwf, timeText } from '../../components/taxi/TaxiShell';
 import EmptyState, { ErrorState } from '../../components/common/EmptyState';
@@ -9,59 +9,33 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/common/Toast';
 
 const TONE = {
-  requested: 'bg-amber-100 text-amber-800',
-  accepted: 'bg-sky-100 text-sky-800',
+  pending_payment: 'bg-amber-100 text-amber-800',
   confirmed: 'bg-emerald-100 text-emerald-800',
 };
 
-/** My rides: seat bookings (active, then past) and my ride requests. */
+/** My rides: seat bookings, current then past. */
 export default function TaxiBookingsPage() {
   const { isAuthenticated } = useAuth();
   return (
     <TaxiShell title="My rides">
-      {isAuthenticated ? <Rides /> : <SignInFirst message="Your seat requests and rides are kept in your account." />}
+      {isAuthenticated ? <Rides /> : <SignInFirst message="Your rides are kept in your account." />}
     </TaxiShell>
   );
 }
 
 function Rides() {
-  const toast = useToast();
-  const client = useQueryClient();
   const active = useQuery({ queryKey: ['taxi', 'bookings', 'active'], queryFn: () => taxiApi.bookings('active'), refetchInterval: 15000 });
   const past = useQuery({ queryKey: ['taxi', 'bookings', 'past'], queryFn: () => taxiApi.bookings('past') });
-  const requests = useQuery({ queryKey: ['taxi', 'ride-requests'], queryFn: taxiApi.rideRequests, refetchInterval: 30000 });
-  const cancelRequest = useMutation({
-    mutationFn: taxiApi.cancelRideRequest,
-    onSuccess: () => { toast.success('Ride request cancelled.'); client.invalidateQueries({ queryKey: ['taxi', 'ride-requests'] }); },
-    onError: (e) => toast.error(e.message),
-  });
   if (active.isError) return <ErrorState message={active.error?.message} onRetry={active.refetch} />;
-  const openRequests = (requests.data?.requests ?? []).filter((r) => r.status === 'open');
   return (
     <div className="space-y-8">
       <SafetyCard />
       <section>
         <h2 className="font-extrabold text-gray-900 mb-2">Current</h2>
         {active.isPending ? <div className="h-28 rounded-3xl bg-stone-100 animate-pulse" />
-          : (active.data?.bookings ?? []).length === 0 ? <EmptyState title="No rides yet" message="Find a ride going your way, or post a ride request." />
+          : (active.data?.bookings ?? []).length === 0 ? <EmptyState title="No rides yet" message="Pick a ride going your way on the Taxi page." />
             : <div className="space-y-3">{active.data.bookings.map((b) => <BookingRow key={b.id} booking={b} />)}</div>}
       </section>
-      {openRequests.length > 0 && (
-        <section>
-          <h2 className="font-extrabold text-gray-900 mb-2">My ride requests</h2>
-          <div className="space-y-3">
-            {openRequests.map((r) => (
-              <div key={r.id} className="rounded-3xl bg-white border border-stone-200 p-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-bold text-sm text-gray-900 truncate">{r.origin.address || 'From'} → {r.destination.address || 'To'}</p>
-                  <p className="text-xs text-stone-500">{r.seats} {r.seats === 1 ? 'seat' : 'seats'} · {timeText(r.earliest_at)} – {new Date(r.latest_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · waiting for a driver</p>
-                </div>
-                <button type="button" onClick={() => cancelRequest.mutate(r.id)} className="px-3 py-2 rounded-xl bg-stone-100 font-bold text-xs">Cancel</button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
       {(past.data?.bookings ?? []).length > 0 && (
         <section>
           <h2 className="font-extrabold text-gray-900 mb-2">Past</h2>
@@ -83,7 +57,7 @@ function BookingRow({ booking }) {
       <div className="mt-2 flex items-center justify-between gap-3">
         <div className="min-w-0 text-sm">
           <p className="font-bold text-gray-900 truncate">{booking.pickup.label || 'Pickup'} → {booking.dropoff.label || 'Drop-off'}</p>
-          {j && <p className="text-xs text-stone-500">Leaves {timeText(j.departure_at)} · {booking.seats} {booking.seats === 1 ? 'seat' : 'seats'} · {rwf(booking.contribution_rwf)}</p>}
+          {j && <p className="text-xs text-stone-500">Leaves {timeText(j.departure_at)} · {booking.seats} {booking.seats === 1 ? 'seat' : 'seats'} · {rwf(booking.total_rwf)}</p>}
         </div>
         <ChevronRight className="w-4 h-4 text-stone-400 flex-shrink-0" />
       </div>

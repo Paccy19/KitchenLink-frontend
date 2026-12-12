@@ -19,7 +19,7 @@ const APP_LABEL = { pending: 'Pending', under_review: 'Under review', approved: 
 const DECISIONS = { pending: ['under_review', 'approved', 'rejected', 'waitlisted'], under_review: ['approved', 'rejected', 'waitlisted'], waitlisted: ['under_review', 'approved', 'rejected'] };
 const CATEGORIES = [
   ['sales', 'Sales & revenue'], ['orders', 'Orders'], ['transactions', 'Financial transactions'], ['cashier', 'Cashier & till reconciliation'], ['inventory', 'Inventory'],
-  ['staff', 'Staff performance'], ['bookings', 'Bookings'], ['programmes', 'Programmes & cohorts', 'programmes'], ['products', 'Product sales', 'store'], ['customers', 'Customer activity'],
+  ['staff', 'Staff performance'], ['bookings', 'Bookings'], ['programmes', 'Programmes & cohorts', 'programmes'], ['products', 'Product sales', 'store'], ['shop', 'Shop stock & suppliers', 'store'], ['customers', 'Customer activity'],
 ];
 const PERIODS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['this_week', 'This week'], ['this_month', 'This month'], ['this_year', 'This year'], ['lifetime', 'Lifetime'], ['date', 'One day'], ['range', 'Date range']].map(([key, label]) => ({ key, label }));
 
@@ -156,6 +156,12 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       summary = [{ key: 'orders', label: 'Orders with products', value: withProducts.length, format: 'count' }, { key: 'revenue', label: 'Product revenue', value: withProducts.filter((o) => paid.includes(o)).reduce((sum, o) => sum + productTotal(o), 0), format: 'rwf' }];
       columns = [{ key: 'date', label: 'Date', format: 'datetime' }, { key: 'reference', label: 'Order', format: 'text' }, { key: 'products_rwf', label: 'Products total', format: 'rwf' }, { key: 'status', label: 'Status', format: 'text' }];
       rows = withProducts.map((o) => ({ date: o.created_at, reference: o.order_number, products_rwf: productTotal(o), status: o.status }));
+    } else if (category === 'shop') {
+      const stocked = db().products.filter((x) => x.vendor_id === vendor.id && x.status !== 'archived' && x.track_stock !== false);
+      const value = (x) => (x.stock || 0) * (x.price_rwf || 0);
+      summary = [{ key: 'products', label: 'Products on the shelf', value: stocked.filter((x) => (x.stock || 0) > 0).length, format: 'count' }, { key: 'value_retail', label: 'Stock value at selling price', value: stocked.reduce((sum, x) => sum + value(x), 0), format: 'rwf' }, { key: 'low', label: 'Low or out of stock', value: stocked.filter((x) => (x.stock || 0) <= (x.low_stock_threshold || 0)).length, format: 'count' }];
+      columns = [{ key: 'reference', label: 'Product', format: 'text' }, { key: 'stock', label: 'In stock', format: 'count' }, { key: 'value_retail_rwf', label: 'Value at selling price', format: 'rwf' }];
+      rows = stocked.map((x) => ({ reference: x.name, stock: x.stock || 0, value_retail_rwf: value(x) }));
     } else {
       const gross = paid.reduce((sum, o) => sum + (o.subtotal_rwf || o.total_rwf || 0), 0);
       summary = [{ key: 'gross', label: 'Gross sales', value: gross, format: 'rwf' }, { key: 'net', label: 'Net sales', value: gross, format: 'rwf' }, { key: 'sales_count', label: 'Paid sales', value: paid.length, format: 'count' }];

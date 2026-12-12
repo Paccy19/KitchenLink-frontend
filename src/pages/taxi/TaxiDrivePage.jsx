@@ -10,7 +10,7 @@ import { useToast } from '../../components/common/Toast';
 
 /**
  * Drive: become a driver (licence, ID, car, checked by KitchenLink), then
- * publish the journeys you are already making and answer seat requests.
+ * post the rides you are already making; passengers book and pay in the app.
  */
 export default function TaxiDrivePage() {
   const { isAuthenticated } = useAuth();
@@ -63,15 +63,15 @@ function Journeys({ driver }) {
         ))}
       </div>
       {list.isPending ? <div className="h-28 rounded-3xl bg-stone-100 animate-pulse" />
-        : (list.data?.journeys ?? []).length === 0 ? <EmptyState title={scope === 'upcoming' ? 'No journeys yet' : 'No past journeys'} message="Publish a trip you are making and passengers on your route can ask for a seat." />
+        : (list.data?.journeys ?? []).length === 0 ? <EmptyState title={scope === 'upcoming' ? 'No journeys yet' : 'No past journeys'} message="Post a ride you are making: passengers see it on the Taxi page and book a seat." />
           : list.data.journeys.map((j) => (
             <Link key={j.id} to={`/taxi/drive/journeys/${j.id}`} className="block rounded-3xl bg-white border border-stone-200 p-4 hover:shadow-md transition">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-bold text-sm text-gray-900 truncate">{j.origin.address || 'Start'} → {j.destination.address || 'Destination'}</p>
-                  <p className="text-xs text-stone-500">{timeText(j.departure_at)} · {j.seats_available}/{j.seats_total} seats free · {rwf(j.contribution_rwf)} a seat · {j.status}</p>
-                  {(j.requests_waiting > 0 || j.passengers_confirmed > 0) && (
-                    <p className="mt-1 text-xs font-bold text-[#b5652b]">{j.requests_waiting} waiting · {j.passengers_confirmed} confirmed</p>
+                  <p className="text-xs text-stone-500">{timeText(j.departure_at)} · {j.seats_available}/{j.seats_total} seats free{j.price_per_seat_rwf ? ` · ${rwf(j.price_per_seat_rwf)} a seat the whole way` : ''} · {j.status}</p>
+                  {(j.passengers_booked > 0 || j.passengers_paying > 0) && (
+                    <p className="mt-1 text-xs font-bold text-[#b5652b]">{j.passengers_booked} booked{j.passengers_paying ? ` · ${j.passengers_paying} paying` : ''}</p>
                   )}
                 </div>
                 <ChevronRight className="w-4 h-4 text-stone-400 flex-shrink-0" />

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banknote, Send, Smartphone, Star } from 'lucide-react';
+import { Send, Star } from 'lucide-react';
 import ModalPortal from '../common/ModalPortal';
 import { taxiApi } from '../../api/taxiApi';
 import { useToast } from '../common/Toast';
@@ -26,9 +26,9 @@ export function TaxiDialog({ title, onClose, children }) {
  * Confirming a seat (or paying again): mobile money through KitchenLink
  * (held until the ride ends) or cash to the driver in the car.
  */
-export function PaymentDialog({ amount, title = 'Confirm your seat', onClose, onSubmit }) {
+/** Pay for a seat in the app, like food checkout: a mobile money prompt to this number. */
+export function PaymentDialog({ amount, title = 'Pay for your seat', onClose, onSubmit }) {
   const { user } = useAuth();
-  const [method, setMethod] = useState('mobile_money');
   // Starts with the account's number, like food checkout; the rider can change it.
   const [phone, setPhone] = useState(() => sanitizePhoneInput(user?.phone || ''));
   useEffect(() => {
@@ -38,32 +38,22 @@ export function PaymentDialog({ amount, title = 'Confirm your seat', onClose, on
   const submit = async () => {
     setBusy(true);
     try {
-      await onSubmit({ paymentMethod: method, phone });
+      await onSubmit({ phone });
       onClose();
     } finally {
       setBusy(false);
     }
   };
-  const option = (value, Icon, label, hint) => (
-    <button type="button" onClick={() => setMethod(value)} className={`w-full flex items-start gap-3 rounded-2xl border p-3 text-left ${method === value ? 'border-[#2b1206] bg-[#faf6f2] ring-2 ring-[#2b1206]/15' : 'border-stone-200'}`}>
-      <Icon className="w-5 h-5 text-[#b5652b] mt-0.5" />
-      <span><span className="block text-sm font-extrabold text-gray-900">{label}</span><span className="block text-xs text-stone-500">{hint}</span></span>
-    </button>
-  );
   return (
     <TaxiDialog title={title} onClose={onClose}>
-      <p className="text-sm text-stone-600">You contribute <span className="font-black text-[#2b1206]">{rwf(amount)}</span>.</p>
-      {option('mobile_money', Smartphone, 'Mobile money now', 'KitchenLink keeps it safe and pays the driver after the ride. Refunded if the driver cancels.')}
-      {option('cash', Banknote, 'Cash in the car', 'Pay the driver when you get in.')}
-      {method === 'mobile_money' && (
-        <label className="block">
-          <span className="block text-xs font-bold text-stone-500 mb-1">Mobile money number</span>
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="07XXXXXXXX" className="w-full rounded-2xl border border-stone-200 px-3 py-3 text-sm" />
-        </label>
-      )}
+      <p className="text-sm text-stone-600">You pay <span className="font-black text-[#2b1206]">{rwf(amount)}</span> by Mobile Money. KitchenLink keeps it safe and pays the driver after the ride. Refunded if the driver cancels.</p>
+      <label className="block">
+        <span className="block text-xs font-bold text-stone-500 mb-1">Mobile money number</span>
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="07XXXXXXXX" className="w-full rounded-2xl border border-stone-200 px-3 py-3 text-sm" />
+      </label>
       <div className="flex gap-2 justify-end pt-1">
         <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-stone-100 font-bold text-sm">Back</button>
-        <button type="button" disabled={busy || (method === 'mobile_money' && phone.trim().length < 10)} onClick={submit} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm disabled:opacity-50">{busy ? '…' : method === 'cash' ? 'Confirm' : 'Confirm and pay'}</button>
+        <button type="button" disabled={busy || phone.trim().length < 10} onClick={submit} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm disabled:opacity-50">{busy ? '…' : 'Pay'}</button>
       </div>
     </TaxiDialog>
   );

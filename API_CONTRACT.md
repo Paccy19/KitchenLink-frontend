@@ -239,42 +239,37 @@ One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one gr
 | GET | `/vendors/categories` | Public | `fetchVendorCategories` | The browse categories with kitchens: `{ categories: [{ code, label, vendor_count }] }` (by main type or an active department, each kitchen once; categories with no kitchen left out). Codes: restaurant, coffee (cafe), bakery, juice_bar (juice_drinks), bar and desserts (departments only). |
 | GET | `/vendors/types` | Public | `fetchVendorTypes` | Query: `service=food\|grocery\|all` (default food). The business types a seller can register as, each with `service`, plus `services`. Food types: home_cook, restaurant, cafe, bakery, caterer, food_truck, chef, meal_prep, juice_drinks, other. Grocery types: supermarket, grocery_shop, fresh_produce, butchery, dairy_shop, other_grocery. |
 
-### /taxi (route-based ride sharing)
+### /taxi (ride sharing, kept simple)
 
-Drivers publish journeys they are already making; passengers find journeys whose **road route** passes their pickup and drop-off and ask for seats, or post a ride request that drivers can answer. One customer account, both modes. Every route except `/taxi/status` answers 403 `TAXI_NOT_OPEN` until the server sets `TAXI_ENABLED=true`. Contact stays inside KitchenLink: passengers see the driver's first name, photo, rating and car; drivers see passengers' first names; no phone numbers. Places are `{ latitude, longitude, address|label }` in Rwanda. Money is whole RWF: a booking's `contribution_rwf` = seats × the journey's `contribution_rwf`, fixed when the passenger asks.
+Drivers post rides they are already making (from, to, when, free seats); every upcoming ride with a free seat is listed on the taxi home screen (`/taxi/rides`); a passenger picks one and books instantly, paying in the app like an order. There is no driver approval, no search form and no ride requests. One customer account, both modes. Every route except `/taxi/status` answers 403 `TAXI_NOT_OPEN` until the server sets `TAXI_ENABLED=true`. Contact stays inside KitchenLink: passengers see the driver's first name, photo, rating and car; drivers see passengers' first names; no phone numbers. Places are `{ latitude, longitude, address|label }` in Rwanda.
 
-Booking statuses: `requested` → `accepted` (driver; seats are taken from the journey atomically, never below 0, with the detour) → `confirmed` (passenger; chooses `mobile_money` or `cash`) → `driver_arriving` → `picked_up` (the passenger's 4-digit `pickup_code`, shown only to them) → `completed`. Also `no_show` (driver, once the trip started), `declined`, `cancelled` (seats come back), `expired`, and `disputed` (either side, within `TAXI_DISPUTE_WINDOW_HOURS`; an admin resolves it). Each booking has `allowed_actions` for the viewer (`role`), `can_message`, `cancellation_fee_rwf` (what cancelling now costs the passenger) and, during the trip, `driver_location` (passenger).
+**The fare is the server's**: the road distance the passenger rides on the driver's route (the whole way by default, or from a `pickup` to a `dropoff` within `TAXI_PICKUP_RADIUS_M` of the route, in its direction), priced per seat with the delivery fee settings (`deliveryPricingService`: the admin's per-meter prices, else the formula). A journey shows `price_per_seat_rwf` (the whole way); a booking keeps `price_per_seat_rwf`, `total_rwf` (× seats) and `distance_m`, fixed when booked. Drivers never set a price.
 
-Journeys: `draft` → `published` → `in_progress` (start, from an hour before departure; unanswered requests expire, unconfirmed seats are released) → `completed` (every waiting passenger must be picked up or marked no-show first: 409 `PASSENGERS_WAITING`).
+Booking statuses: `pending_payment` (seats held; the mobile money prompt went out) → `confirmed` (paid: booked) → `driver_arriving` → `picked_up` (the passenger's 4-digit `pickup_code`, shown only to them) → `completed`. Also `no_show` (driver, once the trip started), `cancelled` (seats come back; unpaid bookings end by themselves after 15 minutes, or when the trip starts) and `disputed` (either side, within `TAXI_DISPUTE_WINDOW_HOURS`; an admin resolves it). `requested`, `accepted`, `declined` and `expired` appear only on bookings made before booking was instant. Each booking has `allowed_actions` for the viewer (`role`), `can_message`, `cancellation_fee_rwf` (what cancelling now costs the passenger) and, during the trip, `driver_location` (passenger).
 
-Money (one set of books with orders: Payment, Refund, Withdrawal, Transaction; the platform ledger counts taxi money): mobile money is collected at confirmation (Paypack, or simulated in development) and held; at drop-off the driver's balance gets the contribution minus `TAXI_PLATFORM_FEE_PERCENT`. Cash: the driver keeps it and the fee comes off their balance (it may go below zero). Passenger cancels later than `TAXI_FREE_CANCEL_MINUTES` before departure: `TAXI_LATE_CANCEL_FEE_PERCENT` goes to the driver; no-show: `TAXI_NO_SHOW_FEE_PERCENT`; the rest (and everything when the driver cancels) is refunded through the normal refunds queue (`kind: 'taxi_booking'`, `taxi_booking_id`).
+Journeys: `draft` → `published` → `in_progress` (start, from an hour before departure; unpaid seats are released) → `completed` (every booked passenger must be picked up or marked no-show first: 409 `PASSENGERS_WAITING`).
+
+Money (one set of books with orders: Payment, Refund, Withdrawal, Transaction; the platform ledger counts taxi money): paid in the app only, by mobile money (Paypack, or simulated in development), like food orders, and held; at drop-off the driver's balance gets the fare minus `TAXI_PLATFORM_FEE_PERCENT`. Passenger cancels later than `TAXI_FREE_CANCEL_MINUTES` before departure: `TAXI_LATE_CANCEL_FEE_PERCENT` goes to the driver; no-show: `TAXI_NO_SHOW_FEE_PERCENT`; the rest (and everything when the driver cancels) is refunded through the normal refunds queue (`kind: 'taxi_booking'`, `taxi_booking_id`).
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/taxi/status` | Public | `taxiApi.status` | `{ open, seats_max, contribution_max_rwf, matching }`. |
+| GET | `/taxi/status` | Public | `taxiApi.status` | `{ open, seats_max, payment_methods: ['mobile_money'], unpaid_minutes }`. |
 | GET | `/taxi/driver` | Customer | `taxiApi.driver` | `{ driver: {…status: pending\|approved\|rejected\|suspended, vehicle, documents} \| null, can_publish }`. |
 | POST (multipart) | `/taxi/driver` | Customer | `taxiApi.applyDriver` | Become a driver or resend while pending/rejected: `full_name`, `national_id_number` (16 digits), `licence_number`, `licence_expiry` (future), `vehicle` JSON `{ make, model, colour, plate_number, year, seats 1-8 }`; files `licence`, `national_id`, `vehicle_registration` (required the first time, private), `insurance`, `profile_photo`. Needs a phone on the account (400 `PHONE_REQUIRED`). Status becomes `pending`; admins are told. |
-| GET | `/taxi/driver/journeys` | Customer | `taxiApi.myJourneys` | Query `scope=upcoming\|past`. Each with `requests_waiting`, `passengers_confirmed`. |
+| GET | `/taxi/driver/journeys` | Customer | `taxiApi.myJourneys` | Query `scope=upcoming\|past`. Each with `passengers_booked`, `passengers_paying`. |
 | POST | `/taxi/routes/preview` | Customer | `taxiApi.previewRoute` | `{ origin, destination }` → `{ route: [[lng,lat]…], distance_m, duration_s, source }`. |
-| POST | `/taxi/journeys` | Customer (verified driver) | `taxiApi.createJourney` | `{ origin, destination, departure_at \| leave_now, seats (≤ car), contribution_rwf, max_detour_m, pickup_points[], dropoff_points[] (≤5 each), notes, publish (default true) }`. 403 `DRIVER_NOT_REGISTERED` / `DRIVER_NOT_VERIFIED`. The server computes the road route. |
+| POST | `/taxi/journeys` | Customer (verified driver) | `taxiApi.createJourney` | `{ origin, destination, departure_at \| leave_now, seats (≤ car), notes, publish }`. No price: the server prices each passenger. 403 `DRIVER_NOT_VERIFIED`. |
 | GET | `/taxi/journeys/:id` | Public / Customer | `taxiApi.journey` | The driver gets `bookings`, `allowed_actions`; others the public view plus `my_booking`. |
-| PATCH | `/taxi/journeys/:id` | Customer (driver) | `taxiApi.updateJourney` | Before any seat is accepted (409 `JOURNEY_HAS_PASSENGERS`). A new route or time declines waiting requests. |
-| POST | `/taxi/journeys/:id/publish` | Customer (driver) | `taxiApi.publishJourney` | Draft → published; the driver is told about waiting ride requests that fit. |
-| POST | `/taxi/journeys/:id/cancel` | Customer (driver) | `taxiApi.cancelJourney` | `{ reason }`. Every passenger is told; seats are released. |
-| GET | `/taxi/journeys/:id/ride-requests` | Customer (driver) | `taxiApi.journeyRideRequests` | Open ride requests that fit this route, best first. |
-| POST | `/taxi/journeys/:id/offers` | Customer (driver) | `taxiApi.offerSeats` | `{ ride_request_id }`: a booking `accepted` with seats held; the passenger confirms. 409 `REQUEST_NOT_OPEN` if another driver took it. |
-| GET | `/taxi/search` | Public / Customer | `taxiApi.search` | Query `from_lat&from_lng&to_lat&to_lng&at&seats&time_flex_minutes&pickup_flex_m&dropoff_flex_m`. Ranked `results[]`: `{ journey (with driver), suggested_pickup, suggested_dropoff, walk_to_pickup_m, walk_from_dropoff_m, overlap, detour_m, detour_s, driver_at_pickup, time_difference_min, score }`. Matching: pickup and drop-off near the route, same direction, overlap ≥ `TAXI_MIN_OVERLAP`, detour within the driver's limit (all passengers together), the driver at the pickup within the time window. Thresholds: `TAXI_*` settings. |
-| POST | `/taxi/journeys/:id/bookings` | Customer | `taxiApi.requestSeats` | `{ seats, pickup, dropoff, message }` → booking `requested`. 409 `OWN_JOURNEY`, `BOOKING_EXISTS` (with `details.booking_id`), `NOT_ENOUGH_SEATS`, `TRIP_NOT_ON_ROUTE`, `JOURNEY_NOT_AVAILABLE`. |
+| PATCH | `/taxi/journeys/:id` | Customer (driver) | `taxiApi.updateJourney` | Before anyone booked (409 `JOURNEY_HAS_PASSENGERS`: cancel instead). |
+| POST | `/taxi/journeys/:id/publish` | Customer (driver) | `taxiApi.publishJourney` | Draft → published (listed in `/taxi/rides`). |
+| POST | `/taxi/journeys/:id/cancel` | Customer (driver) | `taxiApi.cancelJourney` | `{ reason }`. Every passenger is told and refunded; seats are released. |
+| GET | `/taxi/rides` | Public / Customer | `taxiApi.rides` | Query `q` (a place name in the start or destination). Every published ride with a free seat leaving from 15 minutes ago on, soonest first, verified drivers only, never the viewer's own: `{ rides: [journey with driver, price_per_seat_rwf] }`. |
+| POST | `/taxi/journeys/:id/quote` | Public / Customer | `taxiApi.quote` | `{ seats, pickup?, dropoff? }` → `{ pickup, dropoff, distance_m, driver_at_pickup, price_per_seat_rwf, total_rwf, seats_available }`. 400 when a point is off the route or the drop-off comes before the pickup; 503 `ROUTE_UNAVAILABLE` when the route has no road distance to price. |
+| POST | `/taxi/journeys/:id/bookings` | Customer | `taxiApi.book` | `{ seats, pickup?, dropoff?, phone }`: seats held (never overbooked), priced by the server, the mobile money prompt sent. Paid (or simulated): `confirmed`; else `pending_payment` (may carry `payment_error`). 409 `OWN_JOURNEY`, `BOOKING_EXISTS`, `NOT_ENOUGH_SEATS`, `JOURNEY_NOT_AVAILABLE`. |
 | GET | `/taxi/bookings` | Customer | `taxiApi.bookings` | The passenger's bookings, `scope=active\|past`, each with its journey and driver. |
 | GET | `/taxi/bookings/:id` | Customer (passenger or driver) | `taxiApi.booking` | With `role`, `journey`, `history`. 404 for anyone else. |
-| POST | `/taxi/bookings/:id/accept` | Customer (driver) | `taxiApi.bookingAction` | Takes the seats (409 `NOT_ENOUGH_SEATS` when they or the detour no longer fit). |
-| POST | `/taxi/bookings/:id/decline` | Customer (driver, or the passenger for a driver's offer) | `taxiApi.bookingAction` | `{ reason }`. |
-| POST | `/taxi/bookings/:id/confirm` | Customer (passenger) | `taxiApi.bookingAction` | After the driver accepted. |
-| POST | `/taxi/bookings/:id/cancel` | Customer (either) | `taxiApi.bookingAction` | `{ reason }`; seats come back. |
-| POST | `/taxi/bookings/:id/suggest-pickup` | Customer (driver) | `taxiApi.bookingAction` | `{ latitude, longitude, label }` near the passenger's pickup. |
-| POST | `/taxi/bookings/:id/use-suggested-pickup` | Customer (passenger) | `taxiApi.bookingAction` | The pickup becomes the driver's suggestion. |
-| POST | `/taxi/bookings/:id/confirm` | Customer (passenger) | `taxiApi.confirm` | `{ payment_method: mobile_money\|cash, phone }`. May return `payment_error` (the seat is confirmed; pay again). |
-| POST | `/taxi/bookings/:id/pay` | Customer (passenger) | `taxiApi.pay` | Try mobile money again, or switch to cash. 409 `PAYMENT_PENDING`; 502 `PAYMENT_PROVIDER_UNAVAILABLE`. |
+| POST | `/taxi/bookings/:id/cancel` | Customer (either) | `taxiApi.bookingAction` | `{ reason }`; seats come back; refund (less the late-cancellation fee for a passenger). |
+| POST | `/taxi/bookings/:id/pay` | Customer (passenger) | `taxiApi.pay` | `{ phone? }`: the prompt again while `pending_payment`. 409 `PAYMENT_PENDING`; 502 `PAYMENT_PROVIDER_UNAVAILABLE`. |
 | POST | `/taxi/bookings/:id/payment/check` | Customer | `taxiApi.checkPayment` | Asks Paypack when its webhook is late. |
 | POST | `/taxi/bookings/:id/arriving` | Customer (driver) | `taxiApi.bookingAction` | Journey in progress. |
 | POST | `/taxi/bookings/:id/pick-up` | Customer (driver) | `taxiApi.pickUp` | `{ code }`: 400 `WRONG_PICKUP_CODE`. |
@@ -293,9 +288,6 @@ Money (one set of books with orders: Payment, Refund, Withdrawal, Transaction; t
 | POST | `/taxi/journeys/:id/complete` | Customer (driver) | `taxiApi.completeJourney` | 409 `PASSENGERS_WAITING` with `details.bookings`. |
 | GET | `/taxi/driver/earnings` | Customer (driver) | `taxiApi.earnings` | `{ balance_rwf, total_earned_rwf, min_payout_rwf, platform_fee_percent, rides[], payouts[] }`. |
 | POST | `/taxi/driver/payouts` | Customer (driver) | `taxiApi.requestPayout` | `{ amount_rwf, phone }`; taken from the balance at once (409 `INSUFFICIENT_BALANCE`). Sent by an admin with a reference. |
-| POST | `/taxi/ride-requests` | Customer | `taxiApi.createRideRequest` | `{ origin, destination, earliest_at, latest_at, seats, pickup_flex_m, dropoff_flex_m, note }` (at most 3 open). Drivers whose journeys fit are told; the reply lists `matching_journeys`. |
-| GET | `/taxi/ride-requests` | Customer | `taxiApi.rideRequests` |  |
-| POST | `/taxi/ride-requests/:id/cancel` | Customer | `taxiApi.cancelRideRequest` |  |
 
 ### /tables (table QR codes)
 
@@ -1085,7 +1077,7 @@ Add to the cart with `POST /cart` `{ product_id, variant_id?, quantity }` (`addC
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
 | GET | `/vendor/reports/catalogue` | Kitchen | `reportCatalogue` | Periods, categories this person may open, export/save flags. |
-| GET | `/vendor/reports/preview` | Kitchen | `reportPreview` | `category, period (today\|yesterday\|this_week\|this_month\|this_year\|lifetime\|date\|range), date, from, to, search, page, limit` |
+| GET | `/vendor/reports/preview` | Kitchen | `reportPreview` | `category (sales\|orders\|transactions\|cashier\|inventory\|staff\|bookings\|programmes\|products\|shop\|customers), period (today\|yesterday\|this_week\|this_month\|this_year\|lifetime\|date\|range), date, from, to, search, page, limit` |
 | GET | `/vendor/reports/export/pdf` | Kitchen | `reportExportPdf` | Same query; the same report as the preview. |
 | GET | `/vendor/reports/export/excel` | Kitchen | `reportExportExcel` | Advanced reports. |
 | GET | `/vendor/reports/saved` | Kitchen | `savedReports` |  |

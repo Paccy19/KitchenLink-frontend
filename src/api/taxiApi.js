@@ -2,9 +2,9 @@ import { apiJson, apiRequest } from './client';
 import { adminFileUrl, adminRequest } from './adminApi';
 
 /**
- * TAXI (route-based ride sharing), backend /taxi/* and /admin/taxi/*.
- * One customer account, two modes: passenger (search, seats, ride requests)
- * and driver (verification, journeys, answering seat requests).
+ * TAXI, kept simple, backend /taxi/* and /admin/taxi/*. One customer account,
+ * two modes: passenger (every upcoming ride, its price, instant booking paid in
+ * the app) and driver (verification, posting rides, the trip).
  */
 const id = (value) => encodeURIComponent(value);
 const qs = (params) => {
@@ -17,6 +17,9 @@ const qs = (params) => {
 };
 
 /** A place as the API wants it: { latitude, longitude, address }. */
+/** A chosen place as a pickup or drop-off point, or undefined (the ride's own start or end). */
+const point = (place) => (place ? { latitude: place.lat ?? place.latitude, longitude: place.lng ?? place.longitude, label: place.label || place.address || '' } : undefined);
+
 export const toApiPlace = (place) => (place ? { latitude: place.lat, longitude: place.lng, address: place.address || place.label || '' } : null);
 
 export const taxiApi = {
@@ -33,28 +36,21 @@ export const taxiApi = {
   updateJourney: (journeyId, body) => apiJson('PATCH', `/taxi/journeys/${id(journeyId)}`, body),
   publishJourney: (journeyId) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/publish`, {}),
   cancelJourney: (journeyId, reason) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/cancel`, { reason }),
-  journeyRideRequests: (journeyId) => apiJson('GET', `/taxi/journeys/${id(journeyId)}/ride-requests`),
-  offerSeats: (journeyId, rideRequestId) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/offers`, { ride_request_id: rideRequestId }),
 
   // Passengers.
-  search: ({ from, to, at, seats, timeFlexMinutes }) => apiJson('GET', `/taxi/search${qs({
-    from_lat: from.lat, from_lng: from.lng, from_label: from.address,
-    to_lat: to.lat, to_lng: to.lng, to_label: to.address,
-    at, seats, time_flex_minutes: timeFlexMinutes,
-  })}`),
-  requestSeats: (journeyId, { seats, pickup, dropoff, message }) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/bookings`, {
-    seats,
-    pickup: { latitude: pickup.lat ?? pickup.latitude, longitude: pickup.lng ?? pickup.longitude, label: pickup.label || pickup.address || '' },
-    dropoff: { latitude: dropoff.lat ?? dropoff.latitude, longitude: dropoff.lng ?? dropoff.longitude, label: dropoff.label || dropoff.address || '' },
-    message,
-  }),
+  /** Every upcoming ride with a free seat, soonest first; `q` filters by place name. */
+  rides: (q = '') => apiJson('GET', `/taxi/rides${qs({ q })}`),
+  /** The server's price for seats on a ride: the whole way, or from `pickup` to `dropoff` on its route. */
+  quote: (journeyId, { seats, pickup, dropoff }) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/quote`, { seats, pickup: point(pickup), dropoff: point(dropoff) }),
+  /** Book seats: held, priced by the server, and a mobile money prompt to `phone`. */
+  book: (journeyId, { seats, pickup, dropoff, phone }) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/bookings`, { seats, pickup: point(pickup), dropoff: point(dropoff), phone }),
   bookings: (scope = 'active') => apiJson('GET', `/taxi/bookings${qs({ scope })}`),
   booking: (bookingId) => apiJson('GET', `/taxi/bookings/${id(bookingId)}`),
   bookingAction: (bookingId, action, body = {}) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/${action}`, body),
 
   // Paying, the trip, trust and safety.
-  confirm: (bookingId, { paymentMethod, phone }) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/confirm`, { payment_method: paymentMethod, phone }),
-  pay: (bookingId, { paymentMethod, phone }) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/pay`, { payment_method: paymentMethod, phone }),
+  /** Send the mobile money prompt again. */
+  pay: (bookingId, phone) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/pay`, { phone }),
   checkPayment: (bookingId) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/payment/check`, {}),
   pickUp: (bookingId, code) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/pick-up`, { code }),
   rate: (bookingId, stars, comment) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/rate`, { stars, comment }),
@@ -73,10 +69,6 @@ export const taxiApi = {
   earnings: () => apiJson('GET', '/taxi/driver/earnings'),
   requestPayout: (amount, phone) => apiJson('POST', '/taxi/driver/payouts', { amount_rwf: amount, phone }),
 
-  // Ride requests (passenger first).
-  createRideRequest: (body) => apiJson('POST', '/taxi/ride-requests', body),
-  rideRequests: () => apiJson('GET', '/taxi/ride-requests'),
-  cancelRideRequest: (requestId) => apiJson('POST', `/taxi/ride-requests/${id(requestId)}/cancel`, {}),
 };
 
 export const adminTaxiApi = {

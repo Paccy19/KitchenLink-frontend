@@ -1372,13 +1372,13 @@ const customerRoutes = [
     return { vendor_types: view, types: view, services: SERVICES.map(({ code, label, description, sellerLabel }) => ({ code, label, description, seller_label: sellerLabel })) };
   }],
   // TAXI is closed in the demo, as on a server without TAXI_ENABLED.
-  ['GET', '/taxi/status', () => ({ open: false, seats_max: 8, contribution_max_rwf: 200000 })],
+  ['GET', '/taxi/status', () => ({ open: false, seats_max: 8, payment_methods: ['mobile_money'], unpaid_minutes: 15 })],
   ...[
     ['GET', '/taxi/driver'], ['POST', '/taxi/driver'], ['GET', '/taxi/driver/journeys'], ['POST', '/taxi/routes/preview'],
     ['POST', '/taxi/journeys'], ['GET', '/taxi/journeys/:id'], ['PATCH', '/taxi/journeys/:id'], ['POST', '/taxi/journeys/:id/publish'],
-    ['POST', '/taxi/journeys/:id/cancel'], ['GET', '/taxi/journeys/:id/ride-requests'], ['POST', '/taxi/journeys/:id/offers'],
-    ['GET', '/taxi/search'], ['POST', '/taxi/journeys/:id/bookings'], ['GET', '/taxi/bookings'], ['GET', '/taxi/bookings/:id'],
-    ['POST', '/taxi/bookings/:id/:action'], ['POST', '/taxi/ride-requests'], ['GET', '/taxi/ride-requests'], ['POST', '/taxi/ride-requests/:id/cancel'],
+    ['POST', '/taxi/journeys/:id/cancel'],
+    ['GET', '/taxi/rides'], ['POST', '/taxi/journeys/:id/quote'], ['POST', '/taxi/journeys/:id/bookings'], ['GET', '/taxi/bookings'], ['GET', '/taxi/bookings/:id'],
+    ['POST', '/taxi/bookings/:id/:action'],
     ['GET', '/admin/taxi/drivers'], ['GET', '/admin/taxi/drivers/:id'], ['POST', '/admin/taxi/drivers/:id/review'],
     ['POST', '/taxi/journeys/:id/start'], ['POST', '/taxi/journeys/:id/location'], ['POST', '/taxi/journeys/:id/complete'],
     ['GET', '/taxi/bookings/:id/messages'], ['POST', '/taxi/bookings/:id/messages'], ['POST', '/taxi/bookings/:id/payment/check'],

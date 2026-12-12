@@ -44,7 +44,8 @@ function Overview() {
       </Card>
       <Card title="Rules (server settings)">
         <ul className="text-sm text-stone-600 space-y-1">
-          <li>Platform fee: {p.platform_fee_percent}% of each contribution.</li>
+          <li>Fares: by road distance, with the delivery fee prices (Settings → Delivery fee). Paid in the app.</li>
+          <li>Platform fee: {p.platform_fee_percent}% of each fare.</li>
           <li>Free cancellation until {p.free_cancel_minutes} minutes before departure; later, {p.late_cancel_fee_percent}% goes to the driver.</li>
           <li>No-show: {p.no_show_fee_percent}% goes to the driver.</li>
           <li>Disputes can be opened up to {p.dispute_window_hours} hours after a ride.</li>
@@ -74,7 +75,7 @@ function Journeys() {
                 <p className="font-bold">{j.reference} · {j.origin.address || 'Start'} → {j.destination.address || 'Destination'}</p>
                 <Badge tone={j.status === 'in_progress' ? 'emerald' : 'slate'}>{j.status}</Badge>
               </div>
-              <p className="text-xs text-stone-500">{j.driver.name} ({j.driver.phone}) · {j.vehicle?.plate_number} · leaves {formatDate(j.departure_at)} · {j.seats_available}/{j.seats_total} seats free · {formatRwf(j.contribution_rwf)} a seat</p>
+              <p className="text-xs text-stone-500">{j.driver.name} ({j.driver.phone}) · {j.vehicle?.plate_number} · leaves {formatDate(j.departure_at)} · {j.seats_available}/{j.seats_total} seats free · {j.price_per_seat_rwf ? `${formatRwf(j.price_per_seat_rwf)} a seat the whole way` : 'not priced'}</p>
               {j.driver_location && <p className="text-xs text-emerald-700">Last position {formatDate(j.driver_location.at)} ({j.driver_location.lat.toFixed(4)}, {j.driver_location.lng.toFixed(4)})</p>}
             </div>
           ))}
@@ -104,7 +105,7 @@ function Bookings() {
                 <p className="font-bold">{b.reference} · {b.passenger.name} with {b.driver.name}</p>
                 <Badge tone={b.status === 'disputed' ? 'rose' : 'slate'}>{b.status_label}</Badge>
               </div>
-              <p className="text-xs text-stone-500">{formatRwf(b.contribution_rwf)} · {b.payment_method || 'not chosen'} · {b.payment_status}{b.paid_rwf ? ` · paid ${formatRwf(b.paid_rwf)}` : ''}{b.refunded_rwf ? ` · refunded ${formatRwf(b.refunded_rwf)}` : ''}</p>
+              <p className="text-xs text-stone-500">{formatRwf(b.total_rwf)} · {b.payment_method || 'not chosen'} · {b.payment_status}{b.paid_rwf ? ` · paid ${formatRwf(b.paid_rwf)}` : ''}{b.refunded_rwf ? ` · refunded ${formatRwf(b.refunded_rwf)}` : ''}</p>
               {b.dispute && <p className="text-xs text-rose-700">{b.dispute.opened_by} disputes: {b.dispute.reason}</p>}
             </button>
           ))}
@@ -132,7 +133,7 @@ function BookingModal({ booking: b, onClose }) {
     <Modal open title={b.reference} onClose={onClose} width="max-w-2xl">
       <div className="space-y-3 text-sm">
         <p>Passenger: <b>{b.passenger.name}</b> ({b.passenger.phone}) · Driver: <b>{b.driver.name}</b> ({b.driver.phone})</p>
-        <p>{b.pickup.label || 'Pickup'} → {b.dropoff.label || 'Drop-off'} · {b.seats} seat(s) · {formatRwf(b.contribution_rwf)}</p>
+        <p>{b.pickup.label || 'Pickup'} → {b.dropoff.label || 'Drop-off'} · {b.seats} seat(s) · {formatRwf(b.total_rwf)}{b.distance_m ? ` · ${(b.distance_m / 1000).toFixed(1)} km` : ''}</p>
         <p>Payment: {b.payment_method || 'not chosen'} · {b.payment_status} · paid {formatRwf(b.paid_rwf)} · fee kept {formatRwf(b.fee_rwf)} · refunded {formatRwf(b.refunded_rwf)} · driver got {formatRwf(b.driver_earning_rwf)}</p>
         {b.rating_by_passenger && <p>Passenger rated {b.rating_by_passenger.stars}★ {b.rating_by_passenger.comment}</p>}
         <Card title="History">
