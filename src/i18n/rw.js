@@ -258,6 +258,8 @@ const customerPhrases = {
   "I'll pick it up": 'Nzaza kubifata',
   'Get it at the kitchen. No delivery cost.': 'Ubifatira ku gikoni. Nta mafaranga y’urugendo.',
   'Eating at the restaurant now? Order from your table': 'Uri muri resitora ubu? Tumiza aho wicaye',
+  "I'm at the restaurant": 'Ndi muri resitora',
+  'Scan the table code or type the table number': 'Skana kode y\'ameza cyangwa wandike nimero y\'ameza',
   'Not at the restaurant? Go back': 'Nturi muri resitora? Subira inyuma',
   'At the restaurant': 'Muri resitora',
   'Get it at': 'Ubifatire kuri',

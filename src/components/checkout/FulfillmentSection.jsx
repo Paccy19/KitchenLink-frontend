@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Bike, MapPin, Plus, Store} from 'lucide-react';
+import { AlertTriangle, Bike, MapPin, Plus, Store, UtensilsCrossed } from 'lucide-react';
 import DineInEntry from './DineInEntry';
 import StepCard from './StepCard';
 import KitchenLocationFields from '../vendor-dashboard/KitchenLocationFields';
@@ -7,6 +7,8 @@ import KitchenLocationFields from '../vendor-dashboard/KitchenLocationFields';
 const FULFILLMENT_OPTIONS = [
   { id: 'delivery', label: 'Bring it to me', hint: 'Someone brings it to you', icon: Bike },
   { id: 'pickup', label: "I'll pick it up", hint: 'Get it at the kitchen. No delivery cost.', icon: Store },
+  // At the restaurant now: scan the table's QR code or type the table and seat numbers.
+  { id: 'dine_in', label: "I'm at the restaurant", hint: 'Scan the table code or type the table number', icon: UtensilsCrossed },
 ];
 // Groceries: the same two ways, worded for a shop (no eating at a table).
 const GROCERY_OPTIONS = [
@@ -145,7 +147,7 @@ export default function FulfillmentSection({
         )
       }
     >
-      <div role="radiogroup" aria-label="How do you get it?" className="grid grid-cols-2 gap-2.5">
+      <div role="radiogroup" aria-label="How do you get it?" className={`grid gap-2.5 ${isGrocery ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-3'}`}>
         {(isGrocery ? GROCERY_OPTIONS : FULFILLMENT_OPTIONS).map((option) => {
           const Icon = option.icon;
           const selected = fulfillment === option.id;
@@ -171,12 +173,6 @@ export default function FulfillmentSection({
           );
         })}
       </div>
-
-      {!isGrocery && (
-        <button type="button" onClick={() => onFulfillmentChange(isDineIn ? 'delivery' : 'dine_in')} className="text-xs font-bold text-[#542813] underline underline-offset-2">
-          {isDineIn ? 'Not at the restaurant? Go back' : 'Eating at the restaurant now? Order from your table'}
-        </button>
-      )}
 
       {isDineIn ? (
         <DineInEntry activeVendor={activeVendor} />

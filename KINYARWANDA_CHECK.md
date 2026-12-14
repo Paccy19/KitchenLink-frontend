@@ -4631,3 +4631,10 @@ New phrases, not yet checked by a native speaker.
 | What customers pay. | Icyo abakiriya bishyura. |
 | Give the product a name. | Ha igicuruzwa izina. |
 | Add a price, or choose Draft under More details. | Shyiraho igiciro, cyangwa uhitemo Draft muri Ibindi bisobanuro. |
+
+## Checkout: eating at the restaurant
+
+| English | Kinyarwanda |
+| --- | --- |
+| I'm at the restaurant | Ndi muri resitora |
+| Scan the table code or type the table number | Skana kode y'ameza cyangwa wandike nimero y'ameza |
