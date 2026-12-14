@@ -4605,3 +4605,29 @@ New phrases, not yet checked by a native speaker.
 | Leaves TIME | Ihaguruka TIME |  |
 | Start: PLACE / End: PLACE | Intangiriro: PLACE / Iherezo: PLACE |  |
 | N ended booking(s) (cancelled or not paid in time). | Imyanya N yarangiye (yahagaritswe cyangwa ntiyishyuwe ku gihe). |  |
+
+## Taxi: driver application (short form)
+
+| English | Kinyarwanda |
+| --- | --- |
+| Your car | Imodoka yawe |
+| Car | Imodoka |
+| Colour | Ibara |
+| Plate number | Purake |
+| Passenger seats | Imyanya y'abagenzi |
+| Driving licence | Uruhushya rwo gutwara |
+| Send my changes | Ohereza ibyo nahinduye |
+| A photo or PDF. Only KitchenLink sees it. | Ifoto cyangwa PDF. KitchenLink yonyine ni yo iyibona. |
+| Sent. KitchenLink will check your licence. | Byoherejwe. KitchenLink izagenzura uruhushya rwawe. |
+| We check your licence and your car before you can take passengers. You will get a notification. | Tugenzura uruhushya rwawe n'imodoka yawe mbere y'uko utwara abagenzi. Uzabona ubutumwa. |
+
+## Shop: product form (short form)
+
+| English | Kinyarwanda |
+| --- | --- |
+| How many you have now (optional) | Ingano ufite ubu (si ngombwa) |
+| More details (optional) | Ibindi bisobanuro (si ngombwa) |
+| Category, description, barcode, cost price, VAT, promotion, options and more. | Icyiciro, ibisobanuro, barcode, igiciro waguzeho, TVA, poromosiyo, amahitamo n'ibindi. |
+| What customers pay. | Icyo abakiriya bishyura. |
+| Give the product a name. | Ha igicuruzwa izina. |
+| Add a price, or choose Draft under More details. | Shyiraho igiciro, cyangwa uhitemo Draft muri Ibindi bisobanuro. |

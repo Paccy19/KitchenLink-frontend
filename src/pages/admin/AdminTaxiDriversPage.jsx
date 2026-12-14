@@ -48,7 +48,7 @@ export default function AdminTaxiDriversPage() {
                 <p className="font-bold text-gray-900">{d.full_name}</p>
                 <Badge tone={tone(d.status)}>{STATUSES.find((s) => s[0] === d.status)?.[1]}</Badge>
               </div>
-              <p className="text-xs text-stone-500">{d.phone} · {d.vehicle.make} {d.vehicle.model} · {d.vehicle.plate_number}</p>
+              <p className="text-xs text-stone-500">{d.phone} · {[d.vehicle.make, d.vehicle.model].filter(Boolean).join(' ')} · {d.vehicle.plate_number}</p>
               <p className="text-xs text-stone-400 mt-1">Applied {formatDate(d.created_at)}</p>
             </button>
           ))}
@@ -91,8 +91,8 @@ function DriverModal({ driverId, onClose }) {
           <Card title="Identity">
             <dl className="grid sm:grid-cols-2 gap-2 text-sm">
               <div><dt className="text-stone-500 text-xs">Phone</dt><dd className="font-bold">{d.phone}</dd></div>
-              <div><dt className="text-stone-500 text-xs">National ID</dt><dd className="font-bold">{d.national_id_number}</dd></div>
-              <div><dt className="text-stone-500 text-xs">Licence</dt><dd className="font-bold">{d.licence_number} · until {formatDate(d.licence_expiry, { withTime: false })}</dd></div>
+              {d.national_id_number && <div><dt className="text-stone-500 text-xs">National ID</dt><dd className="font-bold">{d.national_id_number}</dd></div>}
+              {d.licence_number && <div><dt className="text-stone-500 text-xs">Licence</dt><dd className="font-bold">{d.licence_number}{d.licence_expiry ? ` · until ${formatDate(d.licence_expiry, { withTime: false })}` : ''}</dd></div>}
               <div><dt className="text-stone-500 text-xs">Journeys</dt><dd className="font-bold">{d.journeys}</dd></div>
             </dl>
           </Card>

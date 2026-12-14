@@ -774,7 +774,8 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
     stock: 0,
     low_stock_threshold: product.low_stock_threshold ?? 0,
     is_featured: product.is_featured || false,
-    status: product.status || 'draft',
+    // A new product goes straight into the store; Draft and Archived are under More details.
+    status: product.status || 'published',
   });
   const [variants, setVariants] = useState((product.variants || []).map((v) => ({ ...v, price_rwf: v.regular_price_rwf ?? v.price_rwf, promo_price_rwf: v.promo_price_rwf ?? '', cost_price_rwf: v.cost_price_rwf ?? '', barcode: v.barcode || '' })));
   const [file, setFile] = useState(null);
@@ -797,6 +798,9 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
   const setVariant = (i, key, value) => setVariants((list) => list.map((v, j) => (j === i ? { ...v, [key]: value } : v)));
   const save = () => action.run('s', async () => {
     const byMeasure = MEASURES.includes(form.unit);
+    if (!String(form.name).trim()) throw new Error('Give the product a name.');
+    const priced = variants.length ? true : Number(byMeasure ? form.unit_price_rwf : form.price_rwf) > 0;
+    if (form.status === 'published' && !priced) throw new Error('Add a price, or choose Draft under More details.');
     const { unit_price_rwf: perUnit, barcode, cost_price_rwf: cost, tax_rate_percent: tax, promo_price_rwf: promo, promo_starts_at: starts, promo_ends_at: ends, ...rest } = form;
     const moneyOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
     const body = {
@@ -834,22 +838,7 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
     <Modal title={isNew ? 'New product' : `Edit ${product.name}`} onClose={onClose} wide>
       <div className="space-y-3">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Name" hint="The only thing you must fill in."><input className={inputClass} value={form.name} onChange={set('name')} placeholder="Espresso machine" /></Field>
-          <Field label="Category (optional)">
-            {newCategory === null ? (
-              <select className={inputClass} value={form.category_id} onChange={pickCategory}>
-                <option value="">No category</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                <option value={NEW_CATEGORY}>+ New category…</option>
-              </select>
-            ) : (
-              <div className="flex gap-2">
-                <input className={inputClass} autoFocus aria-label="New category name" placeholder="e.g. Coffee beans" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newCategory.trim()) { e.preventDefault(); addCategory(); } }} />
-                <Button className="!py-2" busy={action.busy === 'cat'} disabled={!newCategory.trim()} onClick={addCategory}>Add</Button>
-                <Button variant="secondary" className="!py-2" onClick={() => setNewCategory(null)}>Cancel</Button>
-              </div>
-            )}
-          </Field>
+          <Field label="Name"><input className={inputClass} value={form.name} onChange={set('name')} placeholder="Espresso machine" /></Field>
           <Field label="Sold by" hint={`Customers buy it in steps of ${stepText(form.unit, form.unit_amount)}.`}>
             <div className="flex gap-2">
               <input className={`${inputClass} w-24`} type="number" min="0" step="any" aria-label="Step" value={form.unit_amount} onChange={set('unit_amount')} />
@@ -861,76 +850,96 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
           {MEASURES.includes(form.unit) && !variants.length ? (
             <Field label={`Price per ${form.unit} (RWF)`} hint="The price of each step is worked out from this."><input className={inputClass} type="number" min="0" value={form.unit_price_rwf} onChange={set('unit_price_rwf')} /></Field>
           ) : (
-            <Field label={form.unit === 'piece' && Number(form.unit_amount) === 1 ? 'Price (RWF)' : `Price per ${stepText(form.unit, form.unit_amount)} (RWF)`} hint={variants.length ? 'Each option below has its own price.' : 'Needed before it shows in the store; a draft can wait.'}><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
+            <Field label={form.unit === 'piece' && Number(form.unit_amount) === 1 ? 'Price (RWF)' : `Price per ${stepText(form.unit, form.unit_amount)} (RWF)`} hint={variants.length ? 'Each option below has its own price.' : 'What customers pay.'}><input className={inputClass} type="number" min="0" value={form.price_rwf} onChange={set('price_rwf')} /></Field>
           )}
-          <Field label="Brand (optional)"><input className={inputClass} value={form.brand} onChange={set('brand')} /></Field>
-          <Field label="SKU (optional)"><input className={inputClass} value={form.sku} onChange={set('sku')} disabled={!isNew && !may.barcode} /></Field>
-          {(may.barcode || form.barcode) && <Field label="Barcode (optional)" hint="Scan or type the number on the pack."><input className={inputClass} inputMode="numeric" value={form.barcode} onChange={set('barcode')} disabled={!may.barcode} /></Field>}
-          {may.cost && !variants.length && <Field label={`Cost price per ${stepText(form.unit, form.unit_amount)} (RWF, optional)`} hint="What it costs you. Customers never see it."><input className={inputClass} type="number" min="0" value={form.cost_price_rwf} onChange={set('cost_price_rwf')} disabled={!may.editCost} /></Field>}
-          {may.tax && (
-            <Field label="VAT included in the price">
-              <select className={inputClass} value={String(form.tax_rate_percent)} onChange={set('tax_rate_percent')}>
-                <option value="0">None (exempt)</option><option value="18">18% VAT</option>
-                {![0, 18].includes(Number(form.tax_rate_percent)) && <option value={String(form.tax_rate_percent)}>{form.tax_rate_percent}%</option>}
-              </select>
-            </Field>
-          )}
-          <Field label="Shown in the store">
-            <select className={inputClass} value={form.status} onChange={set('status')}>
-              <option value="draft">Draft (hidden)</option><option value="published">In the store</option><option value="archived">Archived</option>
-            </select>
-          </Field>
+          {form.track_stock && isNew && !variants.length && <Field label="How many you have now (optional)" hint={form.unit !== 'piece' || Number(form.unit_amount) !== 1 ? `Counted in steps of ${stepText(form.unit, form.unit_amount)}.` : undefined}><input className={inputClass} type="number" min="0" value={form.stock} onChange={set('stock')} /></Field>}
         </div>
-        <Field label="Description (optional)"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field>
         <Field label={product.image_url ? 'Replace the main photo' : 'Main photo (optional)'}>
           <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm" />
         </Field>
-        <div className="flex flex-wrap gap-4">
-          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.track_stock} onChange={set('track_stock')} /> Count stock</label>
-          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.is_featured} onChange={set('is_featured')} /> Featured</label>
-        </div>
-        {may.promo && (
-          <div className="rounded-2xl border border-stone-200 p-3 space-y-2">
-            <p className="font-bold text-sm">Promotion (optional)</p>
-            <p className="text-xs text-stone-500">A lower price between two dates. Customers see the regular price crossed out. Leave a date empty to start now or never end.</p>
-            <div className="grid sm:grid-cols-3 gap-3">
-              {!variants.length && <Field label="Promotional price (RWF)"><input className={inputClass} type="number" min="0" value={form.promo_price_rwf} onChange={set('promo_price_rwf')} /></Field>}
-              <Field label="From"><input className={inputClass} type="datetime-local" value={form.promo_starts_at} onChange={set('promo_starts_at')} /></Field>
-              <Field label="Until"><input className={inputClass} type="datetime-local" value={form.promo_ends_at} onChange={set('promo_ends_at')} /></Field>
-            </div>
-            {variants.length > 0 && <p className="text-xs text-stone-500">Each option below takes its own promotional price.</p>}
-          </div>
-        )}
-        {form.track_stock && (
-          <div className="grid sm:grid-cols-2 gap-3">
-            {isNew && !variants.length && <Field label="Opening stock (optional)" hint={form.unit !== 'piece' || Number(form.unit_amount) !== 1 ? `Counted in steps of ${stepText(form.unit, form.unit_amount)}.` : undefined}><input className={inputClass} type="number" min="0" value={form.stock} onChange={set('stock')} /></Field>}
-            <Field label="Warn me at (low stock, optional)"><input className={inputClass} type="number" min="0" value={form.low_stock_threshold} onChange={set('low_stock_threshold')} /></Field>
-          </div>
-        )}
-        <div className="rounded-2xl border border-stone-200 p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="font-bold text-sm">Options (optional: size, colour, model…)</p>
-            <Button variant="soft" className="!py-1 !text-xs" onClick={() => setVariants([...variants, blankVariant()])}><Plus className="w-3.5 h-3.5" /> Add option</Button>
-          </div>
-          {!variants.length && <p className="text-xs text-stone-400">None: the product has one price and one stock count.</p>}
-          {variants.map((v, i) => (
-            <div key={v.id || i} className="grid grid-cols-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 items-end">
-              <Field label="Option"><input className={inputClass} value={v.name} onChange={(e) => setVariant(i, 'name', e.target.value)} placeholder="Large / Black" /></Field>
-              <Field label="SKU"><input className={inputClass} value={v.sku} onChange={(e) => setVariant(i, 'sku', e.target.value)} /></Field>
-              <Field label="Price"><input className={inputClass} type="number" min="0" value={v.price_rwf} onChange={(e) => setVariant(i, 'price_rwf', e.target.value)} /></Field>
-              <Field label={v.id ? 'Stock (use Stock)' : 'Stock'}><input className={inputClass} type="number" min="0" value={v.stock} disabled={Boolean(v.id)} onChange={(e) => setVariant(i, 'stock', e.target.value)} /></Field>
-              <Button variant="danger" className="!py-2 !px-2.5" aria-label="Remove option" onClick={() => setVariants(variants.filter((_, j) => j !== i))}><Minus className="w-3.5 h-3.5" /></Button>
-              {(may.barcode || may.cost || may.promo) && (
-                <div className="col-span-2 sm:col-span-5 grid grid-cols-3 gap-2 pb-2 border-b border-stone-100">
-                  {may.barcode && <Field label="Barcode"><input className={inputClass} inputMode="numeric" value={v.barcode} onChange={(e) => setVariant(i, 'barcode', e.target.value)} /></Field>}
-                  {may.cost && <Field label="Cost price"><input className={inputClass} type="number" min="0" value={v.cost_price_rwf} disabled={!may.editCost} onChange={(e) => setVariant(i, 'cost_price_rwf', e.target.value)} /></Field>}
-                  {may.promo && <Field label="Promo price"><input className={inputClass} type="number" min="0" value={v.promo_price_rwf} onChange={(e) => setVariant(i, 'promo_price_rwf', e.target.value)} /></Field>}
-                </div>
+        {/* Everything else is optional: kept here so shops that use barcodes, VAT, promotions or options still can. */}
+        <details className="rounded-2xl border border-stone-200 p-3">
+          <summary className="cursor-pointer text-sm font-bold text-stone-700">More details (optional)</summary>
+          <p className="mt-1 text-xs text-stone-500">Category, description, barcode, cost price, VAT, promotion, options and more.</p>
+          <div className="mt-3 space-y-3">
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Field label="Category (optional)">
+                {newCategory === null ? (
+                  <select className={inputClass} value={form.category_id} onChange={pickCategory}>
+                    <option value="">No category</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    <option value={NEW_CATEGORY}>+ New category…</option>
+                  </select>
+                ) : (
+                  <div className="flex gap-2">
+                    <input className={inputClass} autoFocus aria-label="New category name" placeholder="e.g. Coffee beans" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && newCategory.trim()) { e.preventDefault(); addCategory(); } }} />
+                    <Button className="!py-2" busy={action.busy === 'cat'} disabled={!newCategory.trim()} onClick={addCategory}>Add</Button>
+                    <Button variant="secondary" className="!py-2" onClick={() => setNewCategory(null)}>Cancel</Button>
+                  </div>
+                )}
+              </Field>
+              <Field label="Brand (optional)"><input className={inputClass} value={form.brand} onChange={set('brand')} /></Field>
+              <Field label="SKU (optional)"><input className={inputClass} value={form.sku} onChange={set('sku')} disabled={!isNew && !may.barcode} /></Field>
+              {(may.barcode || form.barcode) && <Field label="Barcode (optional)" hint="Scan or type the number on the pack."><input className={inputClass} inputMode="numeric" value={form.barcode} onChange={set('barcode')} disabled={!may.barcode} /></Field>}
+              {may.cost && !variants.length && <Field label={`Cost price per ${stepText(form.unit, form.unit_amount)} (RWF, optional)`} hint="What it costs you. Customers never see it."><input className={inputClass} type="number" min="0" value={form.cost_price_rwf} onChange={set('cost_price_rwf')} disabled={!may.editCost} /></Field>}
+              {may.tax && (
+                <Field label="VAT included in the price">
+                  <select className={inputClass} value={String(form.tax_rate_percent)} onChange={set('tax_rate_percent')}>
+                    <option value="0">None (exempt)</option><option value="18">18% VAT</option>
+                    {![0, 18].includes(Number(form.tax_rate_percent)) && <option value={String(form.tax_rate_percent)}>{form.tax_rate_percent}%</option>}
+                  </select>
+                </Field>
               )}
+              <Field label="Shown in the store">
+                <select className={inputClass} value={form.status} onChange={set('status')}>
+                  <option value="draft">Draft (hidden)</option><option value="published">In the store</option><option value="archived">Archived</option>
+                </select>
+              </Field>
+              {form.track_stock && <Field label="Warn me at (low stock, optional)"><input className={inputClass} type="number" min="0" value={form.low_stock_threshold} onChange={set('low_stock_threshold')} /></Field>}
             </div>
-          ))}
-        </div>
-        {!isNew && <ProductImages product={product} />}
+            <Field label="Description (optional)"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.track_stock} onChange={set('track_stock')} /> Count stock</label>
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.is_featured} onChange={set('is_featured')} /> Featured</label>
+            </div>
+            {may.promo && (
+              <div className="rounded-2xl border border-stone-200 p-3 space-y-2">
+                <p className="font-bold text-sm">Promotion (optional)</p>
+                <p className="text-xs text-stone-500">A lower price between two dates. Customers see the regular price crossed out. Leave a date empty to start now or never end.</p>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {!variants.length && <Field label="Promotional price (RWF)"><input className={inputClass} type="number" min="0" value={form.promo_price_rwf} onChange={set('promo_price_rwf')} /></Field>}
+                  <Field label="From"><input className={inputClass} type="datetime-local" value={form.promo_starts_at} onChange={set('promo_starts_at')} /></Field>
+                  <Field label="Until"><input className={inputClass} type="datetime-local" value={form.promo_ends_at} onChange={set('promo_ends_at')} /></Field>
+                </div>
+                {variants.length > 0 && <p className="text-xs text-stone-500">Each option below takes its own promotional price.</p>}
+              </div>
+            )}
+            <div className="rounded-2xl border border-stone-200 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="font-bold text-sm">Options (optional: size, colour, model…)</p>
+                <Button variant="soft" className="!py-1 !text-xs" onClick={() => setVariants([...variants, blankVariant()])}><Plus className="w-3.5 h-3.5" /> Add option</Button>
+              </div>
+              {!variants.length && <p className="text-xs text-stone-400">None: the product has one price and one stock count.</p>}
+              {variants.map((v, i) => (
+                <div key={v.id || i} className="grid grid-cols-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 items-end">
+                  <Field label="Option"><input className={inputClass} value={v.name} onChange={(e) => setVariant(i, 'name', e.target.value)} placeholder="Large / Black" /></Field>
+                  <Field label="SKU"><input className={inputClass} value={v.sku} onChange={(e) => setVariant(i, 'sku', e.target.value)} /></Field>
+                  <Field label="Price"><input className={inputClass} type="number" min="0" value={v.price_rwf} onChange={(e) => setVariant(i, 'price_rwf', e.target.value)} /></Field>
+                  <Field label={v.id ? 'Stock (use Stock)' : 'Stock'}><input className={inputClass} type="number" min="0" value={v.stock} disabled={Boolean(v.id)} onChange={(e) => setVariant(i, 'stock', e.target.value)} /></Field>
+                  <Button variant="danger" className="!py-2 !px-2.5" aria-label="Remove option" onClick={() => setVariants(variants.filter((_, j) => j !== i))}><Minus className="w-3.5 h-3.5" /></Button>
+                  {(may.barcode || may.cost || may.promo) && (
+                    <div className="col-span-2 sm:col-span-5 grid grid-cols-3 gap-2 pb-2 border-b border-stone-100">
+                      {may.barcode && <Field label="Barcode"><input className={inputClass} inputMode="numeric" value={v.barcode} onChange={(e) => setVariant(i, 'barcode', e.target.value)} /></Field>}
+                      {may.cost && <Field label="Cost price"><input className={inputClass} type="number" min="0" value={v.cost_price_rwf} disabled={!may.editCost} onChange={(e) => setVariant(i, 'cost_price_rwf', e.target.value)} /></Field>}
+                      {may.promo && <Field label="Promo price"><input className={inputClass} type="number" min="0" value={v.promo_price_rwf} onChange={(e) => setVariant(i, 'promo_price_rwf', e.target.value)} /></Field>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            {!isNew && <ProductImages product={product} />}
+          </div>
+        </details>
         <ErrorNote message={action.error} />
         <Button className="w-full" busy={action.busy === 's'} onClick={save}>Save</Button>
       </div>

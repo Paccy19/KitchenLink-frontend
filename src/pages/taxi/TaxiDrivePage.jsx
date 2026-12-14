@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/common/Toast';
 
 /**
- * Drive: become a driver (licence, ID, car, checked by KitchenLink), then
+ * Drive: become a driver (licence and car, checked by KitchenLink), then
  * post the rides you are already making; passengers book and pay in the app.
  */
 export default function TaxiDrivePage() {
@@ -34,7 +34,7 @@ function Drive() {
     return (
       <div className="rounded-3xl bg-white border border-stone-200 p-6 space-y-2">
         <p className="flex items-center gap-2 font-extrabold text-gray-900"><Clock className="w-5 h-5 text-amber-600" /> KitchenLink is checking your documents</p>
-        <p className="text-sm text-stone-500">We check your licence, your ID and your car before you can take passengers. You will get a notification.</p>
+        <p className="text-sm text-stone-500">We check your licence and your car before you can take passengers. You will get a notification.</p>
         <button type="button" onClick={() => setEditing(true)} className="text-sm font-bold text-[#b5652b]">Change my details</button>
       </div>
     );
@@ -51,7 +51,7 @@ function Journeys({ driver }) {
   return (
     <div className="space-y-4">
       <div className="rounded-3xl bg-white border border-stone-200 p-4 flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-bold text-gray-900"><BadgeCheck className="w-5 h-5 text-emerald-600" /> Verified driver · {driver.vehicle.make} {driver.vehicle.model} · {driver.vehicle.plate_number}</p>
+        <p className="flex items-center gap-2 text-sm font-bold text-gray-900"><BadgeCheck className="w-5 h-5 text-emerald-600" /> Verified driver · {[driver.vehicle.make, driver.vehicle.model].filter(Boolean).join(' ')} · {driver.vehicle.plate_number}</p>
         <div className="flex flex-wrap gap-2">
           <Link to="/taxi/drive/earnings" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-100 font-bold text-sm">My earnings</Link>
           <Link to="/taxi/drive/new" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm"><Plus className="w-4 h-4" /> Publish a journey</Link>
@@ -82,45 +82,33 @@ function Journeys({ driver }) {
   );
 }
 
-const DOCS = [
-  ['licence', 'Driving licence', true],
-  ['national_id', 'National ID', true],
-  ['vehicle_registration', 'Vehicle registration (carte jaune)', true],
-  ['insurance', 'Insurance (optional)', false],
-  ['profile_photo', 'Your photo (passengers see it)', false],
-];
-
+/**
+ * The driver application, kept short: a photo of the driving licence and the
+ * car (name, colour, plate, seats). The name and phone come from the account.
+ */
 function DriverApplication({ driver, onDone }) {
   const toast = useToast();
   const client = useQueryClient();
   const [form, setForm] = useState(() => ({
-    full_name: driver?.full_name || '',
-    national_id_number: driver?.national_id_number || '',
-    licence_number: driver?.licence_number || '',
-    licence_expiry: driver?.licence_expiry ? String(driver.licence_expiry).slice(0, 10) : '',
-    make: driver?.vehicle?.make || '',
-    model: driver?.vehicle?.model || '',
+    make: [driver?.vehicle?.make, driver?.vehicle?.model].filter(Boolean).join(' '),
     colour: driver?.vehicle?.colour || '',
     plate_number: driver?.vehicle?.plate_number || '',
-    year: driver?.vehicle?.year || '',
     seats: driver?.vehicle?.seats || 3,
   }));
-  const [files, setFiles] = useState({});
+  const [licence, setLicence] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const has = (kind) => (driver?.documents || []).some((d) => d.kind === kind);
+  const hasLicence = (driver?.documents || []).some((d) => d.kind === 'licence');
 
   const submit = async (event) => {
     event.preventDefault();
     const body = new FormData();
-    ['full_name', 'national_id_number', 'licence_number'].forEach((k) => body.append(k, form[k]));
-    body.append('licence_expiry', form.licence_expiry ? new Date(`${form.licence_expiry}T12:00:00`).toISOString() : '');
-    body.append('vehicle', JSON.stringify({ make: form.make, model: form.model, colour: form.colour, plate_number: form.plate_number, year: form.year || null, seats: Number(form.seats) }));
-    Object.entries(files).forEach(([k, file]) => file && body.append(k, file));
+    body.append('vehicle', JSON.stringify({ make: form.make, colour: form.colour, plate_number: form.plate_number, seats: Number(form.seats) }));
+    if (licence) body.append('licence', licence);
     setBusy(true);
     try {
       await taxiApi.applyDriver(body);
-      toast.success('Sent. KitchenLink will check your documents.');
+      toast.success('Sent. KitchenLink will check your licence.');
       client.invalidateQueries({ queryKey: ['taxi', 'driver'] });
       onDone();
     } catch (e) {
@@ -141,22 +129,11 @@ function DriverApplication({ driver, onDone }) {
     <form onSubmit={submit} className="rounded-3xl bg-white border border-stone-200 p-5 space-y-5 max-w-3xl">
       {driver?.status === 'rejected' && <p className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">KitchenLink asked for changes: {driver.rejection_reason}</p>}
       <div>
-        <h2 className="font-extrabold text-gray-900">About you</h2>
-        <div className="mt-3 grid sm:grid-cols-2 gap-3">
-          {input('full_name', 'Full name (as on your ID)', { required: true, minLength: 3 })}
-          {input('national_id_number', 'National ID number (16 digits)', { required: true, inputMode: 'numeric', pattern: '[0-9 ]{16,20}' })}
-          {input('licence_number', 'Driving licence number', { required: true, minLength: 5 })}
-          {input('licence_expiry', 'Licence valid until', { required: true, type: 'date' })}
-        </div>
-      </div>
-      <div>
         <h2 className="font-extrabold text-gray-900">Your car</h2>
-        <div className="mt-3 grid sm:grid-cols-3 gap-3">
-          {input('make', 'Make', { required: true, placeholder: 'Toyota' })}
-          {input('model', 'Model', { required: true, placeholder: 'Corolla' })}
-          {input('colour', 'Colour', { placeholder: 'Silver' })}
+        <div className="mt-3 grid sm:grid-cols-2 gap-3">
+          {input('make', 'Car', { required: true, placeholder: 'Toyota Corolla' })}
+          {input('colour', 'Colour', { required: true, placeholder: 'Silver' })}
           {input('plate_number', 'Plate number', { required: true, placeholder: 'RAB 123 C' })}
-          {input('year', 'Year', { type: 'number', min: 1980, max: new Date().getFullYear() + 1 })}
           <label className="block">
             <span className="block text-xs font-bold text-stone-500 mb-1">Passenger seats</span>
             <select value={form.seats} onChange={set('seats')} className="w-full rounded-2xl border border-stone-200 px-3 py-3 text-sm bg-white">
@@ -165,24 +142,17 @@ function DriverApplication({ driver, onDone }) {
           </label>
         </div>
       </div>
-      <div>
-        <h2 className="font-extrabold text-gray-900 flex items-center gap-2"><FileCheck2 className="w-5 h-5 text-[#b5652b]" /> Documents</h2>
-        <p className="text-xs text-stone-500">Photos or PDFs. Only KitchenLink sees your documents.</p>
-        <div className="mt-3 grid sm:grid-cols-2 gap-3">
-          {DOCS.map(([kind, label, required]) => (
-            <label key={kind} className="block rounded-2xl border border-dashed border-stone-300 p-3">
-              <span className="block text-xs font-bold text-stone-600">{label}{has(kind) ? ' · sent' : ''}</span>
-              <input
-                type="file"
-                accept={kind === 'profile_photo' ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,application/pdf'}
-                required={required && !has(kind)}
-                onChange={(e) => setFiles((f) => ({ ...f, [kind]: e.target.files?.[0] || null }))}
-                className="mt-1 block w-full text-xs"
-              />
-            </label>
-          ))}
-        </div>
-      </div>
+      <label className="block rounded-2xl border border-dashed border-stone-300 p-3">
+        <span className="flex items-center gap-2 text-sm font-bold text-gray-900"><FileCheck2 className="w-5 h-5 text-[#b5652b]" /> Driving licence{hasLicence ? ' · sent' : ''}</span>
+        <span className="block text-xs text-stone-500">A photo or PDF. Only KitchenLink sees it.</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          required={!hasLicence}
+          onChange={(e) => setLicence(e.target.files?.[0] || null)}
+          className="mt-2 block w-full text-xs"
+        />
+      </label>
       <button type="submit" disabled={busy} className="px-5 py-3 rounded-2xl bg-[#2b1206] text-white font-bold text-sm disabled:opacity-60">{busy ? 'Sending…' : driver ? 'Send my changes' : 'Send for verification'}</button>
     </form>
   );
