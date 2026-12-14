@@ -34,7 +34,7 @@ export default function ServiceHero({
   return (
     <section aria-label={label} className={`relative overflow-hidden rounded-[2.25rem] border ${tones.section}`}>
       <div aria-hidden="true" className={`absolute -left-24 -top-24 w-80 h-80 rounded-full ${tones.glow}`} />
-      <div className="relative grid md:grid-cols-[1.05fr_1fr] items-center gap-6 px-5 sm:px-10 lg:px-14 py-6 md:py-14">
+      <div className={`relative grid ${photo ? 'md:grid-cols-[1.05fr_1fr]' : ''} items-center gap-6 px-5 sm:px-10 lg:px-14 py-6 md:py-14`}>
         <div className="kl-rise min-w-0">
           <h1 className="font-display text-[32px] leading-[1.05] sm:text-6xl lg:text-[68px] text-[#2b1206]">
             {question}
@@ -46,7 +46,7 @@ export default function ServiceHero({
         </div>
 
         {/* The picture only where there is room for it (not on phones: the action first). */}
-        <div className="relative min-w-0 hidden md:block h-[480px]">
+        {photo && <div className="relative min-w-0 hidden md:block h-[480px]">
           <div ref={arch} className="absolute inset-x-6 sm:inset-x-10 md:inset-x-4 top-0 bottom-0 will-change-transform">
             <div className="h-full rounded-t-[999px] rounded-b-[2.5rem] overflow-hidden bg-[#2b1206] shadow-[0_40px_80px_-40px_rgba(43,18,6,0.6)]">
               <picture>
@@ -65,7 +65,7 @@ export default function ServiceHero({
               <HeroBadge {...badge} />
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </section>
   );

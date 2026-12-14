@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Flag, Phone, Share2, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Flag, Phone, PhoneCall, Share2, ShieldAlert } from 'lucide-react';
 import TaxiShell, { DriverBadge, SignInFirst, rwf, timeText } from '../../components/taxi/TaxiShell';
 import TaxiRouteMap from '../../components/taxi/TaxiRouteMap';
 import { ChatPanel, PaymentDialog, RateDialog, ReportDialog, TaxiDialog } from '../../components/taxi/TaxiTrust';
@@ -69,7 +69,7 @@ function Booking() {
     const msg = fee > 0 ? `Cancelling now costs ${rwf(fee)} (it goes to the driver). Why are you cancelling?` : 'Why are you cancelling? (optional)';
     const reason = window.prompt(msg);
     if (reason === null) return;
-    run('cancel', () => taxiApi.bookingAction(b.id, 'cancel', { reason }), 'Seat cancelled.').catch(() => null);
+    run('cancel', () => taxiApi.bookingAction(b.id, 'cancel', { reason }), hire ? 'Cancelled.' : 'Seat cancelled.').catch(() => null);
   };
   const dispute = () => {
     const reason = window.prompt('What went wrong? KitchenLink will look at it (at least 10 characters).');
@@ -84,6 +84,7 @@ function Booking() {
   }, 'Link ready: send it to someone you trust.').catch(() => null);
 
   const live = ['confirmed', 'driver_arriving', 'picked_up'].includes(b.status);
+  const hire = ['taxi', 'move'].includes(b.service);
   const has = (action) => b.allowed_actions.includes(action);
 
   return (
@@ -106,7 +107,7 @@ function Booking() {
             <div className="flex justify-between gap-3"><dt className="text-stone-500">Drop-off</dt><dd className="font-bold text-right">{b.dropoff.label || 'Your point'}</dd></div>
             {b.eta_pickup && live && <div className="flex justify-between gap-3"><dt className="text-stone-500">Driver at your pickup</dt><dd className="font-bold">{timeText(b.eta_pickup)}</dd></div>}
             {j?.vehicle?.plate_number && ['confirmed', 'driver_arriving', 'picked_up'].includes(b.status) && <div className="flex justify-between gap-3"><dt className="text-stone-500">Car</dt><dd className="font-bold">{[j.vehicle.colour, j.vehicle.make, j.vehicle.model].filter(Boolean).join(' ')} · {j.vehicle.plate_number}</dd></div>}
-            <div className="flex justify-between gap-3"><dt className="text-stone-500">Seats</dt><dd className="font-bold">{b.seats}</dd></div>
+            {!hire && <div className="flex justify-between gap-3"><dt className="text-stone-500">Seats</dt><dd className="font-bold">{b.seats}</dd></div>}
             {b.distance_m > 0 && <div className="flex justify-between gap-3"><dt className="text-stone-500">Distance</dt><dd className="font-bold">{formatMeters(b.distance_m)}</dd></div>}
             <div className="flex justify-between gap-3 border-t border-stone-100 pt-2"><dt className="font-bold">Fare</dt><dd className="font-black text-[#2b1206]">{rwf(b.total_rwf)}</dd></div>
             {b.payment_method && <div className="flex justify-between gap-3"><dt className="text-stone-500">Payment</dt><dd className="font-bold text-right">{PAYMENT_LABEL[b.payment_status] || b.payment_status}</dd></div>}
@@ -122,7 +123,7 @@ function Booking() {
           <div className="flex flex-wrap gap-2 pt-1">
             {has('pay') && <button type="button" onClick={() => setDialog('pay')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Pay</button>}
             {has('rate') && <button type="button" onClick={() => setDialog('rate')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Rate your driver</button>}
-            {has('cancel') && <button type="button" disabled={Boolean(busy)} onClick={cancel} className="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 font-bold text-sm">Cancel my seat{b.cancellation_fee_rwf ? ` (${rwf(b.cancellation_fee_rwf)} fee)` : ''}</button>}
+            {has('cancel') && <button type="button" disabled={Boolean(busy)} onClick={cancel} className="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 font-bold text-sm">{hire ? 'Cancel' : 'Cancel my seat'}{b.cancellation_fee_rwf ? ` (${rwf(b.cancellation_fee_rwf)} fee)` : ''}</button>}
             {has('dispute') && <button type="button" disabled={Boolean(busy)} onClick={dispute} className="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-sm">Something went wrong</button>}
           </div>
         </div>
@@ -131,6 +132,9 @@ function Booking() {
           <div className="rounded-3xl bg-white border border-stone-200 p-4 flex flex-wrap gap-2">
             <button type="button" onClick={share} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 font-bold text-xs"><Share2 className="w-4 h-4" /> Share my ride</button>
             <button type="button" onClick={() => setDialog('report')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 font-bold text-xs"><Flag className="w-4 h-4" /> Report</button>
+            {b.driver_phone && (
+              <a href={`tel:${b.driver_phone}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs"><PhoneCall className="w-4 h-4" /> Call the driver</a>
+            )}
             <button type="button" onClick={() => setDialog('sos')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 text-white font-bold text-xs"><ShieldAlert className="w-4 h-4" /> SOS</button>
           </div>
         )}

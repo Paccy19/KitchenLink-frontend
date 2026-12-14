@@ -411,6 +411,23 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
         products: list.map((x) => productView(x)),
       };
     }],
+    // MARKETPLACE: every kitchen store's published products (grocery shops have Groceries).
+    ['GET', '/marketplace/products', (r) => {
+      const q = Object.fromEntries(r.query || []);
+      const term = String(q.q || '').trim().toLowerCase();
+      const kitchens = new Map((getState().vendors || []).filter((v) => v.status === 'approved' && serviceOfType(v.vendor_type) !== 'grocery' && resolve(v.id).store?.active).map((v) => [v.id, v]));
+      let list = db().products.filter((x) => kitchens.has(x.vendor_id) && x.status === 'published');
+      if (term.length >= 2) list = list.filter((x) => `${x.name} ${x.brand} ${x.description || ''}`.toLowerCase().includes(term));
+      const limit = Math.min(60, Number(q.limit) || 24);
+      const page = Math.max(1, Number(q.page) || 1);
+      return {
+        products: list.slice((page - 1) * limit, page * limit).map((x) => {
+          const k = kitchens.get(x.vendor_id);
+          return { ...productView(x), kitchen: { id: k.id, name: k.name, is_open: k.is_open !== false, service: 'food' } };
+        }),
+        meta: { page, limit, total: list.length },
+      };
+    }],
     ['GET', '/vendors/:id/store/products/:productId', (r, p) => { need(p.id, 'store', 'public'); return productView(db().products.find((x) => x.id === p.productId && x.status === 'published') || fail(404, 'Product not found.')); }],
     // Buying: products go in the normal cart (POST /cart) and check out with the dishes.
 

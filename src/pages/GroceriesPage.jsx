@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Apple, MapPin, Package, ShoppingBasket, Star, Store } from 'lucide-react';
 import { searchGroceryProducts } from '../api/endpoints';
@@ -12,6 +12,7 @@ import EmptyState, { ErrorState } from '../components/common/EmptyState';
 import FadeImage from '../components/common/FadeImage';
 import useAllVendors from '../hooks/useAllVendors';
 import { vendorTypeLabel } from '../data/vendorTypes';
+import QuickAdd from '../components/store/QuickAdd';
 
 /**
  * GROCERIES: the grocery shops (GET /home/vendors?service=grocery), nearest
@@ -127,9 +128,12 @@ export default function GroceriesPage() {
 }
 
 function ProductCard({ product: p }) {
+  const navigate = useNavigate();
   const perStep = p.unit !== 'piece' || p.unit_amount !== 1 ? ` / ${p.step_label}` : '';
+  const storeLink = `/vendor/${p.shop.id}/store?q=${encodeURIComponent(p.name)}`;
   return (
-    <Link to={`/vendor/${p.shop.id}/store?q=${encodeURIComponent(p.name)}`} className={`block rounded-2xl bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition overflow-hidden ${p.in_stock ? '' : 'opacity-60'}`}>
+    <div className={`rounded-2xl bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition overflow-hidden ${p.in_stock ? '' : 'opacity-60'}`}>
+      <Link to={storeLink} className="block">
       <div className="aspect-square bg-stone-100 relative">
         {p.image_url ? <img src={p.image_url} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Package className="w-8 h-8 text-stone-300 absolute inset-0 m-auto" aria-hidden="true" />}
         {!p.in_stock && <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-black text-red-600">Sold out</span>}
@@ -139,7 +143,12 @@ function ProductCard({ product: p }) {
         <p className="text-[11px] text-stone-500 truncate">{p.shop.name}{p.shop.is_open ? '' : ' · closed'}</p>
         <p className="font-black text-sm text-[#3b5327] mt-0.5">{formatRwf(p.price_rwf)}<span className="text-[10px] text-stone-500">{perStep}</span></p>
       </div>
-    </Link>
+      </Link>
+      {/* Straight into the basket (it opens): no extra page. */}
+      <div className="px-2.5 pb-2.5">
+        <QuickAdd product={p} vendor={{ id: p.shop.id, name: p.shop.name, service: 'grocery' }} onChoose={() => navigate(storeLink)} />
+      </div>
+    </div>
   );
 }
 

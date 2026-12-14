@@ -3,7 +3,7 @@ import React from 'react';
 /**
  * A small drawn scene for each service tile: steam rising from a bowl
  * (Food), a basket of produce settling (Groceries), a taxi on a moving road
- * (Taxi). Pure SVG and CSS: nothing to download, and the motion stops when
+ * (Taxi), a shopping bag with a swinging tag (Marketplace). Pure SVG and CSS: nothing to download, and the motion stops when
  * the device asks for less motion (index.css, .kl-steam / .kl-bob / .kl-bump / .kl-road).
  * The drawing sits in the tile's bottom-right corner, over a ground band
  * (a table, a counter, a road) that spans the tile.
@@ -81,13 +81,32 @@ function TaxiScene() {
   );
 }
 
-const SCENES = { food: FoodScene, grocery: GroceryScene, taxi: TaxiScene };
+function MarketplaceScene() {
+  return (
+    <>
+      <ellipse cx="120" cy="91" rx="32" ry="4" fill="#000" opacity="0.08" />
+      <path d="M108 56 q0 -16 12 -16 q12 0 12 16" fill="none" stroke="#6b3a17" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M94 56 h52 l-4 34 h-44z" fill="#b5652b" />
+      <path d="M94 56 h52" stroke="#8a4a1f" strokeWidth="3" />
+      <circle cx="120" cy="72" r="7" fill="#fff7ea" />
+      <path d="M116.5 72 l2.5 2.5 l4.5 -5" stroke="#b5652b" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <g className="kl-bob">
+        <path d="M146 60 l12 -6 l6 12 l-12 6z" fill="#f2b33d" />
+        <circle cx="151" cy="62" r="1.8" fill="#8a4a1f" />
+        <path d="M146 60 q-4 -2 -6 1" stroke="#8a4a1f" strokeWidth="1.4" fill="none" />
+      </g>
+    </>
+  );
+}
+
+const SCENES = { food: FoodScene, grocery: GroceryScene, taxi: TaxiScene, marketplace: MarketplaceScene };
 
 /** The tile's background tint and its ground band, light and selected. */
 export const SCENE_TONES = {
   food: { tint: 'kl-tint-food', ground: 'kl-ground-food', steam: 'text-[#b5652b]' },
   grocery: { tint: 'kl-tint-grocery', ground: 'kl-ground-grocery', steam: '' },
   taxi: { tint: 'kl-tint-taxi', ground: 'kl-road', steam: '' },
+  marketplace: { tint: 'kl-tint-marketplace', ground: 'kl-ground-marketplace', steam: '' },
 };
 
 export default function ServiceScene({ code, selected }) {

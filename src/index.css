@@ -862,3 +862,7 @@
 .dark .kl-tint-taxi { background-color: #3a3216; }
 .dark .kl-ground-food { background-color: #4d3320; }
 .dark .kl-ground-grocery { background-color: #2f3f25; }
+.kl-tint-marketplace { background-color: #efe6f6; }
+.kl-ground-marketplace { background-color: #dccbe9; }
+.dark .kl-tint-marketplace { background-color: #2c2236; }
+.dark .kl-ground-marketplace { background-color: #3a2d48; }

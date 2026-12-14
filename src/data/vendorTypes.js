@@ -25,7 +25,17 @@ import {
 export const SERVICES = [
   { code: 'food', label: 'Food', sellerLabel: 'Kitchen', description: 'Meals from kitchens, restaurants and home cooks.', icon: UtensilsCrossed },
   { code: 'grocery', label: 'Groceries', sellerLabel: 'Grocery shop', description: 'Fresh food and everyday groceries from shops near you.', icon: ShoppingBasket },
-  { code: 'taxi', label: 'Taxi', sellerLabel: 'Driver', description: 'Share a ride with drivers going your way.', icon: CarFront },
+  { code: 'taxi', label: 'Taxi', sellerLabel: 'Driver', description: 'A taxi, a shared ride, or a vehicle to move your things.', icon: CarFront },
+];
+
+/**
+ * The service tiles customers see: the three above, then MARKETPLACE, the
+ * products kitchens sell in their stores (not a kind of seller, so it is not in
+ * SERVICES, which sign-up uses).
+ */
+export const HOME_SERVICES = [
+  ...SERVICES,
+  { code: 'marketplace', label: 'Marketplace', sellerLabel: 'Kitchen store', description: 'Products from kitchen stores, ordered like a meal.', icon: Store },
 ];
 export const serviceLabel = (code) => SERVICES.find((service) => service.code === code)?.label || 'Food';
 

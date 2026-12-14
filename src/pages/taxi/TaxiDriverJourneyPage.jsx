@@ -67,6 +67,7 @@ function Journey() {
 
   if (error) return <ErrorState message={error.message} onRetry={refetch} />;
   if (isPending) return <div className="h-64 rounded-3xl bg-stone-100 animate-pulse" />;
+  const hire = ['taxi', 'move'].includes(j.service);
 
   const run = async (key, fn, done) => {
     setBusy(key);
@@ -126,14 +127,23 @@ function Journey() {
             <p className="text-xs font-bold text-stone-500">{j.reference}</p>
             <span className="rounded-full bg-[#fbeee0] px-2.5 py-1 text-[11px] font-black text-[#6d391d]">{j.status}</span>
           </div>
-          <p className="font-extrabold text-gray-900">{j.origin.address || 'Start'} → {j.destination.address || 'Destination'}</p>
-          <p className="text-sm text-stone-600">{timeText(j.departure_at)} · {formatMeters(j.route_distance_m)} · {j.seats_available}/{j.seats_total} seats free</p>
-          <p className="text-xs text-stone-500">{j.price_per_seat_rwf ? `A seat the whole way: ${rwf(j.price_per_seat_rwf)}. ` : ''}KitchenLink prices each passenger by distance, like delivery, and pays you after the ride.</p>
+          <p className="font-extrabold text-gray-900">{hire ? `${j.service === 'move' ? 'Move in/out' : 'Taxi'}: ` : ''}{j.origin.address || 'Start'} → {j.destination.address || 'Destination'}</p>
+          {hire ? (
+            <>
+              <p className="text-sm text-stone-600">{formatMeters(j.route_distance_m)} · a customer hired you</p>
+              <p className="text-xs text-stone-500">Start when the customer has paid, go to the pickup, take their code, and finish at the drop-off. KitchenLink pays you after the trip.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-stone-600">{timeText(j.departure_at)} · {formatMeters(j.route_distance_m)} · {j.seats_available}/{j.seats_total} seats free</p>
+              <p className="text-xs text-stone-500">{j.price_per_seat_rwf ? `A seat the whole way: ${rwf(j.price_per_seat_rwf)}. ` : ''}KitchenLink prices each passenger by distance, like delivery, and pays you after the ride.</p>
+            </>
+          )}
           <div className="flex flex-wrap gap-2 pt-1">
             {j.allowed_actions.includes('publish') && <button type="button" disabled={Boolean(busy)} onClick={() => run('publish', () => taxiApi.publishJourney(j.id), 'Journey published.')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Publish</button>}
             {j.status === 'published' && <button type="button" disabled={Boolean(busy)} onClick={() => run('start', () => taxiApi.startJourney(j.id), 'Journey started: your passengers can follow you.')} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm"><Navigation className="w-4 h-4" /> Start journey</button>}
             {j.status === 'in_progress' && <button type="button" disabled={Boolean(busy)} onClick={() => window.confirm('Finish the journey? Everyone on board is dropped off.') && run('complete', () => taxiApi.completeJourney(j.id), 'Journey complete.')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Finish journey</button>}
-            {j.allowed_actions.includes('cancel') && <button type="button" disabled={Boolean(busy)} onClick={cancelJourney} className="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 font-bold text-sm">Cancel journey</button>}
+            {j.allowed_actions.includes('cancel') && <button type="button" disabled={Boolean(busy)} onClick={cancelJourney} className="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 font-bold text-sm">{hire ? 'Refuse this job' : 'Cancel journey'}</button>}
           </div>
           {tripOn && <p className="text-xs text-emerald-700">Sharing your position with your passengers while this page is open.</p>}
         </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Search, ShoppingCart, Package, Minus, Plus, Star, X } from 'lucide-react';
@@ -8,6 +8,8 @@ import { useCart } from '../context/CartContext';
 import ModalPortal from '../components/common/ModalPortal';
 import EmptyState, { ErrorState } from '../components/common/EmptyState';
 import { formatRwf } from '../api/normalize';
+import QuickAdd from '../components/store/QuickAdd';
+import { setPageService } from '../lib/currentService';
 
 const priceText = (p) => (p.price_range.from === p.price_range.to ? formatRwf(p.price_range.from) : `${formatRwf(p.price_range.from)} – ${formatRwf(p.price_range.to)}`);
 /** "/ 0.5 kg" after a price, for anything not sold by the single piece. */
@@ -35,6 +37,11 @@ export default function StorefrontPage() {
     queryFn: () => customerModulesApi.storefront(vendorId, { search: search || undefined, category_id: category || undefined }),
     placeholderData: (previous) => previous,
   });
+  // The footer follows the service: a grocery shop's store shows the grocery links.
+  useEffect(() => {
+    setPageService(data?.vendor?.service || null);
+    return () => setPageService(null);
+  }, [data?.vendor?.service]);
   const inCart = activeVendor?.id === vendorId ? cartItems.reduce((n, l) => n + l.quantity, 0) : 0;
   const featured = useMemo(() => (data?.products || []).filter((p) => p.is_featured), [data]);
 
@@ -78,7 +85,8 @@ export default function StorefrontPage() {
           {!search && !category && featured.length > 0 && <p className="font-extrabold text-[#2b1206] mb-2">Featured</p>}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {data.products.map((p) => (
-              <button key={p.id} type="button" onClick={() => setOpen(p)} className="text-left rounded-3xl bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition overflow-hidden">
+              <div key={p.id} className="rounded-3xl bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition overflow-hidden">
+              <button type="button" onClick={() => setOpen(p)} className="block w-full text-left">
                 <div className="aspect-square bg-stone-100 relative">
                   {p.image_url ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" loading="lazy" /> : <Package className="w-10 h-10 text-stone-300 absolute inset-0 m-auto" />}
                   {!p.in_stock && <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-white/90 text-[11px] font-black text-red-600">Sold out</span>}
@@ -96,6 +104,13 @@ export default function StorefrontPage() {
                   {p.sold_by_measure && (p.unit_amount || 1) !== 1 && <p className="text-[11px] text-stone-500">{formatRwf(p.unit_price_rwf)} per {p.unit}</p>}
                 </div>
               </button>
+              {/* A grocery shop: add to the basket right here (it opens); tap the card for details. */}
+              {data.vendor?.service === 'grocery' && (
+                <div className="px-3 pb-3">
+                  <QuickAdd product={p} vendor={{ id: vendorId, name: data.vendor.name || '', service: 'grocery' }} onChoose={() => setOpen(p)} />
+                </div>
+              )}
+              </div>
             ))}
           </div>
         </>

@@ -12,7 +12,7 @@
  */
 
 import { DEMO_IDS, DEMO_OTP, createSeed } from './seed';
-import { ALL_SELLER_TYPES, SERVICES, VENDOR_TYPES, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
+import { ALL_SELLER_TYPES, HOME_SERVICES, SERVICES, VENDOR_TYPES, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
 import { groceryItemFields, quantityLabel, unitPrice } from './units';
 import { kitchenOpsRoutes } from './kitchenOps';
 import { ensureModuleData, moduleRoutes } from './modules';
@@ -1386,6 +1386,7 @@ const customerRoutes = [
     ['GET', '/taxi/bookings/:id/messages'], ['POST', '/taxi/bookings/:id/messages'], ['POST', '/taxi/bookings/:id/payment/check'],
     ['GET', '/taxi/driver/earnings'], ['POST', '/taxi/driver/payouts'], ['GET', '/taxi/safety'], ['PUT', '/taxi/safety'],
     ['POST', '/taxi/reports'], ['GET', '/taxi/shared/:token'],
+    ['PUT', '/taxi/driver/availability'], ['POST', '/taxi/hire/vehicles'], ['POST', '/taxi/hire'],
     ['GET', '/admin/taxi/overview'], ['GET', '/admin/taxi/journeys'], ['GET', '/admin/taxi/bookings'], ['POST', '/admin/taxi/bookings/:id/resolve'],
     ['GET', '/admin/taxi/reports'], ['POST', '/admin/taxi/reports/:id'], ['GET', '/admin/taxi/payouts'],
     ['POST', '/admin/taxi/payouts/:id/complete'], ['POST', '/admin/taxi/payouts/:id/fail'],
@@ -1408,7 +1409,7 @@ const customerRoutes = [
     return fail(403, 'KitchenLink Taxi is not open yet.', 'TAXI_NOT_OPEN');
   }]),
   ['GET', '/home/services', () => ({
-    services: SERVICES.map(({ code, label, description, sellerLabel }) => ({
+    services: HOME_SERVICES.map(({ code, label, description, sellerLabel }) => ({
       code, label, description, seller_label: sellerLabel,
       available: code !== 'taxi',
       status: code === 'taxi' ? 'coming_soon' : 'open',

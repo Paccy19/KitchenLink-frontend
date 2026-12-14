@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CarFront, Clock, MapPinned, Route, Search, ShieldCheck, ShoppingBasket, Smartphone, Users, UtensilsCrossed } from 'lucide-react';
+import { Clock, MapPinned, Route, Search, ShieldCheck, ShoppingBasket, Smartphone, Users, UtensilsCrossed } from 'lucide-react';
 import ServiceSwitcher from '../components/home/ServiceSwitcher';
 import ServiceHero, { HeroActions, heroButton } from '../components/home/ServiceHero';
 import TaxiShell, { DriverBadge, rwf, timeText } from '../components/taxi/TaxiShell';
+import { CategoryPicker, useTaxiCategory } from '../components/taxi/taxiCategories';
+import HireFinder from '../components/taxi/HireFinder';
 import TaxiRouteMap from '../components/taxi/TaxiRouteMap';
 import PlaceField from '../components/taxi/PlaceField';
 import ModalPortal from '../components/common/ModalPortal';
@@ -33,14 +35,21 @@ export default function TaxiPage() {
   return <FindRide />;
 }
 
-/** TAXI's hero: "Going somewhere? Share a ride", the driver photo in the arch. */
-function TaxiHero({ intro, soon = false, children }) {
+const HERO_WORDS = {
+  ride: { question: 'Going somewhere?', answer: 'Share a ride' },
+  taxi: { question: 'Need a car?', answer: 'Get a taxi' },
+  move: { question: 'Moving house?', answer: 'Move in or out' },
+};
+
+/** TAXI's hero: the question for the chosen category, the driver photo in the arch. */
+function TaxiHero({ intro, soon = false, service = 'ride', children }) {
+  const words = HERO_WORDS[service] || HERO_WORDS.ride;
   return (
     <ServiceHero
       label="Taxi"
       tone="night"
-      question="Going somewhere?"
-      answer="Share a ride"
+      question={words.question}
+      answer={words.answer}
       intro={(
         <>
           {soon && <span className="mr-2 inline-flex rounded-full bg-[#f28c18] px-2.5 py-0.5 text-[11px] font-black text-white align-middle">Coming soon</span>}
@@ -89,7 +98,38 @@ function ComingSoon() {
   );
 }
 
+const INTRO = {
+  ride: 'Drivers going somewhere share their free seats. Pick a ride going your way, pay in the app, and you are booked.',
+  taxi: 'A car just for you. Say where you are and where you are going, pick a driver near you and pay in the app.',
+  move: 'Moving your things? Choose a rifani, a pickup or a truck, pick one near you and pay in the app.',
+};
+const TITLE = {
+  ride: ['Rides going somewhere', 'Every upcoming ride with a free seat, soonest first.'],
+  taxi: ['Find a taxi', 'The price is set by distance: from your pickup to your drop-off.'],
+  move: ['Find a vehicle for your move', 'The price is set by distance and the vehicle you choose.'],
+};
+
+/** Find: Taxi, Ride or Move in/out, chosen in the hero. */
 function FindRide() {
+  const { service, kind } = useTaxiCategory();
+  const toList = () => setTimeout(() => document.getElementById('rides')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  return (
+    <TaxiShell
+      hero={(
+        <TaxiHero service={service} intro={INTRO[service]}>
+          <CategoryPicker onPicked={toList} />
+        </TaxiHero>
+      )}
+      title={TITLE[service][0]}
+      subtitle={TITLE[service][1]}
+    >
+      {service === 'ride' ? <RideList /> : <HireFinder key={`${service}-${kind}`} service={service} kind={service === 'move' ? kind : 'car'} />}
+    </TaxiShell>
+  );
+}
+
+/** RIDE: every upcoming ride with a free seat (drivers post them); book a seat. */
+function RideList() {
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
@@ -104,19 +144,7 @@ function FindRide() {
   ] : []), [active]);
 
   return (
-    <TaxiShell
-      hero={(
-        <TaxiHero intro="Drivers going somewhere share their free seats. Pick a ride going your way, pay in the app, and you are booked.">
-          <HeroActions>
-            <button type="button" onClick={() => document.getElementById('rides')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={heroButton.main}><Search className="w-4 h-4" /> See the rides</button>
-            <Link to="/taxi/drive" className={heroButton.light}><CarFront className="w-4 h-4" /> Offer a ride</Link>
-            <Link to="/taxi/bookings" className={heroButton.light}><Route className="w-4 h-4" /> My rides</Link>
-          </HeroActions>
-        </TaxiHero>
-      )}
-      title="Rides going somewhere"
-      subtitle="Every upcoming ride with a free seat, soonest first."
-    >
+    <>
       <div className="grid lg:grid-cols-[minmax(0,440px)_1fr] gap-5">
         <div id="rides" className="scroll-mt-24 space-y-3">
           <form onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); setSelected(null); }} className="flex gap-2">
@@ -144,7 +172,7 @@ function FindRide() {
         <TaxiRouteMap routes={routes} points={points} className="h-[360px] lg:h-[640px] lg:sticky lg:top-24" fitKey={active?.id || 'none'} />
       </div>
       {booking && <BookRideModal ride={booking} onClose={() => setBooking(null)} />}
-    </TaxiShell>
+    </>
   );
 }
 

@@ -3,15 +3,19 @@ import { NavLink } from 'react-router-dom';
 import { BadgeCheck, CarFront, LogIn, Star } from 'lucide-react';
 import ServiceSwitcher from '../home/ServiceSwitcher';
 import { useAuth } from '../../context/AuthContext';
+import { findLabel, useTaxiCategory } from './taxiCategories';
 
-const TABS = [
-  { to: '/taxi', label: 'Find a ride', end: true },
-  { to: '/taxi/bookings', label: 'My rides' },
-  { to: '/taxi/drive', label: 'Drive' },
-];
-
-/** The Taxi pages' frame: the three services, then Find a ride / My rides / Drive. */
+/**
+ * The Taxi pages' frame: the services, the hero (Taxi / Ride / Move in/out),
+ * then Find / My rides / Drive for the chosen category.
+ */
 export default function TaxiShell({ children, title, subtitle, hero }) {
+  const { service, kind, query } = useTaxiCategory();
+  const TABS = [
+    { to: `/taxi${query}`, label: findLabel(service, kind), end: true },
+    { to: `/taxi/bookings${query}`, label: 'My rides' },
+    { to: '/taxi/drive', label: 'Drive' },
+  ];
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-16">
       <ServiceSwitcher active="taxi" />
@@ -19,7 +23,7 @@ export default function TaxiShell({ children, title, subtitle, hero }) {
       <nav aria-label="Taxi" className="mt-5 flex gap-1 rounded-2xl bg-stone-100 p-1 w-full sm:w-auto sm:inline-flex">
         {TABS.map((tab) => (
           <NavLink
-            key={tab.to}
+            key={tab.label}
             to={tab.to}
             end={tab.end}
             className={({ isActive }) => `flex-1 sm:flex-none text-center px-4 py-2 rounded-xl text-sm font-extrabold transition ${isActive ? 'bg-white text-gray-900 shadow-sm' : 'text-stone-500 hover:text-gray-900'}`}

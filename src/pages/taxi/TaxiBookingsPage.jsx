@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import TaxiShell, { DriverBadge, SignInFirst, rwf, timeText } from '../../components/taxi/TaxiShell';
@@ -7,13 +7,18 @@ import EmptyState, { ErrorState } from '../../components/common/EmptyState';
 import { taxiApi } from '../../api/taxiApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/common/Toast';
+import { SERVICE_LABEL, TAXI_CATEGORIES } from '../../components/taxi/taxiCategories';
 
 const TONE = {
   pending_payment: 'bg-amber-100 text-amber-800',
   confirmed: 'bg-emerald-100 text-emerald-800',
 };
 
-/** My rides: seat bookings, current then past. */
+/**
+ * My rides: every ride is kept, current then past (finished, cancelled), for
+ * Taxi, Ride and Move in/out, so a forgotten bag can always be traced to the
+ * trip and its driver.
+ */
 export default function TaxiBookingsPage() {
   const { isAuthenticated } = useAuth();
   return (
@@ -23,23 +28,41 @@ export default function TaxiBookingsPage() {
   );
 }
 
+const FINISHED = ['declined', 'cancelled', 'expired', 'completed', 'no_show', 'disputed'];
+
 function Rides() {
-  const active = useQuery({ queryKey: ['taxi', 'bookings', 'active'], queryFn: () => taxiApi.bookings('active'), refetchInterval: 15000 });
-  const past = useQuery({ queryKey: ['taxi', 'bookings', 'past'], queryFn: () => taxiApi.bookings('past') });
-  if (active.isError) return <ErrorState message={active.error?.message} onRetry={active.refetch} />;
+  // ?service= from the hero's choice; "All" shows every kind of ride.
+  const [params, setParams] = useSearchParams();
+  const service = TAXI_CATEGORIES.some((c) => c.id === params.get('service')) && params.get('all') !== '1' ? params.get('service') : '';
+  const pick = (next) => {
+    const out = new URLSearchParams(params);
+    if (next) { out.set('service', next); out.delete('all'); } else out.set('all', '1');
+    setParams(out, { replace: true });
+  };
+  // One list, refreshed together: a ride that ends moves from Current to Past at once.
+  const all = useQuery({ queryKey: ['taxi', 'bookings', 'all', service], queryFn: () => taxiApi.bookings('all', service), refetchInterval: 15000 });
+  if (all.isError) return <ErrorState message={all.error?.message} onRetry={all.refetch} />;
+  const bookings = all.data?.bookings ?? [];
+  const current = bookings.filter((b) => !FINISHED.includes(b.status));
+  const past = bookings.filter((b) => FINISHED.includes(b.status));
   return (
     <div className="space-y-8">
       <SafetyCard />
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Which rides">
+        {[{ id: '', label: 'All' }, ...TAXI_CATEGORIES].map((c) => (
+          <button key={c.id || 'all'} type="button" role="radio" aria-checked={service === c.id} onClick={() => pick(c.id)} className={`px-3 py-1.5 rounded-full text-xs font-bold ${service === c.id ? 'bg-[#2b1206] text-white' : 'bg-stone-100 text-stone-600'}`}>{c.label}</button>
+        ))}
+      </div>
       <section>
         <h2 className="font-extrabold text-gray-900 mb-2">Current</h2>
-        {active.isPending ? <div className="h-28 rounded-3xl bg-stone-100 animate-pulse" />
-          : (active.data?.bookings ?? []).length === 0 ? <EmptyState title="No rides yet" message="Pick a ride going your way on the Taxi page." />
-            : <div className="space-y-3">{active.data.bookings.map((b) => <BookingRow key={b.id} booking={b} />)}</div>}
+        {all.isPending ? <div className="h-28 rounded-3xl bg-stone-100 animate-pulse" />
+          : current.length === 0 ? <EmptyState title="Nothing on the way" message="Book a taxi, a ride or a vehicle for your move on the Taxi page." />
+            : <div className="space-y-3">{current.map((b) => <BookingRow key={b.id} booking={b} />)}</div>}
       </section>
-      {(past.data?.bookings ?? []).length > 0 && (
+      {past.length > 0 && (
         <section>
           <h2 className="font-extrabold text-gray-900 mb-2">Past</h2>
-          <div className="space-y-3">{past.data.bookings.map((b) => <BookingRow key={b.id} booking={b} />)}</div>
+          <div className="space-y-3">{past.map((b) => <BookingRow key={b.id} booking={b} />)}</div>
         </section>
       )}
     </div>
@@ -57,7 +80,7 @@ function BookingRow({ booking }) {
       <div className="mt-2 flex items-center justify-between gap-3">
         <div className="min-w-0 text-sm">
           <p className="font-bold text-gray-900 truncate">{booking.pickup.label || 'Pickup'} → {booking.dropoff.label || 'Drop-off'}</p>
-          {j && <p className="text-xs text-stone-500">Leaves {timeText(j.departure_at)} · {booking.seats} {booking.seats === 1 ? 'seat' : 'seats'} · {rwf(booking.total_rwf)}</p>}
+          {j && <p className="text-xs text-stone-500">{SERVICE_LABEL[booking.service] || 'Ride'} · {booking.service === 'ride' || !booking.service ? `Leaves ${timeText(j.departure_at)} · ${booking.seats} ${booking.seats === 1 ? 'seat' : 'seats'}` : timeText(booking.created_at)} · {rwf(booking.total_rwf)}</p>}
         </div>
         <ChevronRight className="w-4 h-4 text-stone-400 flex-shrink-0" />
       </div>

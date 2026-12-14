@@ -216,6 +216,12 @@ export const addCartProduct = (productId, variantId, quantity = 1, substitution)
 export const updateCartItem = (menuItemId, quantity, substitution) =>
   apiJson('PATCH', `/cart/${encodeURIComponent(menuItemId)}`, { quantity, ...(substitution ? { substitution } : {}) });
 /** GROCERIES: products of every grocery shop matching a search, cheapest per kg / litre / piece first. */
+/** MARKETPLACE: products from every kitchen store, newest and featured first, or matching `q`. */
+export const fetchMarketplaceProducts = (params = {}) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null)).toString();
+  return apiJson('GET', `/marketplace/products${q ? `?${q}` : ''}`);
+};
+
 export const searchGroceryProducts = (params = {}) => {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null)).toString();
   return apiJson('GET', `/grocery/products${q ? `?${q}` : ''}`);

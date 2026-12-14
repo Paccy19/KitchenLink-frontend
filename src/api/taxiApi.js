@@ -44,7 +44,16 @@ export const taxiApi = {
   quote: (journeyId, { seats, pickup, dropoff }) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/quote`, { seats, pickup: point(pickup), dropoff: point(dropoff) }),
   /** Book seats: held, priced by the server, and a mobile money prompt to `phone`. */
   book: (journeyId, { seats, pickup, dropoff, phone }) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/bookings`, { seats, pickup: point(pickup), dropoff: point(dropoff), phone }),
-  bookings: (scope = 'active') => apiJson('GET', `/taxi/bookings${qs({ scope })}`),
+  /** My rides: `scope` active | past | all; `service` ride | taxi | move narrows it. */
+  bookings: (scope = 'active', service = '') => apiJson('GET', `/taxi/bookings${qs({ scope, service })}`),
+
+  // TAXI and MOVE IN/OUT hires.
+  /** The trip's price (road km x the vehicle's price per km) and the available vehicles of that type near the pickup. */
+  hireVehicles: ({ service, kind, pickup, dropoff }) => apiJson('POST', '/taxi/hire/vehicles', { service, kind, pickup: toApiPlace(pickup), dropoff: toApiPlace(dropoff) }),
+  /** Hire one of them: paid in the app like a seat (mobile money prompt to `phone`). */
+  hire: ({ service, kind, driverId, pickup, dropoff, phone }) => apiJson('POST', '/taxi/hire', { service, kind, driver_id: driverId, pickup: toApiPlace(pickup), dropoff: toApiPlace(dropoff), phone }),
+  /** Driver: taking hires now (with the current position) or not. */
+  setAvailability: (available, position) => apiJson('PUT', '/taxi/driver/availability', { available, ...(position ? { latitude: position.lat, longitude: position.lng } : {}) }),
   booking: (bookingId) => apiJson('GET', `/taxi/bookings/${id(bookingId)}`),
   bookingAction: (bookingId, action, body = {}) => apiJson('POST', `/taxi/bookings/${id(bookingId)}/${action}`, body),
 

@@ -125,6 +125,7 @@ const VendorReportBuilderPage = lazy(() => import('./pages/vendor/VendorReportBu
 const AdminModulesPage = lazy(() => import('./pages/admin/AdminModulesPage'));
 const StorefrontPage = lazy(() => import('./pages/StorefrontPage'));
 const GroceriesPage = lazy(() => import('./pages/GroceriesPage'));
+const MarketplacePage = lazy(() => import('./pages/MarketplacePage'));
 const TaxiPage = lazy(() => import('./pages/TaxiPage'));
 const TaxiBookingsPage = lazy(() => import('./pages/taxi/TaxiBookingsPage'));
 const TaxiBookingPage = lazy(() => import('./pages/taxi/TaxiBookingPage'));
@@ -176,6 +177,7 @@ export default function App() {
               {/* One Kitchens page with a List / Map switch (?view=map). */}
               <Route path="/vendors" element={<KitchensPage />} />
               <Route path="/groceries" element={<GroceriesPage />} />
+              <Route path="/marketplace" element={<MarketplacePage />} />
               <Route path="/taxi" element={<TaxiPage />} />
               <Route path="/taxi/bookings" element={<TaxiBookingsPage />} />
               <Route path="/taxi/bookings/:bookingId" element={<TaxiBookingPage />} />
