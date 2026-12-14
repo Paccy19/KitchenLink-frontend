@@ -409,8 +409,9 @@ export function normalizeOrder(raw = {}) {
     cancelReason: toText(raw.cancel_reason),
     // Money going back for a cancelled paid order (raw API shape).
     refund: raw.refund || null,
-    // The delivery code itself is never sent to the app: only where it went
-    // (the customer's verified email) and whether it can be sent again.
+    // Food: the delivery code itself is never sent to the app, only where it
+    // went (verified email or SMS). Grocery: the code is in the order (`code`).
+    deliveryCode: toText(delivery.code) || '',
     deliveryCodeIssued: Boolean(delivery.code_issued),
     deliveryCodeSentVia: toText(delivery.code_sent_via) || '',
     deliveryCodeSentTo: toText(delivery.code_sent_to) || '',

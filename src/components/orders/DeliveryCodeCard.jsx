@@ -4,10 +4,11 @@ import { Mail, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { resendDeliveryCode } from '../../api/endpoints';
 
 /**
- * Where the customer's delivery confirmation code went. The code itself is
- * never shown in the app: it is sent only to the customer's verified email
- * (or by SMS), and the customer gives it to the delivery worker once their
- * food is in their hands. "Send my delivery code" sends a new one.
+ * The customer's delivery confirmation code. Food orders: only where it went
+ * (verified email or SMS), never the code. Grocery orders: no email needed,
+ * the code is shown here (and sent by SMS when possible). The customer gives
+ * it to the delivery worker once the order is in their hands. "Send my
+ * delivery code" makes a new one.
  */
 export default function DeliveryCodeCard({ order }) {
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,9 @@ export default function DeliveryCodeCard({ order }) {
     try {
       const result = await resendDeliveryCode(order.id);
       setSentTo(result.sent_to || '');
-      setMessage(`A new code was sent${result.sent_to ? ` to ${result.sent_to}` : ''}. The previous code no longer works.`);
+      setMessage(result.channel === 'in_app'
+        ? 'Here is a new code. The previous code no longer works.'
+        : `A new code was sent${result.sent_to ? ` to ${result.sent_to}` : ''}. The previous code no longer works.`);
     } catch (err) {
       setError(err?.message || 'Could not send the code.');
     } finally {
@@ -41,7 +44,17 @@ export default function DeliveryCodeCard({ order }) {
         <ShieldCheck className="w-3.5 h-3.5" />
         Delivery confirmation code
       </div>
-      {needsChannel ? (
+      {order.deliveryCode ? (
+        <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+          <div className="font-mono text-5xl sm:text-6xl tracking-[0.25em] font-black text-[#2b1206] bg-white/80 border border-[#ebd7c5] rounded-2xl px-5 py-3 shadow-sm select-all self-start">
+            {order.deliveryCode}
+          </div>
+          <p className="text-sm text-stone-700 font-medium leading-relaxed max-w-[280px]">
+            Give this code to the delivery worker only after you receive your order. Never share it before.
+            {order.deliveryCodeSentVia === 'sms' && where ? <> We also sent it by SMS to <strong className="text-gray-900">{where}</strong>.</> : null}
+          </p>
+        </div>
+      ) : needsChannel ? (
         <div className="mt-3 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
           <p className="text-sm text-stone-700 font-medium leading-relaxed">

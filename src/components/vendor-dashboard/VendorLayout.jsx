@@ -64,7 +64,7 @@ import VendorNotificationBell from './VendorNotificationBell';
 import TeamNotificationBell from './TeamNotificationBell';
 import useTeamQueue from '../../hooks/useTeamQueue';
 import useNewTicketAlert from '../../hooks/useNewTicketAlert';
-import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS } from '../../data/vendorSettings';
+import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS, settingsLabel } from '../../data/vendorSettings';
 
 // `perm`: shown when the signed-in person holds any of these (the kitchen
 // owner and kitchen administrators hold all). The server enforces the same.
@@ -109,7 +109,7 @@ const NAV = [
   { to: '/vendor-dashboard/modules', label: 'Modules', icon: Puzzle, perm: ['settings.administrators'] },
   { to: '/vendor-dashboard/operations', label: 'Operations settings', icon: SlidersHorizontal, perm: ['reservations.deposits', 'settings.operational_rules', 'settings.payment_preferences', 'settings.notifications', 'notifications.order_alerts', 'notifications.employee_alerts', 'finance.settings', 'customers.loyalty'], route: 'PUT /vendor/operations' },
   // A group: opens to list the settings pages.
-  { to: VENDOR_SETTINGS_BASE, label: 'My kitchen', icon: Settings, children: VENDOR_SETTINGS_SECTIONS, perm: ['settings.view_profile', 'settings.edit_profile', 'settings.images', 'settings.contact', 'settings.hours', 'settings.kitchen_settings'] },
+  { to: VENDOR_SETTINGS_BASE, label: 'My kitchen', groceryLabel: 'My shop', icon: Settings, children: VENDOR_SETTINGS_SECTIONS, perm: ['settings.view_profile', 'settings.edit_profile', 'settings.images', 'settings.contact', 'settings.hours', 'settings.kitchen_settings'] },
   { to: '/vendor-dashboard/support', label: 'Help', icon: LifeBuoy, badgeKey: 'support', perm: ['settings.kitchen_settings'] },
 ];
 
@@ -428,7 +428,7 @@ export default function VendorLayout() {
                           }`
                         }
                       >
-                        {child.label}
+                        {settingsLabel(child, vendor?.service === 'grocery')}
                       </NavLink>
                     ))}
                   </div>

@@ -4638,3 +4638,16 @@ New phrases, not yet checked by a native speaker.
 | --- | --- |
 | I'm at the restaurant | Ndi muri resitora |
 | Scan the table code or type the table number | Skana kode y'ameza cyangwa wandike nimero y'ameza |
+
+## Shop dashboard: settings worded for a shop
+
+| English | Kinyarwanda |
+| --- | --- |
+| My shop | Iduka ryanjye |
+| Shop type | Ubwoko bw'iduka |
+| Shop location | Aho iduka riherereye |
+| Upload shop logo / profile picture | Shyiraho ikirango cy'iduka / ifoto |
+| These rules come from your shop type and apply at checkout. | Aya mategeko ava ku bwoko bw'iduka ryawe kandi akurikizwa mu kwishyura. |
+| Customers can filter shops by type. You can still sell any kind of product. | Abakiriya bashobora gushakisha amaduka hakurikijwe ubwoko. Ushobora gucuruza ubwoko bwose bw'ibicuruzwa. |
+| At your shop now? Tap “Use where I am now”. Otherwise, type your area and street, or tap the map. | Uri ku iduka ubu? Kanda “Koresha aho ndi ubu”. Bitabaye ibyo, andika agace n'umuhanda, cyangwa ukande ku ikarita. |
+| Enter valid latitude and longitude for your shop, or pick it on the map. | Andika latitude na longitude by'iduka ryawe, cyangwa urihitemo ku ikarita. |

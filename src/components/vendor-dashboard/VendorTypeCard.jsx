@@ -41,14 +41,16 @@ export default function VendorTypeCard() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
-            <Shapes className="w-3.5 h-3.5" /> Kitchen type
+            <Shapes className="w-3.5 h-3.5" /> {vendor.service === 'grocery' ? 'Shop type' : 'Kitchen type'}
           </p>
           <div className="mt-2 flex items-center gap-2 flex-wrap">
             <VendorTypeBadge type={current.code} size="md" />
             <span className="text-xs text-stone-500">{current.description}</span>
           </div>
           <p className="text-[11px] text-stone-400 mt-2">
-            Customers can filter kitchens by type. You can still sell any kind of food.
+            {vendor.service === 'grocery'
+              ? 'Customers can filter shops by type. You can still sell any kind of product.'
+              : 'Customers can filter kitchens by type. You can still sell any kind of food.'}
           </p>
         </div>
         {!pending && !open && (

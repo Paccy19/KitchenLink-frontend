@@ -19,7 +19,7 @@ import KitchenLocationCard from '../../components/vendor-dashboard/KitchenLocati
 import VendorTypeCard from '../../components/vendor-dashboard/VendorTypeCard';
 import OrderingRulesCard from '../../components/vendor-dashboard/OrderingRulesCard';
 import FadeImage from '../../components/common/FadeImage';
-import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS } from '../../data/vendorSettings';
+import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS, settingsLabel } from '../../data/vendorSettings';
 import { NAME_MAX_LENGTH, formatNameInput, PHONE_ERROR, PHONE_MAX_LENGTH, PHONE_PLACEHOLDER, isValidRwandaPhone, sanitizePhoneInput } from '../../utils/validation';
 
 /**
@@ -110,7 +110,7 @@ export default function VendorProfilePage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-black text-gray-900 tracking-tight">Settings</h1>
-        <p className="text-xs text-stone-500 font-medium mt-0.5">{current.label}</p>
+        <p className="text-xs text-stone-500 font-medium mt-0.5">{settingsLabel(current, vendor.service === 'grocery')}</p>
       </div>
 
       {/* Identity card */}
@@ -131,7 +131,7 @@ export default function VendorProfilePage() {
             <button
               type="button"
               onClick={() => avatarInputRef.current?.click()}
-              title="Upload kitchen logo / profile picture"
+              title={vendor.service === 'grocery' ? 'Upload shop logo / profile picture' : 'Upload kitchen logo / profile picture'}
               className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-white text-[#542813] flex items-center justify-center shadow-md hover:bg-[#faf6f2] transition active:scale-90"
             >
               <Camera className="w-4 h-4" />

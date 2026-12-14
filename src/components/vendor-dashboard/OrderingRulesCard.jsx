@@ -83,7 +83,7 @@ export default function OrderingRulesCard({ compact = false }) {
         </p>
         <div className="mt-2 flex items-center gap-2 flex-wrap">
           <VendorTypeBadge type={rules.vendorType} size="xs" />
-          <span className="text-[11px] text-stone-500">These rules come from your kitchen type and apply at checkout.</span>
+          <span className="text-[11px] text-stone-500">{vendor.service === 'grocery' ? 'These rules come from your shop type and apply at checkout.' : 'These rules come from your kitchen type and apply at checkout.'}</span>
         </div>
       </div>
 

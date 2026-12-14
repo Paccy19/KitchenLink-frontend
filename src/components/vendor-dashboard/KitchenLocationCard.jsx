@@ -14,6 +14,8 @@ const coordText = (value) => (value == null ? '' : Number(value).toFixed(6));
  */
 export default function KitchenLocationCard() {
   const { vendor, updateVendorProfile } = useVendor();
+  // A grocery shop's account reads "shop", a kitchen's "kitchen".
+  const place = vendor?.service === 'grocery' ? 'shop' : 'kitchen';
   const savedLat = coordText(vendor?.liveLocation?.lat);
   const savedLng = coordText(vendor?.liveLocation?.lng);
 
@@ -55,7 +57,7 @@ export default function KitchenLocationCard() {
   const save = async (event) => {
     event.preventDefault();
     if (!coords) {
-      setError('Enter valid latitude and longitude for your kitchen, or pick it on the map.');
+      setError(`Enter valid latitude and longitude for your ${place}, or pick it on the map.`);
       return;
     }
     if (address.trim().length < 3) {
@@ -85,7 +87,7 @@ export default function KitchenLocationCard() {
   return (
     <form onSubmit={save} className="rounded-3xl bg-white border border-stone-200/80 shadow-sm p-5 sm:p-6 space-y-4">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Kitchen location</p>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">{place === 'shop' ? 'Shop location' : 'Kitchen location'}</p>
         <p className="text-xs text-stone-500 mt-1">
           Type your neighbourhood to see it on the map, then your street to place the pin, and drag it to
           your exact spot. While your store is open, customers see your kitchen on the map here. Update it if
@@ -100,6 +102,11 @@ export default function KitchenLocationCard() {
       )}
 
       <KitchenLocationFields
+        {...(place === 'shop' ? {
+          place: 'your shop',
+          placeSpot: "your shop's exact spot",
+          currentLocationHint: 'At your shop now? Tap “Use where I am now”. Otherwise, type your area and street, or tap the map.',
+        } : {})}
         area={neighborhood}
         address={address}
         coords={point}

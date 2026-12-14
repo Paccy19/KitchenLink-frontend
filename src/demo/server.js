@@ -481,8 +481,10 @@ function customerOrder(order) {
           otp_required: true,
           otp_verified: order.status === 'delivered',
           code_issued: order.status !== 'delivered' && Boolean(order.delivery_code),
-          code_sent_via: 'email',
-          code_sent_to: 'de•••@example.com',
+          // Groceries: no email; the code is shown on the order page.
+          code: order.service === 'grocery' && order.status !== 'delivered' ? order.delivery_code || null : null,
+          code_sent_via: order.service === 'grocery' ? 'in_app' : 'email',
+          code_sent_to: order.service === 'grocery' ? '' : 'de•••@example.com',
           can_resend_code: order.status !== 'delivered',
         }
       : {},
