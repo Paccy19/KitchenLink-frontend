@@ -4706,7 +4706,7 @@ New phrases, not yet checked by a native speaker.
 | A taxi, a shared ride, or a vehicle to move your things. | Tagisi, urugendo rusangiwe, cyangwa imodoka yo kwimura ibintu byawe. |
 | Taxi hires | Tagisi zikodeshwa |
 | Move in/out hires | Imodoka zo kwimuka zikodeshwa |
-| Available | Ndahari |
+| Available | Iraboneka |
 | You are available for hires. | Uri ku rutonde rw’abakodeshwa. |
 | You are not taking hires now. | Ntabwo ukodeshwa ubu. |
 | Customers near you can hire you now. Keep this page open so your position stays fresh. | Abakiriya bari hafi yawe bashobora kugukodesha ubu. Siga uru rupapuro rufunguye kugira ngo aho uri hamenyekane. |
@@ -4744,3 +4744,85 @@ New phrases, not yet checked by a native speaker.
 | Drive with KitchenLink | Twara na KitchenLink |
 | All products | Ibicuruzwa byose |
 | Open a store | Fungura iduka |
+
+## Taxi always listed, Move in/out (size guide, date, loaders, accepting)
+
+| English | Kinyarwanda |
+| --- | --- |
+| Available | Iraboneka |
+| In use | Irakoreshwa |
+| Off duty | Ntari ku kazi |
+| On duty | Ndi ku kazi |
+| Booked at that time | Yafashwe icyo gihe |
+| Not working now | Ntari gukora ubu |
+| Busy | Arahuze |
+| See the price | Reba igiciro |
+| Pick up from | Bitwarwe kuva |
+| When | Ryari |
+| Now | Ubu |
+| Choose a date | Hitamo itariki |
+| Date and time | Itariki n’isaha |
+| Loaders (people to help carry) | Abakozi bo guterura |
+| No loaders | Nta bakozi bo guterura |
+| Loaders | Abakozi bo guterura |
+| What are you moving? | Urimura iki? |
+| You can add a photo after booking. | Ushobora kongeraho ifoto nyuma yo gufata. |
+| Choose where from and where to. | Hitamo aho uva n’aho ujya. |
+| Choose the date and time of your move. | Hitamo itariki n’isaha yo kwimuka. |
+| Say where from and where to first: then you see the price. | Banza uvuge aho uva n’aho ujya: ubone igiciro. |
+| You pay | Wishyura |
+| Car | Imodoka |
+| Items | Ibintu |
+| Moving | Ibyimurwa |
+| No taxis near you yet | Nta tagisi iri hafi yawe kugeza ubu |
+| No rifani near you yet | Nta rifani iri hafi yawe kugeza ubu |
+| No pickups near you yet | Nta pikapu iri hafi yawe kugeza ubu |
+| No trucks near you yet | Nta kamyo iri hafi yawe kugeza ubu |
+| Try another vehicle, or another date. | Gerageza indi modoka, cyangwa indi tariki. |
+| Taxis appear here as drivers join KitchenLink. | Tagisi zigaragara hano uko abashoferi binjira muri KitchenLink. |
+| A few items: boxes, a bed or a fridge, a student room. | Ibintu bike: amakarito, igitanda cyangwa firigo, icyumba cy’umunyeshuri. |
+| Some furniture: a sofa set, a bed and boxes, a small room. | Ibikoresho bimwe: intebe, igitanda n’amakarito, icyumba gito. |
+| A whole house or office. | Inzu yose cyangwa ibiro byose. |
+| Paid. The driver now accepts your move. | Byishyuwe. Umushoferi agiye kwemera kwimuka kwawe. |
+| Booked. Your taxi is coming. | Byafashwe. Tagisi yawe iraje. |
+| Approve the payment on your phone. | Emeza kwishyura kuri telefone yawe. |
+| You pay in the app now. The driver accepts the job (or you are refunded). Cancelling is free until the driver is on the way. | Wishyura muri porogaramu ubu. Umushoferi yemera akazi (cyangwa ugasubizwa amafaranga). Guhagarika ni ubuntu kugeza umushoferi ari mu nzira. |
+| Paid · waiting for the driver to accept | Byishyuwe · dutegereje ko umushoferi yemera |
+| Add a photo of your things | Ongeraho ifoto y’ibintu byawe |
+| Change the photo of your things | Hindura ifoto y’ibintu byawe |
+| Photo added: your driver can see it. | Ifoto yongeweho: umushoferi wawe arayibona. |
+| What you are moving | Ibyo wimura |
+| What the customer is moving | Ibyo umukiriya yimura |
+| Sending… | Biroherezwa… |
+| How will you drive? | Uzatwara gute? |
+| Post the trips you make and share your free seats. | Shyiraho ingendo ukora kandi usangize imyanya irimo ubusa. |
+| Drive full time: customers hire you on demand from your stage. | Twara buri gihe: abakiriya bagukodesha igihe bagukeneye uri aho uparika. |
+| A rifani, pickup or truck for moving house or office. | Rifani, pikapu cyangwa ikamyo yo kwimura inzu cyangwa ibiro. |
+| Your stage (where you wait for customers) | Aho uparika (aho utegerereza abakiriya) |
+| Choose your stage: where you wait for customers. | Hitamo aho uparika: aho utegerereza abakiriya. |
+| Your taxi | Tagisi yawe |
+| You are on duty. | Uri ku kazi. |
+| You are off duty. | Ntabwo uri ku kazi. |
+| You are on a job: customers see your vehicle as In use until you finish it. | Uri mu kazi: abakiriya babona imodoka yawe nk’irakoreshwa kugeza urangije. |
+| Customers still see your taxi, marked Off duty. Go on duty to take hires. | Abakiriya baracyabona tagisi yawe, yanditseho ko utari ku kazi. Jya ku kazi kugira ngo ukodeshwe. |
+| Go on duty when you can take moving jobs. | Jya ku kazi igihe ushobora gukora akazi ko kwimura. |
+| You post the trips you make. Drive full time? Work as a taxi. | Ushyiraho ingendo ukora. Utwara buri gihe? Kora nka tagisi. |
+| Work as a taxi | Kora nka tagisi |
+| Change my stage | Hindura aho mparika |
+| Go back to Ride | Subira ku Rugendo rusangiwe |
+| Stage saved. | Aho uparika habitswe. |
+| You are now a taxi. Go on duty to take hires. | Ubu uri tagisi. Jya ku kazi kugira ngo ukodeshwe. |
+| You now post rides. | Ubu ushyiraho ingendo. |
+| Stage: | Aho mparika: |
+| not set | ntaho |
+| Save | Bika |
+| Back | Subira inyuma |
+| My jobs | Akazi kanjye |
+| No jobs yet | Nta kazi karaboneka |
+| Go on duty: customers near you see your taxi and hire it. | Jya ku kazi: abakiriya bari hafi babona tagisi yawe bakayikodesha. |
+| Go on duty: customers moving house see your vehicle and book it. | Jya ku kazi: abakiriya bimuka babona imodoka yawe bakayifata. |
+| New job: open it to accept | Akazi gashya: gafungure ukemere |
+| Accept this job | Emera aka kazi |
+| Job accepted: the customer is told. | Akazi kemewe: umukiriya yabimenyeshejwe. |
+| New moving job: accept it, or refuse it (the customer is refunded). Not accepted in time, it is cancelled for you. | Akazi gashya ko kwimura: kemere cyangwa ukange (umukiriya asubizwa amafaranga). Nutakemera ku gihe, karahagarikwa. |
+| None | Ntabo |

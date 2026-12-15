@@ -131,6 +131,15 @@ function Journey() {
           {hire ? (
             <>
               <p className="text-sm text-stone-600">{formatMeters(j.route_distance_m)} · a customer hired you</p>
+              {j.move && (
+                <dl className="rounded-2xl bg-[#faf6f2] p-3 text-sm space-y-1">
+                  <div className="flex justify-between gap-3"><dt className="text-stone-500">When</dt><dd className="font-bold">{j.move.scheduled ? timeText(j.move.at) : 'Now'}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-stone-500">Loaders</dt><dd className="font-bold">{j.move.loaders || 'None'}</dd></div>
+                  {j.move.items && <div className="flex justify-between gap-3"><dt className="text-stone-500">Moving</dt><dd className="font-bold text-right">{j.move.items}</dd></div>}
+                  {j.move.items_photo_url && <a href={j.move.items_photo_url} target="_blank" rel="noreferrer"><img src={j.move.items_photo_url} alt="What the customer is moving" className="mt-2 w-full max-h-48 object-cover rounded-xl" /></a>}
+                </dl>
+              )}
+              {j.move && !j.move.accepted && j.status === 'published' && <p className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs font-bold text-amber-900">New moving job: accept it, or refuse it (the customer is refunded). Not accepted in time, it is cancelled for you.</p>}
               <p className="text-xs text-stone-500">Start when the customer has paid, go to the pickup, take their code, and finish at the drop-off. KitchenLink pays you after the trip.</p>
             </>
           ) : (
@@ -141,7 +150,8 @@ function Journey() {
           )}
           <div className="flex flex-wrap gap-2 pt-1">
             {j.allowed_actions.includes('publish') && <button type="button" disabled={Boolean(busy)} onClick={() => run('publish', () => taxiApi.publishJourney(j.id), 'Journey published.')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Publish</button>}
-            {j.status === 'published' && <button type="button" disabled={Boolean(busy)} onClick={() => run('start', () => taxiApi.startJourney(j.id), 'Journey started: your passengers can follow you.')} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm"><Navigation className="w-4 h-4" /> Start journey</button>}
+            {j.allowed_actions.includes('accept') && <button type="button" disabled={Boolean(busy)} onClick={() => run('accept', () => taxiApi.acceptJourney(j.id), 'Job accepted: the customer is told.')} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Accept this job</button>}
+            {j.status === 'published' && !(j.move && !j.move.accepted) && <button type="button" disabled={Boolean(busy)} onClick={() => run('start', () => taxiApi.startJourney(j.id), 'Journey started: your passengers can follow you.')} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm"><Navigation className="w-4 h-4" /> Start journey</button>}
             {j.status === 'in_progress' && <button type="button" disabled={Boolean(busy)} onClick={() => window.confirm('Finish the journey? Everyone on board is dropped off.') && run('complete', () => taxiApi.completeJourney(j.id), 'Journey complete.')} className="px-4 py-2.5 rounded-xl bg-[#2b1206] text-white font-bold text-sm">Finish journey</button>}
             {j.allowed_actions.includes('cancel') && <button type="button" disabled={Boolean(busy)} onClick={cancelJourney} className="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 font-bold text-sm">{hire ? 'Refuse this job' : 'Cancel journey'}</button>}
           </div>

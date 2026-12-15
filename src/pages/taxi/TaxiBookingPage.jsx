@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Flag, Phone, PhoneCall, Share2, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Camera, Flag, Phone, PhoneCall, Share2, ShieldAlert } from 'lucide-react';
 import TaxiShell, { DriverBadge, SignInFirst, rwf, timeText } from '../../components/taxi/TaxiShell';
 import TaxiRouteMap from '../../components/taxi/TaxiRouteMap';
 import { ChatPanel, PaymentDialog, RateDialog, ReportDialog, TaxiDialog } from '../../components/taxi/TaxiTrust';
@@ -108,6 +108,9 @@ function Booking() {
             {b.eta_pickup && live && <div className="flex justify-between gap-3"><dt className="text-stone-500">Driver at your pickup</dt><dd className="font-bold">{timeText(b.eta_pickup)}</dd></div>}
             {j?.vehicle?.plate_number && ['confirmed', 'driver_arriving', 'picked_up'].includes(b.status) && <div className="flex justify-between gap-3"><dt className="text-stone-500">Car</dt><dd className="font-bold">{[j.vehicle.colour, j.vehicle.make, j.vehicle.model].filter(Boolean).join(' ')} · {j.vehicle.plate_number}</dd></div>}
             {!hire && <div className="flex justify-between gap-3"><dt className="text-stone-500">Seats</dt><dd className="font-bold">{b.seats}</dd></div>}
+            {j?.move && <div className="flex justify-between gap-3"><dt className="text-stone-500">When</dt><dd className="font-bold">{j.move.scheduled ? timeText(j.move.at) : 'Now'}</dd></div>}
+            {j?.move?.loaders > 0 && <div className="flex justify-between gap-3"><dt className="text-stone-500">Loaders</dt><dd className="font-bold">{j.move.loaders}{j.move.loaders_rwf ? ` · ${rwf(j.move.loaders_rwf)}` : ''}</dd></div>}
+            {j?.move?.items && <div className="flex justify-between gap-3"><dt className="text-stone-500">Moving</dt><dd className="font-bold text-right">{j.move.items}</dd></div>}
             {b.distance_m > 0 && <div className="flex justify-between gap-3"><dt className="text-stone-500">Distance</dt><dd className="font-bold">{formatMeters(b.distance_m)}</dd></div>}
             <div className="flex justify-between gap-3 border-t border-stone-100 pt-2"><dt className="font-bold">Fare</dt><dd className="font-black text-[#2b1206]">{rwf(b.total_rwf)}</dd></div>
             {b.payment_method && <div className="flex justify-between gap-3"><dt className="text-stone-500">Payment</dt><dd className="font-bold text-right">{PAYMENT_LABEL[b.payment_status] || b.payment_status}</dd></div>}
@@ -117,6 +120,7 @@ function Booking() {
           {b.status === 'pending_payment' && b.payment_status !== 'pending' && <p className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">Pay to keep your seat: unpaid seats are freed after 15 minutes.</p>}
           {b.payment_status === 'pending' && <p className="rounded-2xl bg-[#fbeee0] p-3 text-xs text-[#6d391d] font-bold">Approve the payment on your phone. Your seat is booked as soon as it arrives.</p>}
           {b.payment_status === 'pending' && <button type="button" onClick={() => run('check', () => taxiApi.checkPayment(b.id), null).catch(() => null)} className="text-xs font-bold text-[#b5652b]">I approved it: check again</button>}
+          {j?.move && <MovePhoto booking={b} move={j.move} onDone={refresh} />}
           {b.dispute && <p className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">Dispute: {b.dispute.reason}{b.dispute.resolution ? ` · Decision: ${b.dispute.resolution}` : ' · KitchenLink is looking into it.'}</p>}
           {b.cancel_reason && <p className="text-xs text-stone-500">Reason: {b.cancel_reason}</p>}
           {j?.notes && <p className="text-xs text-stone-500">Driver's notes: {j.notes}</p>}
@@ -190,5 +194,36 @@ function SosDialog({ booking, onClose }) {
       <p className="text-xs text-stone-500">Set your emergency contact in My rides → Safety.</p>
       <button type="button" onClick={onClose} className="w-full py-2.5 rounded-xl bg-stone-100 font-bold text-sm">Close</button>
     </TaxiDialog>
+  );
+}
+
+/** MOVE IN/OUT: a photo of the things to move, so the driver knows what to expect. */
+function MovePhoto({ booking, move, onDone }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const open = ['pending_payment', 'confirmed', 'driver_arriving'].includes(booking.status);
+  const upload = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      await taxiApi.itemsPhoto(booking.id, file);
+      toast.success('Photo added: your driver can see it.');
+      onDone();
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      {move.items_photo_url && <img src={move.items_photo_url} alt="What you are moving" className="w-full max-h-48 object-cover rounded-2xl" />}
+      {open && (
+        <label className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 font-bold text-xs cursor-pointer ${busy ? 'opacity-60' : ''}`}>
+          <Camera className="w-4 h-4" /> {busy ? 'Sending…' : move.items_photo_url ? 'Change the photo of your things' : 'Add a photo of your things'}
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
+        </label>
+      )}
+    </div>
   );
 }

@@ -49,9 +49,23 @@ export const taxiApi = {
 
   // TAXI and MOVE IN/OUT hires.
   /** The trip's price (road km x the vehicle's price per km) and the available vehicles of that type near the pickup. */
-  hireVehicles: ({ service, kind, pickup, dropoff }) => apiJson('POST', '/taxi/hire/vehicles', { service, kind, pickup: toApiPlace(pickup), dropoff: toApiPlace(dropoff) }),
+  hireVehicles: ({ service, kind, pickup, dropoff, when, loaders, items }) => apiJson('POST', '/taxi/hire/vehicles', { service, kind, pickup: toApiPlace(pickup), dropoff: toApiPlace(dropoff), when, loaders, items }),
   /** Hire one of them: paid in the app like a seat (mobile money prompt to `phone`). */
-  hire: ({ service, kind, driverId, pickup, dropoff, phone }) => apiJson('POST', '/taxi/hire', { service, kind, driver_id: driverId, pickup: toApiPlace(pickup), dropoff: toApiPlace(dropoff), phone }),
+  hire: ({ service, kind, driverId, pickup, dropoff, phone, when, loaders, items }) => apiJson('POST', '/taxi/hire', { service, kind, driver_id: driverId, pickup: toApiPlace(pickup), dropoff: toApiPlace(dropoff), phone, when, loaders, items }),
+  /** TAXI: every taxi near a point, always listed (available, in use, off duty). */
+  taxis: (point) => apiJson('GET', `/taxi/taxis${qs(point ? { latitude: point.lat, longitude: point.lng } : {})}`),
+  /** MOVE IN/OUT: the three vehicles with what each fits and costs, and the loader price. */
+  moveOptions: () => apiJson('GET', '/taxi/move/vehicles'),
+  /** A move's customer adds a photo of what is moved. */
+  itemsPhoto: (bookingId, file) => {
+    const form = new FormData();
+    form.append('photo', file);
+    return apiJson('POST', `/taxi/bookings/${id(bookingId)}/items-photo`, form);
+  },
+  /** Driver: switch Ride / Taxi (cars), set the taxi's stage. */
+  updateDriver: (body) => apiJson('PATCH', '/taxi/driver', { ...body, ...(body.stage ? { stage: toApiPlace(body.stage) } : {}) }),
+  /** Driver: accept a move. */
+  acceptJourney: (journeyId) => apiJson('POST', `/taxi/journeys/${id(journeyId)}/accept`, {}),
   /** Driver: taking hires now (with the current position) or not. */
   setAvailability: (available, position) => apiJson('PUT', '/taxi/driver/availability', { available, ...(position ? { latitude: position.lat, longitude: position.lng } : {}) }),
   booking: (bookingId) => apiJson('GET', `/taxi/bookings/${id(bookingId)}`),

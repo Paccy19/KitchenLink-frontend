@@ -1387,6 +1387,8 @@ const customerRoutes = [
     ['GET', '/taxi/driver/earnings'], ['POST', '/taxi/driver/payouts'], ['GET', '/taxi/safety'], ['PUT', '/taxi/safety'],
     ['POST', '/taxi/reports'], ['GET', '/taxi/shared/:token'],
     ['PUT', '/taxi/driver/availability'], ['POST', '/taxi/hire/vehicles'], ['POST', '/taxi/hire'],
+    ['PATCH', '/taxi/driver'], ['GET', '/taxi/taxis'], ['GET', '/taxi/move/vehicles'], ['POST', '/taxi/journeys/:id/accept'],
+    ['POST', '/taxi/bookings/:id/items-photo'],
     ['GET', '/admin/taxi/overview'], ['GET', '/admin/taxi/journeys'], ['GET', '/admin/taxi/bookings'], ['POST', '/admin/taxi/bookings/:id/resolve'],
     ['GET', '/admin/taxi/reports'], ['POST', '/admin/taxi/reports/:id'], ['GET', '/admin/taxi/payouts'],
     ['POST', '/admin/taxi/payouts/:id/complete'], ['POST', '/admin/taxi/payouts/:id/fail'],
