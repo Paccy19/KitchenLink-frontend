@@ -88,6 +88,8 @@ export default function CheckoutPage() {
   // Leaving checkout: the basket goes back to estimating from the current location.
   useEffect(() => () => setCheckoutPoint(null), [setCheckoutPoint]);
   const [orderNotes, setOrderNotes] = useState('');
+  const [referralCode, setReferralCode] = useState('');
+  const [showReferral, setShowReferral] = useState(false);
   const [showNote, setShowNote] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -199,6 +201,7 @@ export default function CheckoutPage() {
         scheduledFor,
         scheduledInfo: { date: scheduledDate, time: scheduledTime },
         specialText: orderType === 'preorder' ? preorderSpecial?.text ?? '' : '',
+        referralCode,
         service: cartService,
         pricing: { subtotal, deliveryFee: deliveryFee ?? 0, total: grandTotal },
         specialNotes: orderNotes
@@ -250,6 +253,26 @@ export default function CheckoutPage() {
             onInputChange={setPaymentInput}
             accountPhone={accountPhone}
           />
+
+          {/* A host's code: optional, so it stays a small link until needed. */}
+          {showReferral || referralCode ? (
+            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-sm">
+              <label htmlFor="referral-code" className="block text-sm font-bold text-stone-700">Host's code</label>
+              <input
+                id="referral-code"
+                value={referralCode}
+                autoFocus={!referralCode}
+                onChange={(event) => setReferralCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20))}
+                placeholder="e.g. K7M2QX9PLA"
+                className="mt-2 w-full text-sm p-3 rounded-xl border border-stone-200 outline-none focus:border-[#542813] focus:ring-2 focus:ring-[#542813]/15 tracking-widest"
+              />
+              <p className="mt-1 text-[11px] text-stone-500">From the person who sent you here. It does not change your price.</p>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setShowReferral(true)} className="self-start text-xs font-bold text-[#542813] underline underline-offset-2">
+              Have a host's code?
+            </button>
+          )}
 
           {/* "Now" needs no card of its own: only a later or pre-ordered time is shown. */}
           {orderType !== 'immediate' && (

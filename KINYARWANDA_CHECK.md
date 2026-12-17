@@ -4826,3 +4826,173 @@ New phrases, not yet checked by a native speaker.
 | Job accepted: the customer is told. | Akazi kemewe: umukiriya yabimenyeshejwe. |
 | New moving job: accept it, or refuse it (the customer is refunded). Not accepted in time, it is cancelled for you. | Akazi gashya ko kwimura: kemere cyangwa ukange (umukiriya asubizwa amafaranga). Nutakemera ku gihe, karahagarikwa. |
 | None | Ntabo |
+
+## One phone number, many accounts; hosts and partnerships
+
+| English | Kinyarwanda |
+| --- | --- |
+| My accounts | Konti zanjye |
+| Switch workspace | Hindura konti |
+| Host's code | Kode y’umuhuza |
+| Have a host's code? | Ufite kode y’umuhuza? |
+| From the person who sent you here. It does not change your price. | Wayihawe n’uwakohereje hano. Ntihindura igiciro cyawe. |
+| Everything on your phone number: open any of them without signing in again. | Ibiri kuri nimero yawe ya telefoni byose: fungura icyo ushaka utongeye kwinjira. |
+| Added to your account. | Byongewe kuri konti yawe. |
+| Vendor account created successfully! | Konti y’igikoni yafunguwe neza! |
+| Could not open it. | Ntibyashobotse kuyifungura. |
+| Add a business to your account | Ongeraho ubucuruzi kuri konti yawe |
+| Register your grocery shop | Andikisha iduka ryawe |
+| Become a Vendor | Ba umucuruzi |
+| Another restaurant or shop on the same phone number. You switch between them from My accounts. | Indi resitora cyangwa iduka kuri nimero imwe ya telefoni. Uhinduranya muri Konti zanjye. |
+| Create your digital storefront on KitchenLink in a few steps — no restaurant required. | Fungura iduka ryawe kuri KitchenLink mu ntambwe nke — ntukeneye resitora. |
+| Add and verify a phone number on your account first: your businesses use it. | Banza ushyire kandi wemeze nimero ya telefoni kuri konti yawe: ubucuruzi bwawe burayikoresha. |
+| Sign in first: the new business is added to your account, on your phone number. | Banza winjire: ubucuruzi bushya bwongerwa kuri konti yawe, kuri nimero yawe ya telefoni. |
+| Not approved | Ntibyemewe |
+| Could not open that account. | Ntibyashobotse gufungura iyo konti. |
+| Loading your accounts… | Turimo kuzana konti zawe… |
+| Opening… | Birafunguka… |
+| Open now | Irafunguye ubu |
+| Open the new business | Fungura ubucuruzi bushya |
+| Sign in to see your accounts. | Injira urebe konti zawe. |
+| Add a restaurant or shop | Ongeraho resitora cyangwa iduka |
+| Become a host | Ba umuhuza |
+| Host | Umuhuza |
+| Customer | Umukiriya |
+| Invited you | Bagutumiye |
+| Waiting for the restaurant | Bitegereje resitora |
+| Ended | Byarangiye |
+| Paused | Byahagaritswe by’agateganyo |
+| Done · being checked | Byarangiye · birimo kugenzurwa |
+| Verified · paid to you | Byemejwe · wishyuwe |
+| Customer you sent | Umukiriya wohereje |
+| Event you hosted | Igikorwa wayoboye |
+| Event guests | Abitabiriye igikorwa |
+| Waiting for the order to finish | Bitegereje ko komande irangira |
+| Ready to withdraw | Ayo ushobora kubikuza |
+| Being paid | Urimo kwishyurwa |
+| Waiting | Bitegereje |
+| Apply again to be a host | Ongera usabe kuba umuhuza |
+| Become a KitchenLink host | Ba umuhuza wa KitchenLink |
+| Send people to restaurants and host events. You earn from every order they make with your code. An admin checks every application first. | Ohereza abantu muri resitora kandi uyobore ibikorwa. Ubona amafaranga kuri buri komande bakoze bakoresheje kode yawe. Umuyobozi abanza kugenzura buri busabe. |
+| Why it was not approved: | Impamvu bitemewe: |
+| Your name | Izina ryawe |
+| Where you work | Aho ukorera |
+| Mobile money number for payouts | Nimero ya Mobile Money yo kwishyurirwaho |
+| Fewer details | Ibisobanuro bike |
+| More details | Ibisobanuro birambuye |
+| Name on the mobile money account | Izina riri kuri konti ya Mobile Money |
+| Your experience | Uburambe bwawe |
+| Events you have hosted, people you reach… | Ibikorwa wayoboye, abantu ugeraho… |
+| Send again | Ohereza nanone |
+| Send application | Ohereza ubusabe |
+| Could not load your host page. | Ntibyashobotse gufungura urupapuro rwawe rw’umuhuza. |
+| KitchenLink hosts | Abahuza ba KitchenLink |
+| Sign in with your phone number to apply or to open your host page. | Injira ukoresheje nimero yawe ya telefoni kugira ngo usabe cyangwa ufungure urupapuro rwawe rw’umuhuza. |
+| Could not send your application. | Ntibyashobotse kohereza ubusabe bwawe. |
+| Your host application | Ubusabe bwawe bwo kuba umuhuza |
+| Your host account is paused. | Konti yawe y’umuhuza yahagaritswe by’agateganyo. |
+| Contact KitchenLink support to find out more. | Vugana n’ubufasha bwa KitchenLink umenye byinshi. |
+| An admin will check your details. Come back here, or open My accounts, to see when you are approved. | Umuyobozi azagenzura amakuru yawe. Garuka hano, cyangwa ufungure Konti zanjye, urebe igihe wemerewe. |
+| Could not search restaurants. | Ntibyashobotse gushaka resitora. |
+| Could not send the request. | Ntibyashobotse kohereza icyifuzo. |
+| Could not make a code. | Ntibyashobotse gukora kode. |
+| Code copied. | Kode yakoporowe. |
+| Event sent to the restaurant. | Igikorwa cyoherejwe kuri resitora. |
+| Could not send the event. | Ntibyashobotse kohereza igikorwa. |
+| Payout requested. | Gusaba kwishyurwa byoherejwe. |
+| Could not request the payout. | Ntibyashobotse gusaba kwishyurwa. |
+| Paid to you | Ayo wishyuwe |
+| Active partners | Abafatanyabikorwa bakora |
+| Invitations | Ubutumire |
+| A restaurant | Resitora |
+| wants you as a host | irashaka ko uba umuhuza wayo |
+| Could not accept. | Ntibyashobotse kwemera. |
+| Could not decline. | Ntibyashobotse kwanga. |
+| My restaurants | Resitora zanjye |
+| Get a code for a restaurant and share it. A code works for 24 hours and for many customers. | Kora kode ya resitora uyisangize abandi. Kode ikora amasaha 24 kandi ku bakiriya benshi. |
+| No active restaurants yet. Find one below. | Nta resitora mukorana iraboneka. Shaka imwe hepfo. |
+| Get a code | Kora kode |
+| Find a restaurant | Shaka resitora |
+| Share you ask for (%) | Umugabane usaba (%) |
+| Ask to partner | Saba gukorana |
+| My codes | Kode zanjye |
+| No working codes. Press “Get a code” next to a restaurant. | Nta kode ikora. Kanda “Kora kode” iruhande rwa resitora. |
+| Copy code | Koporora kode |
+| Share code | Sangiza kode |
+| Old codes | Kode zishaje |
+| Events are paid on their own, after the restaurant and KitchenLink confirm them. | Ibikorwa byishyurwa ukwabyo, nyuma y’uko resitora na KitchenLink babyemeje. |
+| Choose a restaurant | Hitamo resitora |
+| Event name | Izina ry’igikorwa |
+| Expected guests | Abashyitsi bategerejwe |
+| What is the event about? | Igikorwa kivuga iki? |
+| Send to the restaurant | Ohereza kuri resitora |
+| Earnings and payouts | Ibyo winjije n’ibyo wishyuwe |
+| From customers you sent | Biturutse ku bakiriya wohereje |
+| From events | Biturutse ku bikorwa |
+| Amount (RWF) | Amafaranga (RWF) |
+| Earning | Ibyinjijwe |
+| No earnings yet. | Nta byo urinjiza. |
+| Restaurant | Resitora |
+| Hosts & partnerships | Abahuza n’ubufatanye |
+| Waiting for the host | Bitegereje umuhuza |
+| Wants to partner with you | Irashaka gukorana nawe |
+| Waiting for you | Bigutegereje |
+| Done · KitchenLink is checking | Byarangiye · KitchenLink irabigenzura |
+| Verified | Byemejwe |
+| Order not finished yet | Komande ntirarangira |
+| Owed to the host | Umuhuza agomba kwishyurwa |
+| Paid to the host | Umuhuza yarishyuwe |
+| Reversed (refund) | Byasubijwe (amafaranga yasubijwe) |
+| Under review | Birimo gusuzumwa |
+| Only a kitchen administrator can manage host partnerships and events. | Umuyobozi w’igikoni wenyine ni we ushobora gucunga ubufatanye n’abahuza n’ibikorwa. |
+| Actual attendance: | Abitabiriye koko: |
+| Attendance must be a whole number of zero or more. | Umubare w’abitabiriye ugomba kuba umubare wuzuye, zeru cyangwa urenga. |
+| Kitchen administration | Ubuyobozi bw’igikoni |
+| Could not update host details. | Ntibyashobotse guhindura amakuru y’umuhuza. |
+| Invite an approved host | Tumira umuhuza wemewe |
+| Referral terms | Amasezerano yo kohereza abakiriya |
+| Percent | Ijanisha |
+| Fixed RWF | RWF idahinduka |
+| Referral amount | Amafaranga yo kohereza abakiriya |
+| Event compensation | Igihembo cy’igikorwa |
+| Fixed | Idahinduka |
+| Per attendee | Kuri buri witabiriye |
+| Per attendee amount | Amafaranga kuri buri witabiriye |
+| Event amount (RWF) | Amafaranga y’igikorwa (RWF) |
+| Search approved hosts | Shaka abahuza bemewe |
+| Invite | Tumira |
+| Partnership requests | Ibyifuzo by’ubufatanye |
+| No partnerships yet. | Nta bufatanye buraba. |
+| Host event proposals | Ibikorwa abahuza basabye |
+| No host events. | Nta bikorwa by’abahuza. |
+| Report complete | Menyesha ko byarangiye |
+| What hosts earned from you | Ibyo abahuza binjije kuri wowe |
+| Customer sent | Umukiriya woherejwe |
+| Event | Igikorwa |
+| No host earnings yet. | Abahuza nta byo barinjiza. |
+| Partnerships | Ubufatanye |
+| Hosts & events | Abahuza n’ibikorwa |
+| Why is this application not approved? The applicant sees this. | Kuki ubu busabe butemewe? Uwasabye arabibona. |
+| Why is this host paused? | Kuki uyu muhuza ahagaritswe by’agateganyo? |
+| Write a reason so the applicant knows what to fix. | Andika impamvu kugira ngo uwasabye amenye icyo akosora. |
+| Confirm actual attendance: | Emeza abitabiriye koko: |
+| Payment reference (optional): | Nimero y’ubwishyu (si ngombwa): |
+| Reason for failure: | Impamvu byanze: |
+| Review host applications, verify completed events and process host payouts. | Suzuma ubusabe bw’abahuza, wemeze ibikorwa byarangiye kandi wishyure abahuza. |
+| Could not load host administration data. | Ntibyashobotse kuzana amakuru y’abahuza. |
+| Host applications | Ubusabe bw’abahuza |
+| Loading hosts… | Turimo kuzana abahuza… |
+| Location not provided | Aho ari ntihatanzwe |
+| Suspend | Hagarika by’agateganyo |
+| No host applications. | Nta busabe bw’abahuza. |
+| Event verification | Kwemeza ibikorwa |
+| Loading events… | Turimo kuzana ibikorwa… |
+| Verify completion | Emeza ko byarangiye |
+| Host withdrawals | Ibyo abahuza basabye kubikuza |
+| Loading withdrawals… | Turimo kuzana ibisabwa kubikuzwa… |
+| Mobile money | Mobile Money |
+| Account name not provided | Izina rya konti ntiryatanzwe |
+| No account number | Nta nimero ya konti |
+| Mark paid | Shyiraho ko yishyuwe |
+| Fail payout | Kwishyura byanze |
+| No host withdrawals. | Nta byo abahuza basabye kubikuza. |

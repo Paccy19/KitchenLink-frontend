@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Store,
   User,
@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useVendor } from '../../context/VendorContext';
+import { useIdentity } from '../../context/IdentityContext';
 import { useToast } from '../../components/common/Toast';
 import { ALL_SELLER_TYPES, SERVICES, typesForService, vendorTypeLabel, vendorTypeTitle } from '../../data/vendorTypes';
 import { fetchVendorTypes } from '../../api/endpoints';
@@ -92,6 +93,15 @@ export default function VendorRegisterPage() {
   // /vendor-register?service=grocery opens on Groceries.
   const [searchParams] = useSearchParams();
   const [form, setForm] = useState(() => ({ ...INITIAL, service: searchParams.get('service') === 'grocery' ? 'grocery' : 'food' }));
+  // /vendor-register?add=1: a signed-in person adds another restaurant or shop
+  // on their own phone (no new number, no new sign-in).
+  const addMode = searchParams.get('add') === '1';
+  const { identity, token: identityToken, canAddBusiness, loading: identityLoading, refresh: refreshIdentity, switchWorkspace } = useIdentity();
+  const navigate = useNavigate();
+  const ownPhone = addMode && identity?.phone ? localPhone(identity.phone) || identity.phone : '';
+  useEffect(() => {
+    if (ownPhone) setForm((prev) => (prev.phone === ownPhone ? prev : { ...prev, phone: ownPhone, payoutMethod: networkOf(ownPhone) || prev.payoutMethod }));
+  }, [ownPhone]);
   const isGrocery = form.service === 'grocery';
   const serviceTypes = typesForService(form.service);
   const [errors, setErrors] = useState({});
@@ -186,9 +196,11 @@ export default function VendorRegisterPage() {
       const vendor = await registerVendor(
         { ...form, ...parseCoords(form.coords) },
         form.documents,
+        addMode ? { addToAccount: { token: identityToken } } : {},
       );
       setCreated(vendor);
-      success('Vendor account created successfully!');
+      if (addMode) refreshIdentity();
+      success(addMode ? 'Added to your account.' : 'Vendor account created successfully!');
     } catch (err) {
       error(err?.message || 'Could not create your vendor account.');
     } finally {
@@ -218,6 +230,29 @@ export default function VendorRegisterPage() {
             <Summary label="Status" value={created.verificationStatus} />
           </div>
 
+          {addMode ? (
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const space = (created.workspaces || []).find((w) => w.type === 'vendor' && w.workspace_id === created.id);
+                  try {
+                    if (space) await switchWorkspace(space.id);
+                    navigate('/vendor-dashboard');
+                  } catch (switchError) {
+                    error(switchError?.message || 'Could not open it.');
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-sm shadow-md transition active:scale-95"
+              >
+                Open the new business
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <Link to="/profile" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm transition active:scale-95">
+                My accounts
+              </Link>
+            </div>
+          ) : (
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link
               to="/vendor-login"
@@ -233,6 +268,7 @@ export default function VendorRegisterPage() {
               Back to marketplace
             </Link>
           </div>
+          )}
         </div>
       </div>
     );
@@ -246,17 +282,26 @@ export default function VendorRegisterPage() {
           Turn your cooking into a business
         </span>
         <h1 className="mt-3 text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
-          {isGrocery ? 'Register your grocery shop' : 'Become a Vendor'}
+          {addMode ? 'Add a business to your account' : isGrocery ? 'Register your grocery shop' : 'Become a Vendor'}
         </h1>
         <p className="mt-1 text-sm text-stone-500 max-w-lg mx-auto">
-          Create your digital storefront on KitchenLink in a few steps — no restaurant required.
+          {addMode
+            ? 'Another restaurant or shop on the same phone number. You switch between them from My accounts.'
+            : 'Create your digital storefront on KitchenLink in a few steps — no restaurant required.'}
         </p>
-        <p className="mt-3 text-xs font-bold text-stone-500">
+        {addMode && !identityLoading && (!identityToken || !canAddBusiness) && (
+          <p className="mt-4 rounded-2xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+            {identityToken
+              ? 'Add and verify a phone number on your account first: your businesses use it.'
+              : 'Sign in first: the new business is added to your account, on your phone number.'}
+          </p>
+        )}
+        {!addMode && <p className="mt-3 text-xs font-bold text-stone-500">
           Already have a vendor account?{' '}
           <Link to="/vendor-login" className="text-[#542813] hover:text-[#2b1206] underline underline-offset-2">
             Log in
           </Link>
-        </p>
+        </p>}
       </div>
 
       {/* Steps */}
@@ -428,6 +473,7 @@ export default function VendorRegisterPage() {
                   autoComplete="tel"
                   maxLength={PHONE_MAX_LENGTH}
                   value={form.phone}
+                  readOnly={Boolean(ownPhone)}
                   onChange={(event) => {
                     const phone = sanitizePhoneInput(event.target.value);
                     // Mobile-money payouts use this number, so match its network.

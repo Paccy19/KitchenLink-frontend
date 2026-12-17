@@ -3,6 +3,44 @@
  * exactly as it shows, then its Kinyarwanda). Merged into rw.js.
  */
 export const kitchenPhrases = {
+  // Hosts & partnerships.
+  'Hosts & partnerships': 'Abahuza n’ubufatanye',
+  'Waiting for the host': 'Bitegereje umuhuza',
+  'Wants to partner with you': 'Irashaka gukorana nawe',
+  'Waiting for you': 'Bigutegereje',
+  'Done · KitchenLink is checking': 'Byarangiye · KitchenLink irabigenzura',
+  'Verified': 'Byemejwe',
+  'Order not finished yet': 'Komande ntirarangira',
+  'Owed to the host': 'Umuhuza agomba kwishyurwa',
+  'Paid to the host': 'Umuhuza yarishyuwe',
+  'Reversed (refund)': 'Byasubijwe (amafaranga yasubijwe)',
+  'Under review': 'Birimo gusuzumwa',
+  'Only a kitchen administrator can manage host partnerships and events.': 'Umuyobozi w’igikoni wenyine ni we ushobora gucunga ubufatanye n’abahuza n’ibikorwa.',
+  'Actual attendance:': 'Abitabiriye koko:',
+  'Attendance must be a whole number of zero or more.': 'Umubare w’abitabiriye ugomba kuba umubare wuzuye, zeru cyangwa urenga.',
+  'Kitchen administration': 'Ubuyobozi bw’igikoni',
+  'Could not update host details.': 'Ntibyashobotse guhindura amakuru y’umuhuza.',
+  'Invite an approved host': 'Tumira umuhuza wemewe',
+  'Referral terms': 'Amasezerano yo kohereza abakiriya',
+  'Percent': 'Ijanisha',
+  'Fixed RWF': 'RWF idahinduka',
+  'Referral amount': 'Amafaranga yo kohereza abakiriya',
+  'Event compensation': 'Igihembo cy’igikorwa',
+  'Fixed': 'Idahinduka',
+  'Per attendee': 'Kuri buri witabiriye',
+  'Per attendee amount': 'Amafaranga kuri buri witabiriye',
+  'Event amount (RWF)': 'Amafaranga y’igikorwa (RWF)',
+  'Search approved hosts': 'Shaka abahuza bemewe',
+  'Invite': 'Tumira',
+  'Partnership requests': 'Ibyifuzo by’ubufatanye',
+  'No partnerships yet.': 'Nta bufatanye buraba.',
+  'Host event proposals': 'Ibikorwa abahuza basabye',
+  'No host events.': 'Nta bikorwa by’abahuza.',
+  'Report complete': 'Menyesha ko byarangiye',
+  'What hosts earned from you': 'Ibyo abahuza binjije kuri wowe',
+  'Customer sent': 'Umukiriya woherejwe',
+  'Event': 'Igikorwa',
+  'No host earnings yet.': 'Abahuza nta byo barinjiza.',
   // Team inbox (action queue) and the notification bell.
   'All open': 'Ibifunguye byose',
   'To accept': 'Ibyo kwemera',
@@ -1497,6 +1535,11 @@ export const kitchenAccessPhrases = {
 
 /** Kitchen phrases with a number or a name inside. */
 export const kitchenPatterns = [
+  // Hosts & partnerships.
+  [/^Customers hosts sent \((\d+)\)$/, (m) => `Abakiriya abahuza bohereje (${m[1]})`],
+  [/^Events \((\d+)\)$/, (m) => `Ibikorwa (${m[1]})`],
+  [/^Decline (.+)\?$/, (m) => `Wanga ${m[1]}?`],
+  [/^(\d+) expected$/, (m) => `${m[1]} bategerejwe`],
   // Shop stock & suppliers report.
   [/^(\d+) products? without a cost price not counted$/, (m) => `Ibicuruzwa ${m[1]} bidafite igiciro waguzeho ntibibarwa`],
   [/^(\d+) days left$/, (m) => `Hasigaye iminsi ${m[1]}`],

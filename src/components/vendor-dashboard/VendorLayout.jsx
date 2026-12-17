@@ -93,6 +93,7 @@ const NAV = [
   { to: '/vendor-dashboard/customers', label: 'Customers', icon: HeartHandshake, perm: ['customers.view', 'customers.feedback', 'customers.reviews'], route: 'GET /vendor/customers' },
   { to: '/vendor-dashboard/inventory', label: 'Inventory', groceryLabel: 'Suppliers & purchases', icon: Boxes, perm: ['inventory.view', 'inventory.view_alerts', 'inventory.purchase_orders', 'inventory.receive_deliveries'], route: 'GET /vendor/inventory' },
   { to: '/vendor-dashboard/finance', label: 'Finance', icon: Landmark, perm: ['finance.expenses_view', 'finance.profit_loss', 'finance.transactions'] },
+  { to: '/vendor-dashboard/host-partnerships', label: 'Hosts & partnerships', icon: HeartHandshake, perm: ['settings.kitchen_settings'] },
   // Optional modules (shown only when the kitchen has them on).
   { to: '/vendor-dashboard/store', label: 'Store', groceryLabel: 'Products & orders', icon: ShoppingBag, badgeKey: 'store', module: 'store', perm: ['products.view', 'stock.view', 'picking.view_tasks'] },
   { to: '/vendor-dashboard/programmes', label: 'Programmes', icon: GraduationCap, badgeKey: 'programmes', module: 'programmes', perm: ['programmes.view', 'programmes.manage', 'programmes.cohorts', 'programmes.applications', 'programmes.participants', 'programmes.attendance'] },

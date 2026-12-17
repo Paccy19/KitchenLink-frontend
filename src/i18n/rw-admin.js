@@ -4,6 +4,33 @@
  * (permission keys like orders:read, service names, web addresses) stay as they are.
  */
 export const adminPhrases = {
+  // Hosts & events.
+  'Partnerships': 'Ubufatanye',
+  'Hosts & events': 'Abahuza n’ibikorwa',
+  'Why is this application not approved? The applicant sees this.': 'Kuki ubu busabe butemewe? Uwasabye arabibona.',
+  'Why is this host paused?': 'Kuki uyu muhuza ahagaritswe by’agateganyo?',
+  'Write a reason so the applicant knows what to fix.': 'Andika impamvu kugira ngo uwasabye amenye icyo akosora.',
+  'Confirm actual attendance:': 'Emeza abitabiriye koko:',
+  'Payment reference (optional):': 'Nimero y’ubwishyu (si ngombwa):',
+  'Reason for failure:': 'Impamvu byanze:',
+  'Review host applications, verify completed events and process host payouts.': 'Suzuma ubusabe bw’abahuza, wemeze ibikorwa byarangiye kandi wishyure abahuza.',
+  'Could not load host administration data.': 'Ntibyashobotse kuzana amakuru y’abahuza.',
+  'Host applications': 'Ubusabe bw’abahuza',
+  'Loading hosts…': 'Turimo kuzana abahuza…',
+  'Location not provided': 'Aho ari ntihatanzwe',
+  'Suspend': 'Hagarika by’agateganyo',
+  'No host applications.': 'Nta busabe bw’abahuza.',
+  'Event verification': 'Kwemeza ibikorwa',
+  'Loading events…': 'Turimo kuzana ibikorwa…',
+  'Verify completion': 'Emeza ko byarangiye',
+  'Host withdrawals': 'Ibyo abahuza basabye kubikuza',
+  'Loading withdrawals…': 'Turimo kuzana ibisabwa kubikuzwa…',
+  'Mobile money': 'Mobile Money',
+  'Account name not provided': 'Izina rya konti ntiryatanzwe',
+  'No account number': 'Nta nimero ya konti',
+  'Mark paid': 'Shyiraho ko yishyuwe',
+  'Fail payout': 'Kwishyura byanze',
+  'No host withdrawals.': 'Nta byo abahuza basabye kubikuza.',
   // Menu, header and common words
   'Admin Panel': 'Ikibaho cy’ubuyobozi',
   'Admin Dashboard': 'Ikibaho cy’ubuyobozi',

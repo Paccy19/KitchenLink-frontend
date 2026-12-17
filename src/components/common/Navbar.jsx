@@ -16,7 +16,7 @@ import {
   History,
   Settings,
   ShieldCheck,
-  LifeBuoy, PartyPopper } from 'lucide-react';
+  LifeBuoy, PartyPopper, Repeat2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useVendor } from '../../context/VendorContext';
@@ -414,6 +414,10 @@ export default function Navbar() {
                         <Link to="/profile?tab=saved" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
                           <Heart className="w-4 h-4 text-rose-500" />
                           <span>Saved dishes</span>
+                        </Link>
+                        <Link to="/profile#my-accounts" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
+                          <Repeat2 className="w-4 h-4 text-stone-400" />
+                          <span>My accounts</span>
                         </Link>
                         <Link to="/support" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
                           <LifeBuoy className="w-4 h-4 text-stone-400" />

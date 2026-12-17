@@ -82,6 +82,7 @@ const BookingPage = lazy(() => import('./pages/BookingPage'));
 const VendorPromotionsPage = lazy(() => import('./pages/vendor/VendorPromotionsPage'));
 const VendorFinancePage = lazy(() => import('./pages/vendor/VendorFinancePage'));
 const VendorCashierPage = lazy(() => import('./pages/vendor/VendorCashierPage'));
+const VendorHostsPage = lazy(() => import('./pages/vendor/VendorHostsPage'));
 
 // Driver app (separate shell without the customer chrome).
 const DriverLayout = lazy(() => import('./components/driver-dashboard/DriverLayout'));
@@ -108,6 +109,7 @@ const AdminPlatformWalletPage = lazy(() => import('./pages/admin/AdminPlatformWa
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
 const AdminComplaintsPage = lazy(() => import('./pages/admin/AdminComplaintsPage'));
 const AdminRefundsPage = lazy(() => import('./pages/admin/AdminRefundsPage'));
+const AdminHostsPage = lazy(() => import('./pages/admin/AdminHostsPage'));
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'));
 const AdminAuditPage = lazy(() => import('./pages/admin/AdminAuditPage'));
 const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'));
@@ -115,6 +117,7 @@ const AdminTeamPage = lazy(() => import('./pages/admin/AdminTeamPage'));
 const AdminPlatformBooksPage = lazy(() => import('./pages/admin/AdminPlatformBooksPage'));
 const AdminInvitePage = lazy(() => import('./pages/admin/AdminInvitePage'));
 const UnifiedLoginPage = lazy(() => import('./pages/UnifiedLoginPage'));
+const HostDashboardPage = lazy(() => import('./pages/HostDashboardPage'));
 // Optional kitchen modules (store, programmes, report builder, module settings).
 const VendorModulesPage = lazy(() => import('./pages/vendor/VendorModulesPage'));
 const VendorStorePage = lazy(() => import('./pages/vendor/VendorStorePage'));
@@ -199,6 +202,7 @@ export default function App() {
               <Route path="/track" element={<OrderTrackingPage />} />
               <Route path="/track/:orderId" element={<OrderTrackingPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/host-dashboard" element={<HostDashboardPage />} />
               <Route path="/orders" element={<OrdersHistoryPage />} />
               {/* Saved dishes live in My account; Messages live in Help. */}
               <Route path="/wishlist" element={<Navigate to="/profile?tab=saved" replace />} />
@@ -270,6 +274,7 @@ export default function App() {
                 <Route path="books" element={<KeepQueryRedirect to="/admin-dashboard/money/books" />} />
                 <Route path="platform" element={<AdminPlatformWalletPage />} />
                 <Route path="analytics" element={<AdminAnalyticsPage />} />
+                <Route path="partnerships" element={<AdminHostsPage />} />
                 <Route path="team" element={<AdminTeamPage />} />
                 <Route path="audit" element={<AdminAuditPage />} />
                 <Route path="settings" element={<Navigate to="profile" replace />} />
@@ -296,6 +301,7 @@ export default function App() {
                 <Route path="support" element={<VendorSupportPage />} />
                 <Route path="messages" element={<VendorMessagesPage />} />
                 <Route path="big-events" element={<VendorBigEventsPage />} />
+                <Route path="host-partnerships" element={<VendorHostsPage />} />
                 <Route path="bookings" element={<VendorBookingsPage />} />
                 <Route path="special-deliveries" element={<VendorSpecialDeliveriesPage />} />
                 <Route path="delivery-coverage" element={<VendorDeliveryCoveragePage />} />

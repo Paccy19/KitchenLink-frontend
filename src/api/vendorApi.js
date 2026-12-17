@@ -554,6 +554,19 @@ export const vendorApi = {
   wallet: () => vendorRequest('/vendor/wallet'),
   requestWithdrawal: (payload) =>
     vendorRequest('/vendor/wallet/withdrawals', { method: 'POST', body: payload }),
+  hostCandidates: (search = '') =>
+    vendorRequest(`/vendor/host/candidates?search=${encodeURIComponent(search)}`),
+  hostPartnerships: () => vendorRequest('/vendor/host/partners'),
+  inviteHost: (hostId, body) =>
+    vendorRequest(`/vendor/host/partners/${encodeURIComponent(hostId)}/invite`, { method: 'POST', body }),
+  acceptHostPartnership: (partnershipId) =>
+    vendorRequest(`/vendor/host/partners/${encodeURIComponent(partnershipId)}/accept`, { method: 'POST', body: {} }),
+  declineHostPartnership: (partnershipId) =>
+    vendorRequest(`/vendor/host/partners/${encodeURIComponent(partnershipId)}/decline`, { method: 'POST', body: {} }),
+  hostEarnings: () => vendorRequest('/vendor/host/earnings'),
+  hostEvents: () => vendorRequest('/vendor/host/events'),
+  hostEventAction: (eventId, action, body = {}) =>
+    vendorRequest(`/vendor/host/events/${encodeURIComponent(eventId)}/${encodeURIComponent(action)}`, { method: 'POST', body }),
 };
 
 /* --------------------------- menu payload helpers ------------------------- */

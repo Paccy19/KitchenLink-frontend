@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { shrinkAvatar } from '../utils/shrinkImage';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import WishlistPage from './WishlistPage';
 import { 
   MapPin, 
@@ -29,6 +29,7 @@ import {
   toLocalRwandaPhone,
 } from '../utils/validation';
 import { confirmEmailVerification, confirmPhoneChange, startEmailVerification, startPhoneChange } from '../api/endpoints';
+import WorkspaceSwitcher from '../components/common/WorkspaceSwitcher';
 
 /**
  * A new phone or email only replaces the old one once the code sent to it is
@@ -103,6 +104,13 @@ export default function ProfilePage() {
     setDefaultAddress 
   } = useAuth();
   const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
+  // "My accounts" from the account menu lands on its card.
+  useEffect(() => {
+    if (hash !== '#my-accounts') return undefined;
+    const timer = setTimeout(() => document.getElementById('my-accounts')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    return () => clearTimeout(timer);
+  }, [hash]);
   const activeTab = params.get('tab') === 'saved' ? 'saved' : 'addresses';
   const setActiveTab = (tab) => setParams(tab === 'saved' ? { tab: 'saved' } : {}, { replace: true });
   const [avatarUrl, setAvatarUrl] = useState(user.avatar);
@@ -279,6 +287,13 @@ export default function ProfilePage() {
       {pendingContact && (
         <VerifyContactForm pending={pendingContact} onVerified={onContactVerified} onCancel={() => setPendingContact(null)} />
       )}
+
+      {/* My accounts: everything on this phone number, one tap each (not the public service tiles). */}
+      <div id="my-accounts" className="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm mb-8 scroll-mt-24">
+        <h2 className="text-lg font-black text-gray-900">My accounts</h2>
+        <p className="mt-1 mb-4 text-xs text-stone-500">Everything on your phone number: open any of them without signing in again.</p>
+        <WorkspaceSwitcher />
+      </div>
 
       {/* Profile Edit Form if active */}
       {isEditing && (

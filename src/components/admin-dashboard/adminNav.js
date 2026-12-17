@@ -12,6 +12,7 @@ import {
   Landmark,
   UsersRound,
   Puzzle,
+  Handshake,
 } from 'lucide-react';
 
 /**
@@ -55,6 +56,11 @@ export const ADMIN_SECTIONS = [
       { to: '/admin-dashboard/money', label: 'Money', icon: CreditCard, anyOf: ['payments:read', 'refunds:read', 'payouts:read', 'wallet:read'] },
       { to: '/admin-dashboard/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics:read' },
     ],
+  },
+  {
+    id: 'partnerships',
+    label: 'Partnerships',
+    items: [{ to: '/admin-dashboard/partnerships', label: 'Hosts & events', icon: Handshake, permission: 'hosts:read' }],
   },
   {
     id: 'owner',

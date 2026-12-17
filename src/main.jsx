@@ -15,6 +15,7 @@ import { WishlistProvider } from './context/WishlistContext';
 import { VendorProvider } from './context/VendorContext';
 import { DriverProvider } from './context/DriverContext';
 import { AdminProvider } from './context/AdminContext';
+import { IdentityProvider } from './context/IdentityContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ToastProvider } from './components/common/Toast';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -54,7 +55,9 @@ const render = () => ReactDOM.createRoot(document.getElementById('root')).render
                         <VendorProvider>
                           <DriverProvider>
                             <AdminProvider>
-                              <App />
+                              <IdentityProvider>
+                                <App />
+                              </IdentityProvider>
                             </AdminProvider>
                           </DriverProvider>
                         </VendorProvider>

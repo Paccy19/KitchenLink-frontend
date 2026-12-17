@@ -154,6 +154,15 @@ export const adminApi = {
   getChat: (id, params) => adminRequest(`/admin/chats/${encodeURIComponent(id)}${qs(params)}`),
 
   listVendors: (params) => adminRequest(`/admin/vendors${qs(params)}`),
+  listHosts: (params) => adminRequest(`/admin/hosts${qs(params)}`),
+  setHostStatus: (id, body) =>
+    adminRequest(`/admin/hosts/${encodeURIComponent(id)}/status`, { method: 'POST', body }),
+  listHostEvents: (params) => adminRequest(`/admin/hosts/events${qs(params)}`),
+  verifyHostEvent: (id, body) =>
+    adminRequest(`/admin/hosts/events/${encodeURIComponent(id)}/verify`, { method: 'POST', body }),
+  listHostWithdrawals: (params) => adminRequest(`/admin/host-withdrawals${qs(params)}`),
+  setHostWithdrawalStatus: (id, body) =>
+    adminRequest(`/admin/host-withdrawals/${encodeURIComponent(id)}/status`, { method: 'POST', body }),
   // GROCERIES: products of every grocery shop; hide one (with a reason the shop sees) or show it again.
   groceryProducts: (params) => adminRequest(`/admin/grocery/products${qs(params)}`),
   setGroceryProductStatus: (id, body) => adminRequest(`/admin/grocery/products/${encodeURIComponent(id)}`, { method: 'PATCH', body }),

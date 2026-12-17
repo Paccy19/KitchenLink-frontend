@@ -151,6 +151,13 @@ export const AuthProvider = ({ children }) => {
     return true;
   };
 
+  const activateWorkspaceSession = (result) => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, result.token);
+    setAccessToken(result.token);
+    setUser((current) => customerUser(result.customer, current));
+    return true;
+  };
+
   /**
    * Returns true when signed in as a customer, or
    * { adminVerificationRequired, challengeToken } when the server says this
@@ -254,6 +261,7 @@ export const AuthProvider = ({ children }) => {
     openAuthModal,
     openCustomerRegistrationModal,
     acceptUnifiedCustomerSession: startCustomerSession,
+    activateWorkspaceSession,
     closeAuthModal,
     setAuthStep,
     sendOtp,
@@ -277,6 +285,7 @@ export const AuthProvider = ({ children }) => {
     authError,
     navigate,
     location,
+    activateWorkspaceSession,
   ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

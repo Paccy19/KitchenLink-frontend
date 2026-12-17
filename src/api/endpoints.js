@@ -8,7 +8,7 @@
  * @module api/endpoints
  */
 
-import { apiJson, apiRequest } from './client';
+import { apiJson, apiRequest, apiRequestWithToken } from './client';
 
 /**
  * GET /home/feed?lat={lat}&lng={lng}
@@ -177,6 +177,32 @@ export const sendUnifiedLoginOtp = (identifier, role) =>
 
 export const verifyUnifiedLoginOtp = (identifier, code, role) =>
   apiJson('POST', '/auth/login/verify-otp', { identifier, code, role });
+
+export const fetchIdentity = (token) => apiRequestWithToken('/identity/me', token);
+export const fetchWorkspaces = (token) => apiRequestWithToken('/identity/workspaces', token);
+export const switchWorkspace = (membershipId, token) =>
+  apiJson('POST', `/identity/workspaces/${encodeURIComponent(membershipId)}/switch`, {}, {}, token);
+
+/** Another restaurant or shop on the signed-in person's own phone (multipart, like /vendor/auth/register). */
+export const addBusiness = (form, token) => apiJson('POST', '/identity/businesses', form, {}, token);
+
+export const applyHost = (body) => apiJson('POST', '/host/apply', body);
+export const fetchHost = () => apiRequest('/host/me');
+export const fetchHostPartners = () => apiRequest('/host/partners');
+export const requestHostPartner = (vendorId, body) =>
+  apiJson('POST', `/host/partners/${encodeURIComponent(vendorId)}/request`, body);
+export const acceptHostPartner = (partnershipId) =>
+  apiJson('POST', `/host/partners/${encodeURIComponent(partnershipId)}/accept`, {});
+export const declineHostPartner = (partnershipId) =>
+  apiJson('POST', `/host/partners/${encodeURIComponent(partnershipId)}/decline`, {});
+export const generateHostReferral = (body) =>
+  apiJson('POST', '/host/referrals/generate', body);
+export const fetchHostReferrals = () => apiRequest('/host/referrals');
+export const fetchHostEvents = () => apiRequest('/host/events');
+export const proposeHostEvent = (body) => apiJson('POST', '/host/events', body);
+export const fetchHostEarnings = () => apiRequest('/host/earnings');
+export const requestHostWithdrawal = (body) => apiJson('POST', '/host/withdrawals', body);
+export const fetchHostWithdrawals = () => apiRequest('/host/withdrawals');
 
 // A new phone / email only counts once its code is verified.
 export const startPhoneChange = (phoneNumber) => apiJson('POST', '/auth/me/phone/send-code', { phone_number: phoneNumber });

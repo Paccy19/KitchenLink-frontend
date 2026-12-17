@@ -125,6 +125,47 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 | POST | `/auth/send-otp` | Public | `sendOtp` |  |
 | POST | `/auth/verify-otp` | Public | `verifyOtp` |  |
 
+### Identity and workspaces
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/identity/me` | Customer, vendor or delivery worker | `fetchIdentity` | One phone number, every account. Returns `{ identity: { id, phone, email, status }, host: { id, status, name, rejection_reason } \| null, can_add_business, workspaces: [{ id, type, workspace_id, role, membership_status, current, name, label, service, status, permissions }] }`. `label` is ready to show ("Restaurant", "Grocery · team", "Host", "Delivery worker", "Customer"); `current` marks the account this token is signed in to; `status` is null when approved, otherwise e.g. `pending`. Accounts are linked only from an OTP-verified phone or email, never from a number typed in a profile, and never when they already belong to another identity. Kitchen staff see only their own team workspace. A token whose account was never linked gets `403 IDENTITY_NOT_LINKED` (sign in again with the code). |
+| GET | `/identity/workspaces` | Customer, vendor or delivery worker | `fetchWorkspaces` | Lists authorized workspaces for the identity represented by the current role token. Each workspace includes `membership_status` (`active` or `invited`) so clients can distinguish selectable workspaces from pending invitations. |
+| POST | `/identity/workspaces/:membershipId/switch` | Customer, vendor or delivery worker | `switchWorkspace` | Verifies active membership and returns `{ token, workspace, vendor \| driver \| customer }` for that existing role (no new OTP). Host workspaces use the linked customer token. Staff cannot switch to the owner's other accounts (`403 WORKSPACE_FORBIDDEN`). Admin sign-in remains password/2FA-only and is never granted through workspace switching. |
+| POST | `/identity/businesses` | Customer, vendor or delivery worker (owner) | `addBusiness` | Adds another restaurant or shop on the identity's own verified phone, without a new number. Multipart, same fields and files as `/vendor/auth/register` (`phone` is ignored: the identity's phone is used). The business is pending admin approval like any new one. 201 `{ vendor, identity, host, can_add_business, workspaces }`. Staff get 403; no verified phone gives `400 PHONE_REQUIRED`. Public `/vendor/auth/register` still refuses a phone already in use (409); vendor OTP sign-in with a shared phone opens the oldest business, and the others are one switch away. Rate limit 10/hour. |
+
+### Host and referral ecosystem
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| POST | `/host/apply` | Customer | `applyHost` | Creates a pending host application (`name`, optional `location`, `experience`, `payout_details: { account_name, account_number }`). A rejected host may apply again with new details (pending again). |
+| GET | `/host/me` | Customer | `fetchHost` | Returns host application status. |
+| GET | `/host/partners` | Customer | `fetchHostPartners` | Lists the host's partnerships, each with `vendor_name` and `host_name`. |
+| POST | `/host/partners/:vendorId/request` | Customer | `requestHostPartner` | Approved hosts request a restaurant partnership. |
+| POST | `/host/partners/:partnershipId/accept` | Customer | `acceptHostPartner` | Accepts a restaurant's invitation. |
+| POST | `/host/partners/:partnershipId/decline` | Customer | `declineHostPartner` | Declines a restaurant's pending invitation (status `rejected`). |
+| POST | `/host/referrals/generate` | Customer | `generateHostReferral` | Body `{ vendor_id, partnership_id }`. Approved hosts with an active partnership get `{ code, id, vendor_id, vendor_name, created_at, expires_at, status, redemption_count }`: a 10-character code valid for exactly 24 hours and for many customers. Rate limit 30/hour. |
+| GET | `/host/referrals` | Customer | `fetchHostReferrals` | `{ codes: [{ id, code, code_prefix, vendor_id, vendor_name, status, created_at, expires_at, redemption_count }] }` (latest 100). |
+| GET | `/host/events` | Customer | `fetchHostEvents` | Lists host events, each with `vendor_name` and `host_name`. |
+| POST | `/host/events` | Customer | `proposeHostEvent` | Creates an event proposal for an active partner (`vendor_id`, `title` of 3+ characters, `scheduled_for`, `expected_attendance`, optional `description`). Event pay is separate from referrals and needs no code. |
+| GET | `/host/earnings` | Customer | `fetchHostEarnings` | Lists host earnings (`source_type` `customer_referral`, `event_hosting` or `event_attendance`, with `business_name`) and a summary; `available_rwf` is net of `recovery_due_rwf`. A referral from an online order is `pending` once paid and becomes `available` when the order completes (settlement); a refund reverses it. Table and counter invoices count when paid; events when an admin verifies them. |
+| POST | `/host/withdrawals` | Customer | `requestHostWithdrawal` | Requests a payout from whole available host earning records, conditionally reserved against concurrent requests. |
+| GET | `/host/withdrawals` | Customer | `fetchHostWithdrawals` | Lists the host's withdrawal history. |
+| GET | `/vendor/host/partners` | Kitchen | `vendorApi.hostPartnerships` | Lists restaurant partnerships with `host_name`. |
+| GET | `/vendor/host/candidates?search=` | Kitchen administrator | `vendorApi.hostCandidates` | Searches approved hosts by name; returns only id, name and location. |
+| POST | `/vendor/host/partners/:hostId/invite` | Kitchen administrator | `vendorApi.inviteHost` | Invites an approved host with referral and event compensation terms. |
+| POST | `/vendor/host/partners/:partnershipId/accept` | Kitchen administrator | `vendorApi.acceptHostPartnership` | Accepts a host request. |
+| POST | `/vendor/host/partners/:partnershipId/decline` | Kitchen administrator | `vendorApi.declineHostPartnership` | Declines a pending host request (status `rejected`). |
+| GET | `/vendor/host/earnings` | Kitchen administrator | `vendorApi.hostEarnings` | What hosts earned from this business: `summary { referral_rwf, referral_count, events_rwf, events_count }` (reversed rows excluded) and `earnings [{ id, host_id, host_name, source_type, amount_rwf, status, created_at }]`. |
+| GET | `/vendor/host/events` | Kitchen |  | Lists restaurant events. |
+| POST | `/vendor/host/events/:eventId/:action` | Kitchen administrator | `vendorApi.hostEventAction` | Approve, reject or report an event complete. |
+| GET | `/admin/hosts` | Admin |  | Lists host applications. |
+| POST | `/admin/hosts/:hostId/status` | Admin | `adminApi.setHostStatus` | Body `{ status: approved \| rejected \| suspended, reason }`; a rejection needs a reason (shown to the applicant). Audited as `host.<status>`. |
+| GET | `/admin/hosts/events` | Admin | `adminApi.listHostEvents` | Lists host events for verification. |
+| POST | `/admin/hosts/events/:eventId/verify` | Admin |  | Verifies event completion and creates event earnings. |
+| GET | `/admin/host-withdrawals` | Admin | `adminApi.listHostWithdrawals` | Lists host withdrawals (with `host_name`) awaiting processing and their history. |
+| POST | `/admin/host-withdrawals/:withdrawalId/status` | Admin | `adminApi.setHostWithdrawalStatus` | Completes or fails a host payout; failed payouts release reserved earnings. |
+
 ### /banks
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -213,7 +254,7 @@ One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one gr
 | POST | `/orders/:orderId/switch-to-delivery` | Customer | `switchOrderToDelivery` |  |
 | POST | `/orders/:orderId/switch-to-delivery/quote` | Customer | `quoteSwitchToDelivery` | A pickup order the customer now wants delivered: price it, then pay the fee and switch. |
 | GET | `/orders/:orderId/track` | Customer | `fetchOrderTracking` |  |
-| POST | `/orders/checkout` | Customer | `createOrder` | Body `service` (`food`, the default, or `grocery`) picks the basket to check out; only that basket is emptied. The order's `service` is its seller's. |
+| POST | `/orders/checkout` | Customer | `createOrder` | Body `service` (`food`, the default, or `grocery`) picks the basket to check out; only that basket is emptied. Optional `referral_code` must be generated for the same active restaurant partnership and is attached before payment. The order's `service` is its seller's. |
 | POST | `/orders/event-checkout` | Customer | `createEventOrder` |  |
 | POST | `/orders/event-quote` | Public | `fetchEventQuote` | Big events: a kitchen's offer and price (guests, delivery or pick-up, venue), then the order. |
 | GET | `/orders/payment-methods` | Public | `fetchPaymentMethods` |  |

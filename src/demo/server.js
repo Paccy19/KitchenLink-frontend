@@ -15,6 +15,7 @@ import { DEMO_IDS, DEMO_OTP, createSeed } from './seed';
 import { ALL_SELLER_TYPES, HOME_SERVICES, SERVICES, VENDOR_TYPES, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
 import { groceryItemFields, quantityLabel, unitPrice } from './units';
 import { kitchenOpsRoutes } from './kitchenOps';
+import { identityAndHostRoutes } from './hosts';
 import { ensureModuleData, moduleRoutes } from './modules';
 import { bigEventDeliveryRoutes, priceBigEventDelivery, pendingDelivery, agreementFor, useAgreement } from './bigEventDelivery';
 
@@ -3874,6 +3875,37 @@ const ROUTES = [
   ...bigEventDeliveryRoutes({ getState: () => state, me, fail, nowIso, findVendor, findCustomer, admin, eventOffer, notify }),
   // Optional kitchen modules: store, programmes, report previews, module settings.
   ...moduleRoutes({ getState: () => state, me, fail, nextId, nowIso, findVendor }),
+  // One phone number, many accounts (/identity/*) and the host programme.
+  ...identityAndHostRoutes({
+    getState: () => state,
+    getSessions: () => sessions,
+    TOKENS,
+    bearer,
+    fail,
+    nextId,
+    nowIso,
+    findVendor,
+    findCustomer,
+    findDriver,
+    vendorAccount,
+    driverAccount,
+    admin,
+    me,
+    serviceOf: serviceOfType,
+    vendorTypeLabel,
+    // The same sign-up as /vendor/auth/register, minus its one-phone check.
+    registerVendor: (values) => {
+      const handler = vendorRoutes.find(([method, path]) => method === 'POST' && path === '/vendor/auth/register')[2];
+      const phone = values.phone;
+      const clash = state.vendors.filter((v) => v.phone === phone);
+      clash.forEach((v) => { v.phone = `${phone}#`; });
+      try {
+        return handler({ body: values });
+      } finally {
+        clash.forEach((v) => { v.phone = phone; });
+      }
+    },
+  }),
   ...customerRoutes,
   ...extraCustomerRoutes,
   ...vendorRoutes,

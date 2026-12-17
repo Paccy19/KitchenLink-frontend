@@ -39,7 +39,7 @@ export function buildUrl(path, params = {}) {
   return `${BASE_URL}${path}${qs ? `?${qs}` : ''}`;
 }
 
-async function http(path, params = {}, { method = 'GET', body, headers = {} } = {}) {
+async function http(path, params = {}, { method = 'GET', body, headers = {}, token } = {}) {
   const url = buildUrl(path, params);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -50,8 +50,8 @@ async function http(path, params = {}, { method = 'GET', body, headers = {} } = 
       Accept: 'application/json',
       ...headers,
     };
-    const token = localStorage.getItem('ofk_access_token');
-    if (token) requestHeaders.Authorization = `Bearer ${token}`;
+    const requestToken = token === undefined ? localStorage.getItem('ofk_access_token') : token;
+    if (requestToken) requestHeaders.Authorization = `Bearer ${requestToken}`;
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     // Multipart: the browser sets the Content-Type (with its boundary).
     if (body !== undefined && !isForm) requestHeaders['Content-Type'] = 'application/json';
@@ -75,8 +75,16 @@ async function http(path, params = {}, { method = 'GET', body, headers = {} } = 
 
   if (!response.ok) {
     if (response.status === 401) {
-      localStorage.removeItem('ofk_access_token');
-      window.dispatchEvent(new Event('ofk:unauthorized'));
+      const customerToken = localStorage.getItem('ofk_access_token');
+      const requestToken = token === undefined ? customerToken : token;
+      if (requestToken && requestToken === customerToken) {
+        localStorage.removeItem('ofk_access_token');
+        window.dispatchEvent(new Event('ofk:unauthorized'));
+      } else if (requestToken && requestToken === localStorage.getItem('ofk_vendor_token')) {
+        window.dispatchEvent(new Event('ofk:vendor-unauthorized'));
+      } else if (requestToken && requestToken === localStorage.getItem('ofk_driver_token')) {
+        window.dispatchEvent(new Event('ofk:driver-unauthorized'));
+      }
     }
     let detail = '';
     let code = '';
@@ -128,12 +136,17 @@ export function apiRequest(path, params = {}) {
   return http(path, params);
 }
 
+/** Request with the active role's token rather than assuming a customer session. */
+export function apiRequestWithToken(path, token, params = {}) {
+  return http(path, params, { token });
+}
+
 /** GET with extra headers (e.g. a guest's order key, kept out of the URL). */
 export function apiGet(path, params = {}, headers = {}) {
   return http(path, params, { headers });
 }
 
 /** Make an authenticated JSON request. */
-export function apiJson(method, path, body, headers = {}) {
-  return http(path, {}, { method, body, headers });
+export function apiJson(method, path, body, headers = {}, token) {
+  return http(path, {}, { method, body, headers, token });
 }

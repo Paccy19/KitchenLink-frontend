@@ -17,6 +17,7 @@ import FadeImage from './FadeImage';
 import { useVendor } from '../../context/VendorContext';
 import { useDriver } from '../../context/DriverContext';
 import { useAdmin } from '../../context/AdminContext';
+import WorkspaceSwitcher from './WorkspaceSwitcher';
 
 const LINK_CLASS =
   'flex items-center gap-2.5 px-4 py-2.5 text-sm text-stone-700 hover:bg-[#faf6f2] hover:text-[#542813] transition';
@@ -99,7 +100,7 @@ export default function RoleAccountMenu({ role }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-stone-100 py-2 z-50 animate-fade-in">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-stone-100 py-2 z-50 animate-fade-in">
           <div className="px-4 py-2 border-b border-stone-100">
             <p className="text-sm font-bold text-gray-900 truncate">{name}</p>
             <p className="text-xs text-stone-500 truncate">{subtitle}</p>
@@ -193,6 +194,13 @@ export default function RoleAccountMenu({ role }) {
                 <span>Visit marketplace</span>
               </Link>
             </>
+          )}
+
+          {!isAdmin && (
+            <div className="border-t border-stone-100 px-3 py-3" onClick={() => setOpen(false)}>
+              <p className="px-1 pb-2 text-[10px] font-black uppercase tracking-wider text-stone-400">Switch workspace</p>
+              <WorkspaceSwitcher compact />
+            </div>
           )}
 
           <div className="border-t border-stone-100 my-1"></div>

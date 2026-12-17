@@ -22,6 +22,7 @@ import {
   setVendorToken,
   titleToStatus,
 } from '../api/vendorApi';
+import { addBusiness } from '../api/endpoints';
 import { clearAllSessions } from '../api/session';
 import useAutoRefresh from '../hooks/useAutoRefresh';
 import { kitchenApi, canDo, canRoute } from '../api/kitchenApi';
@@ -344,6 +345,24 @@ export function VendorProvider({ children }) {
     return result;
   }, []);
 
+  const activateWorkspaceSession = useCallback((result) => {
+    if (!result?.token || !result.vendor) throw new Error('The server did not return a vendor workspace session.');
+    setVendorToken(result.token);
+    setAuthToken(result.token);
+    setVendor(mapVendorAccount(result.vendor));
+    setMenuItems([]);
+    setOrders([]);
+    setSpecial(null);
+    setWallet({ withdrawn: 0, baseSales: 0, withdrawalHistory: [] });
+    setDashboard(null);
+    setWorkspace(result.access || null);
+    workspaceRef.current = result.access || null;
+    setRouteAccess(null);
+    routeAccessRef.current = null;
+    setError('');
+    return result;
+  }, []);
+
   const logout = useCallback(() => {
     clearAllSessions();
     setAuthToken('');
@@ -361,7 +380,9 @@ export function VendorProvider({ children }) {
   const enterMarketplace = useCallback(() => setMarketplaceMode(true), []);
   const exitMarketplace = useCallback(() => setMarketplaceMode(false), []);
 
-  const registerVendor = useCallback(async (data, files = []) => {
+  // `addToAccount`: { token } of a signed-in person adding another business on
+  // their own phone (POST /identity/businesses); otherwise the public sign-up.
+  const registerVendor = useCallback(async (data, files = [], { addToAccount = null } = {}) => {
     const form = new FormData();
     form.append('name', data.name);
     form.append('owner_name', data.ownerName);
@@ -407,6 +428,10 @@ export function VendorProvider({ children }) {
     );
     (files || []).forEach((file) => form.append('documents', file));
 
+    if (addToAccount) {
+      const result = await addBusiness(form, addToAccount.token);
+      return { ...mapVendorAccount(result.vendor), workspaces: result.workspaces || [] };
+    }
     const result = await vendorApi.register(form);
     setIsRegistered(true);
     localStorage.setItem(STORAGE.registered, JSON.stringify(true));
@@ -646,6 +671,7 @@ export function VendorProvider({ children }) {
       isRegistered,
       isAuthenticated,
       hasToken,
+      authToken,
       marketplaceMode,
       enterMarketplace,
       exitMarketplace,
@@ -659,6 +685,7 @@ export function VendorProvider({ children }) {
       requestLoginOtp,
       verifyLoginOtp,
       acceptUnifiedLogin,
+      activateWorkspaceSession,
       pendingLoginPhone,
       loginOtpPreview,
       accountBlock,
@@ -709,6 +736,7 @@ export function VendorProvider({ children }) {
       isRegistered,
       isAuthenticated,
       hasToken,
+      authToken,
       marketplaceMode,
       enterMarketplace,
       exitMarketplace,
@@ -722,6 +750,7 @@ export function VendorProvider({ children }) {
       requestLoginOtp,
       verifyLoginOtp,
       acceptUnifiedLogin,
+      activateWorkspaceSession,
       pendingLoginPhone,
       loginOtpPreview,
       accountBlock,

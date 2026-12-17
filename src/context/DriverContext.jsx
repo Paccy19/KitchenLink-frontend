@@ -394,6 +394,20 @@ export function DriverProvider({ children }) {
     return result;
   }, []);
 
+  const activateWorkspaceSession = useCallback((result) => {
+    if (!result?.token || !result.driver) throw new Error('The server did not return a delivery worker workspace session.');
+    setDriverToken(result.token);
+    setAuthToken(result.token);
+    setDriver(mapDriverAccount(result.driver));
+    setStats(EMPTY_STATS);
+    setAvailableDeliveries([]);
+    setActiveDelivery(null);
+    setHistory([]);
+    setEarnings(null);
+    setError('');
+    return result;
+  }, []);
+
   const logout = useCallback(() => {
     clearAllSessions();
     setAuthToken('');
@@ -643,6 +657,7 @@ export function DriverProvider({ children }) {
       gpsError,
       isAuthenticated,
       hasToken,
+      authToken,
       marketplaceMode,
       enterMarketplace,
       exitMarketplace,
@@ -663,6 +678,7 @@ export function DriverProvider({ children }) {
       requestLoginOtp,
       verifyLoginOtp,
       acceptUnifiedLogin,
+      activateWorkspaceSession,
       pendingLoginPhone,
       loginOtpPreview,
       logout,
@@ -694,6 +710,7 @@ export function DriverProvider({ children }) {
       gpsError,
       isAuthenticated,
       hasToken,
+      authToken,
       marketplaceMode,
       enterMarketplace,
       exitMarketplace,
@@ -714,6 +731,7 @@ export function DriverProvider({ children }) {
       requestLoginOtp,
       verifyLoginOtp,
       acceptUnifiedLogin,
+      activateWorkspaceSession,
       pendingLoginPhone,
       loginOtpPreview,
       logout,
