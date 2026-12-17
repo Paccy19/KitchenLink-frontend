@@ -4996,3 +4996,56 @@ New phrases, not yet checked by a native speaker.
 | Mark paid | Shyiraho ko yishyuwe |
 | Fail payout | Kwishyura byanze |
 | No host withdrawals. | Nta byo abahuza basabye kubikuza. |
+
+## Hosts are paid by the business
+
+| English | Kinyarwanda |
+| --- | --- |
+| RWF … is waiting for the restaurant: it pays you from its KitchenLink earnings, and you can withdraw it once it has. | RWF … bitegereje resitora: ikwishyura ivuye ku byo yinjiza kuri KitchenLink, kandi ushobora kubikuza imaze kwishyura. |
+| · RWF … kept back for refunds | · RWF … yafashwe kubera amafaranga yasubijwe |
+| Hosts are paid from your KitchenLink balance when they earn. If it is short, the rest comes from your next earnings. | Abahuza bishyurwa bivuye ku mafaranga yawe kuri KitchenLink igihe binjije. Niba adahagije, asigaye ava ku byo uzinjiza ubutaha. |
+| Paid from your balance | Byishyuwe bivuye ku mafaranga yawe |
+| Still to pay | Ibisigaye kwishyurwa |
+| of your earnings went to your hosts. | by’ibyo winjije byagiye ku bahuza bawe. |
+| See hosts | Reba abahuza |
+| Owed to hosts | Ibyo abahuza bagomba kwishyurwa |
+| Paid in by businesses | Byishyuwe n’ubucuruzi |
+
+## Join KitchenLink, Switch account and Delete my account
+
+| English | Kinyarwanda | Correction |
+| --- | --- | --- |
+| Join KitchenLink | Iyandikishe kuri KitchenLink |  |
+| What would you like to sign up for? | Urashaka kwiyandikisha nk'iki? |  |
+| You can use one phone number for all of them. | Ushobora gukoresha nimero imwe ya telefone kuri byose. |  |
+| Order food and shop | Tumiza ibiryo kandi uhahe |  |
+| Order from kitchens, shops and stores, book rides and track your orders. | Tumiza mu gikoni, mu maduka no mu iduka, fata urugendo kandi ukurikirane komande zawe. |  |
+| Restaurant or shop | Resitora cyangwa iduka |  |
+| Sell your food, groceries or products. Manage your menu, orders and earnings. | Curuza ibiryo byawe, ibiribwa cyangwa ibicuruzwa. Cunga urutonde, komande n'ayo winjiza. |  |
+| Deliver orders from kitchens and shops near you and get paid for each trip. | Geza komande z'ibikoni n'amaduka biri hafi yawe, uhembwe kuri buri rugendo. |  |
+| Taxi driver | Umushoferi wa tagisi |  |
+| Drive people or help them move with your car, rifani, pickup or truck. | Twara abantu cyangwa ubafashe kwimuka ukoresheje imodoka yawe, rifani, pickup cyangwa ikamyo. |  |
+| Bring customers or events to restaurants and earn a share of what they spend. | Zana abakiriya cyangwa ibirori muri resitora, uhabwe umugabane ku byo bakoresheje. |  |
+| Already have an account? | Usanzwe ufite konti? |  |
+| Delete my account | Siba konti yanjye |  |
+| Your name, phone number, email, addresses, saved dishes and messages are removed for good. This cannot be undone. | Izina ryawe, nimero ya telefone, imeyili, aderesi, ibiryo wabitse n'ubutumwa bivanwaho burundu. Ntibishobora gusubizwaho. |  |
+| Orders still in progress and refunds not yet paid must finish first. | Komande zitararangira n'amafaranga atarasubizwa bigomba kubanza kurangira. |  |
+| Your host profile closes too. Withdraw your host earnings first. | Konti yawe y'umuhuza nayo irafungwa. Banza ubikuze amafaranga winjije nk'umuhuza. |  |
+| Restaurants, shops and delivery accounts on your number are not deleted. | Resitora, amaduka na konti zo gutwara komande biri kuri nimero yawe ntibisibwa. |  |
+| You can join again later with the same number as a new account. | Ushobora kongera kwiyandikisha nyuma ukoresheje nimero imwe nka konti nshya. |  |
+| Type DELETE to confirm | Andika DELETE wemeze |  |
+| Delete my account for good | Siba konti yanjye burundu |  |
+| Deleting… | Birimo gusibwa… |  |
+| Keep my account | Gumana konti yanjye |  |
+| Your account could not be deleted. Please try again. | Konti yawe ntiyashoboye gusibwa. Ongera ugerageze. |  |
+| Switch account | Hindura konti |  |
+| Open account | Fungura konti |  |
+| In use now | Irimo gukoreshwa ubu |  |
+| Sign up | Iyandikishe |  |
+| Choose an account. One you have opens; one you don't have lets you sign up with your number. | Hitamo konti. Iyo ufite irafunguka; iyo udafite ikwemerera kwiyandikisha ukoresheje nimero yawe. |  |
+| Order food, groceries and rides | Tumiza ibiryo, ibiribwa n'ingendo |  |
+| Sell your food, groceries or products | Curuza ibiryo byawe, ibiribwa cyangwa ibicuruzwa |  |
+| Deliver orders and get paid for each trip | Geza komande uhembwe kuri buri rugendo |  |
+| Drive people or help them move | Twara abantu cyangwa ubafashe kwimuka |  |
+| Bring customers to restaurants and earn | Zana abakiriya muri resitora winjize amafaranga |  |
+| Your rides and journeys | Ingendo zawe |  |

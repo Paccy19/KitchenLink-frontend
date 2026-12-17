@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Wallet as WalletIcon,
   TrendingUp,
@@ -97,6 +98,12 @@ export default function VendorWalletPage() {
         <StatCard icon={Clock} label="Money still coming" value={money(stats.pendingBalance)} tone="cream" />
         <StatCard icon={WalletIcon} label="Money you can take out" value={money(stats.availableBalance)} tone="emerald" />
       </div>
+      {wallet.paidToHosts > 0 && (
+        <p className="rounded-xl border border-stone-200 bg-[#faf6f2] px-4 py-3 text-xs text-stone-600">
+          <span className="font-bold text-gray-900">{money(wallet.paidToHosts)}</span> of your earnings went to your hosts.{' '}
+          <Link to="/vendor-dashboard/host-partnerships" className="font-bold text-[#542813] underline">See hosts</Link>
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Withdraw card */}

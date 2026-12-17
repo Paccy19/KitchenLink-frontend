@@ -118,6 +118,7 @@ const AdminPlatformBooksPage = lazy(() => import('./pages/admin/AdminPlatformBoo
 const AdminInvitePage = lazy(() => import('./pages/admin/AdminInvitePage'));
 const UnifiedLoginPage = lazy(() => import('./pages/UnifiedLoginPage'));
 const HostDashboardPage = lazy(() => import('./pages/HostDashboardPage'));
+const JoinPage = lazy(() => import('./pages/JoinPage'));
 // Optional kitchen modules (store, programmes, report builder, module settings).
 const VendorModulesPage = lazy(() => import('./pages/vendor/VendorModulesPage'));
 const VendorStorePage = lazy(() => import('./pages/vendor/VendorStorePage'));
@@ -214,6 +215,8 @@ export default function App() {
               {/* Sign in also makes new accounts: no separate sign-up page. */}
               <Route path="/signup" element={<Navigate to="/login" replace />} />
               <Route path="/register" element={<Navigate to="/login" replace />} />
+              {/* Join KitchenLink: pick what to sign up for. */}
+              <Route path="/join" element={<JoinPage />} />
               <Route path="/vendor-register" element={<VendorRegisterPage />} />
               <Route path="/vendor-login" element={<Navigate to="/login" replace />} />
               <Route path="/driver-register" element={<DriverRegisterPage />} />

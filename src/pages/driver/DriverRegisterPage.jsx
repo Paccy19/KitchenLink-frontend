@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useIdentity } from '../../context/IdentityContext';
 import { Bike, Phone, ArrowRight, User, Truck, ShieldCheck } from 'lucide-react';
 import { useDriver } from '../../context/DriverContext';
 import { DRIVER_VEHICLES } from '../../api/driverApi';
@@ -31,6 +32,16 @@ export default function DriverRegisterPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // From "Switch account" (?mine=1): their own phone is filled in (they may change it),
+  // and they come back to My accounts afterwards.
+  const [searchParams] = useSearchParams();
+  const mine = searchParams.get('mine') === '1';
+  const { identity } = useIdentity();
+  const ownPhone = mine && identity?.phone ? String(identity.phone).replace(/^\+?250/, '0') : '';
+  useEffect(() => {
+    if (ownPhone) setForm((prev) => (prev.phone ? prev : { ...prev, phone: ownPhone }));
+  }, [ownPhone]);
+
   const set = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
 
   const submit = async (event) => {
@@ -51,7 +62,7 @@ export default function DriverRegisterPage() {
     setBusy(true);
     try {
       await registerDriver({ ...form, name: form.name.trim(), email: form.email.trim() });
-      navigate('/driver-login');
+      navigate(mine ? '/profile#my-accounts' : '/driver-login');
     } catch (err) {
       setError(err?.message || 'Could not create your account.');
     } finally {

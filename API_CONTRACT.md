@@ -122,6 +122,7 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 | GET | `/auth/me` | Customer | `fetchCurrentCustomer` |  |
 | PUT | `/auth/me/location` | Customer | `reportCustomerLocation` | Records the signed-in customer's current GPS position on the server. |
 | PATCH | `/auth/me/profile` | Customer | `updateCurrentCustomerProfile` |  |
+| POST | `/auth/me/delete` | Customer | `deleteMyAccount` | "Delete my account". Body `{ confirm: "DELETE" }` (else `400 VALIDATION_ERROR`). Erases the signed-in customer's personal data like the admin erase (orders and payments kept without personal details) and closes their host profile; returns `{ deleted: true, deleted_at }`. `409 ERASURE_BLOCKED` while an order is in progress, a refund is owed, or host earnings are waiting or being paid out. Businesses and delivery accounts on the same number stay; the number can sign up again as a new customer. Afterwards every token of that customer gets `401`. |
 | POST | `/auth/send-otp` | Public | `sendOtp` |  |
 | POST | `/auth/verify-otp` | Public | `verifyOtp` |  |
 
@@ -148,15 +149,15 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 | GET | `/host/referrals` | Customer | `fetchHostReferrals` | `{ codes: [{ id, code, code_prefix, vendor_id, vendor_name, status, created_at, expires_at, redemption_count }] }` (latest 100). |
 | GET | `/host/events` | Customer | `fetchHostEvents` | Lists host events, each with `vendor_name` and `host_name`. |
 | POST | `/host/events` | Customer | `proposeHostEvent` | Creates an event proposal for an active partner (`vendor_id`, `title` of 3+ characters, `scheduled_for`, `expected_attendance`, optional `description`). Event pay is separate from referrals and needs no code. |
-| GET | `/host/earnings` | Customer | `fetchHostEarnings` | Lists host earnings (`source_type` `customer_referral`, `event_hosting` or `event_attendance`, with `business_name`) and a summary; `available_rwf` is net of `recovery_due_rwf`. A referral from an online order is `pending` once paid and becomes `available` when the order completes (settlement); a refund reverses it. Table and counter invoices count when paid; events when an admin verifies them. |
-| POST | `/host/withdrawals` | Customer | `requestHostWithdrawal` | Requests a payout from whole available host earning records, conditionally reserved against concurrent requests. |
+| GET | `/host/earnings` | Customer | `fetchHostEarnings` | Lists host earnings (`source_type` `customer_referral`, `event_hosting` or `event_attendance`, with `business_name`) and a summary; `available_rwf` is net of `recovery_due_rwf`. A referral from an online order is `pending` once paid and becomes `available` when the order completes (settlement); a refund reverses it. Table and counter invoices count when paid; events when an admin verifies them. **The business pays its hosts:** an available earning is taken from that business's KitchenLink balance; if the balance is short the rest is taken from its next earnings, and until then the earning shows `waiting_for_business: true` and counts in `summary.awaiting_business_rwf`, not `available_rwf`. |
+| POST | `/host/withdrawals` | Customer | `requestHostWithdrawal` | Requests a payout from whole available host earning records that the business has fully paid in, conditionally reserved against concurrent requests. What the host owes for refunded orders they were already paid for (`recovery_due_rwf`) is kept back from it (`recovery_rwf` on the withdrawal) and returned to those businesses when the payout completes. |
 | GET | `/host/withdrawals` | Customer | `fetchHostWithdrawals` | Lists the host's withdrawal history. |
 | GET | `/vendor/host/partners` | Kitchen | `vendorApi.hostPartnerships` | Lists restaurant partnerships with `host_name`. |
 | GET | `/vendor/host/candidates?search=` | Kitchen administrator | `vendorApi.hostCandidates` | Searches approved hosts by name; returns only id, name and location. |
 | POST | `/vendor/host/partners/:hostId/invite` | Kitchen administrator | `vendorApi.inviteHost` | Invites an approved host with referral and event compensation terms. |
 | POST | `/vendor/host/partners/:partnershipId/accept` | Kitchen administrator | `vendorApi.acceptHostPartnership` | Accepts a host request. |
 | POST | `/vendor/host/partners/:partnershipId/decline` | Kitchen administrator | `vendorApi.declineHostPartnership` | Declines a pending host request (status `rejected`). |
-| GET | `/vendor/host/earnings` | Kitchen administrator | `vendorApi.hostEarnings` | What hosts earned from this business: `summary { referral_rwf, referral_count, events_rwf, events_count }` (reversed rows excluded) and `earnings [{ id, host_id, host_name, source_type, amount_rwf, status, created_at }]`. |
+| GET | `/vendor/host/earnings` | Kitchen administrator | `vendorApi.hostEarnings` | What hosts earned from this business: `summary { referral_rwf, referral_count, events_rwf, events_count }` (reversed rows excluded), plus `paid_from_balance_rwf` (taken from this business's balance for its hosts) and `owed_rwf` (still to take from its next earnings); and `earnings [{ id, host_id, host_name, source_type, amount_rwf, paid_from_balance_rwf, status, created_at }]`. |
 | GET | `/vendor/host/events` | Kitchen |  | Lists restaurant events. |
 | POST | `/vendor/host/events/:eventId/:action` | Kitchen administrator | `vendorApi.hostEventAction` | Approve, reject or report an event complete. |
 | GET | `/admin/hosts` | Admin |  | Lists host applications. |
@@ -514,7 +515,7 @@ Called from `src/api/vendorApi.js` (45 endpoints). The function names are in tha
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/vendor/wallet` | Kitchen | `wallet` |  |
+| GET | `/vendor/wallet` | Kitchen | `wallet` | `paid_to_hosts_rwf`: taken from the balance to pay this business's hosts (net of returns). |
 | POST | `/vendor/wallet/withdrawals` | Kitchen (approved) | `requestWithdrawal` |  |
 
 ## Kitchen operations
@@ -966,7 +967,7 @@ Grocery shops themselves are managed with the other sellers: `GET /admin/vendors
 | POST | `/admin/platform/owner/withdrawals/:id/cancel` | Owner | `ownerCancelWithdrawal` |  |
 | POST | `/admin/platform/owner/withdrawals/:id/complete` | Owner | `ownerCompleteWithdrawal` |  |
 | GET | `/admin/platform/transactions` | Admin | `platformTransactions` |  |
-| GET | `/admin/platform/wallet` | Admin | `platformWallet` | The platform's money books (finance role). |
+| GET | `/admin/platform/wallet` | Admin | `platformWallet` | The platform's money books (finance role). `books.host_payable_rwf`: paid in by businesses for their hosts and not yet paid out (part of the cash; host payouts are cash out). |
 
 ### /admin/popularity
 

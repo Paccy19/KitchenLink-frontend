@@ -112,7 +112,7 @@ export function identityAndHostRoutes(deps) {
   const summaryOf = (hostId) => {
     const rows = db().earnings.filter((e) => e.host_id === hostId);
     const sum = (status) => rows.filter((e) => e.status === status).reduce((t, e) => t + e.amount_rwf, 0);
-    return { pending_rwf: sum('pending'), gross_available_rwf: sum('available'), recovery_due_rwf: 0, available_rwf: sum('available'), paid_rwf: sum('paid') };
+    return { pending_rwf: sum('pending'), gross_available_rwf: sum('available'), awaiting_business_rwf: 0, recovery_due_rwf: 0, available_rwf: sum('available'), paid_rwf: sum('paid') };
   };
   const partnershipFor = (request, id, side) => {
     const p = db().partnerships.find((row) => row.id === id);
@@ -288,7 +288,7 @@ export function identityAndHostRoutes(deps) {
       const events = rows.filter((e) => e.source_type !== 'customer_referral');
       const sum = (list) => list.reduce((t, e) => t + e.amount_rwf, 0);
       return {
-        summary: { referral_rwf: sum(referral), referral_count: referral.length, events_rwf: sum(events), events_count: events.length },
+        summary: { referral_rwf: sum(referral), referral_count: referral.length, events_rwf: sum(events), events_count: events.length, paid_from_balance_rwf: sum(rows.filter((e) => e.status !== 'pending')), owed_rwf: 0 },
         earnings: db().earnings.filter((e) => e.business_id === vendor.id).map((e) => ({ ...e, host_name: hostName(e.host_id) })).reverse(),
       };
     }],

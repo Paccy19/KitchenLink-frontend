@@ -16,12 +16,12 @@ const iconFor = (workspace) => {
 
 const STATUS_LABEL = { pending: 'Waiting for approval', rejected: 'Not approved', suspended: 'Suspended', approved: '' };
 
-export default function WorkspaceSwitcher({ compact = false, onDone }) {
+/** Opens one of my accounts: switches to it (no new code) and goes to its dashboard. */
+export function useOpenWorkspace(onDone) {
   const navigate = useNavigate();
   const toast = useToast();
-  const { workspaces, host, canAddBusiness, loading, error, refresh, switchWorkspace } = useIdentity();
+  const { refresh, switchWorkspace } = useIdentity();
   const [busy, setBusy] = useState('');
-
   const open = async (workspace) => {
     setBusy(workspace.id);
     try {
@@ -38,6 +38,12 @@ export default function WorkspaceSwitcher({ compact = false, onDone }) {
       setBusy('');
     }
   };
+  return { open, busy };
+}
+
+export default function WorkspaceSwitcher({ compact = false, onDone }) {
+  const { workspaces, host, canAddBusiness, loading, error, refresh } = useIdentity();
+  const { open, busy } = useOpenWorkspace(onDone);
 
   if (loading && !workspaces.length) return <p className="text-xs text-stone-500">Loading your accounts…</p>;
   if (error && !workspaces.length) {

@@ -2839,6 +2839,13 @@ const extraCustomerRoutes = [
     delete customer.pending_email;
     return { customer, verified_email: customer.email };
   }],
+  // "Delete my account": the demo forgets the customer and signs them out.
+  ['POST', '/auth/me/delete', (r) => {
+    const customer = me.customer(r);
+    if (String(r.body?.confirm || '').trim().toUpperCase() !== 'DELETE') fail(400, 'Type DELETE to confirm. This cannot be undone.', 'VALIDATION_ERROR', { confirm: 'expected "DELETE"' });
+    Object.assign(customer, { name: 'Erased customer', phone: '', email: '', addresses: [], erased_at: new Date().toISOString() });
+    return { deleted: true, deleted_at: customer.erased_at };
+  }],
   // Mobile money is confirmed at once in the demo, so a check just returns the order.
   ['POST', '/orders/:id/payment/check', (r, p) => customerOrder(customerOwned(r, p.id))],
   ['GET', '/geo/route', (r) => {

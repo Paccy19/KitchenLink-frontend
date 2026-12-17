@@ -160,7 +160,10 @@ export default function VendorHostsPage() {
 
       <section className="rounded-2xl border border-stone-200 bg-white p-5">
         <h2 className="font-black">What hosts earned from you</h2>
+        <p className="mt-1 text-xs text-stone-500">Hosts are paid from your KitchenLink balance when they earn. If it is short, the rest comes from your next earnings.</p>
         <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+          <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">Paid from your balance</p><p className="font-black">{formatRwf(earnings.data?.summary?.paid_from_balance_rwf)}</p></div>
+          <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">Still to pay</p><p className="font-black">{formatRwf(earnings.data?.summary?.owed_rwf)}</p></div>
           <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">Customers hosts sent ({earnings.data?.summary?.referral_count ?? 0})</p><p className="font-black">{formatRwf(earnings.data?.summary?.referral_rwf)}</p></div>
           <div className="rounded-xl bg-stone-50 p-3"><p className="text-xs text-stone-500">Events ({earnings.data?.summary?.events_count ?? 0})</p><p className="font-black">{formatRwf(earnings.data?.summary?.events_rwf)}</p></div>
         </div>

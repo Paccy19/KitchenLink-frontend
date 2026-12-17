@@ -4,6 +4,11 @@
  */
 export const kitchenPhrases = {
   // Hosts & partnerships.
+  'Hosts are paid from your KitchenLink balance when they earn. If it is short, the rest comes from your next earnings.': 'Abahuza bishyurwa bivuye ku mafaranga yawe kuri KitchenLink igihe binjije. Niba adahagije, asigaye ava ku byo uzinjiza ubutaha.',
+  'Paid from your balance': 'Byishyuwe bivuye ku mafaranga yawe',
+  'Still to pay': 'Ibisigaye kwishyurwa',
+  'of your earnings went to your hosts.': 'by’ibyo winjije byagiye ku bahuza bawe.',
+  'See hosts': 'Reba abahuza',
   'Hosts & partnerships': 'Abahuza n’ubufatanye',
   'Waiting for the host': 'Bitegereje umuhuza',
   'Wants to partner with you': 'Irashaka gukorana nawe',

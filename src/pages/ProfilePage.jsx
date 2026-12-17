@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { shrinkAvatar } from '../utils/shrinkImage';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import WishlistPage from './WishlistPage';
 import { 
   MapPin, 
@@ -28,8 +28,10 @@ import {
   sanitizePhoneInput,
   toLocalRwandaPhone,
 } from '../utils/validation';
-import { confirmEmailVerification, confirmPhoneChange, startEmailVerification, startPhoneChange } from '../api/endpoints';
+import { confirmEmailVerification, confirmPhoneChange, deleteMyAccount, startEmailVerification, startPhoneChange } from '../api/endpoints';
 import WorkspaceSwitcher from '../components/common/WorkspaceSwitcher';
+import AccountTypeChooser from '../components/common/AccountTypeChooser';
+import { ArrowLeftRight } from 'lucide-react';
 
 /**
  * A new phone or email only replaces the old one once the code sent to it is
@@ -97,6 +99,7 @@ const initialsOf = (name) => {
 export default function ProfilePage() {
   const { 
     user,
+    logout,
     updateProfile,
     applyCustomer,
     addAddress, 
@@ -111,6 +114,8 @@ export default function ProfilePage() {
     const timer = setTimeout(() => document.getElementById('my-accounts')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     return () => clearTimeout(timer);
   }, [hash]);
+  // "Switch account": every kind of account, opened or signed up for.
+  const [choosing, setChoosing] = useState(params.get('switch') === '1');
   const activeTab = params.get('tab') === 'saved' ? 'saved' : 'addresses';
   const setActiveTab = (tab) => setParams(tab === 'saved' ? { tab: 'saved' } : {}, { replace: true });
   const [avatarUrl, setAvatarUrl] = useState(user.avatar);
@@ -290,9 +295,28 @@ export default function ProfilePage() {
 
       {/* My accounts: everything on this phone number, one tap each (not the public service tiles). */}
       <div id="my-accounts" className="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm mb-8 scroll-mt-24">
-        <h2 className="text-lg font-black text-gray-900">My accounts</h2>
-        <p className="mt-1 mb-4 text-xs text-stone-500">Everything on your phone number: open any of them without signing in again.</p>
-        <WorkspaceSwitcher />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-black text-gray-900">My accounts</h2>
+            <p className="mt-1 text-xs text-stone-500">Everything on your phone number: open any of them without signing in again.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setChoosing((value) => !value)}
+            aria-expanded={choosing}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2b1206] to-[#542813] text-white text-xs font-bold shadow-md active:scale-95"
+          >
+            <ArrowLeftRight className="w-4 h-4" /> {choosing ? 'Done' : 'Switch account'}
+          </button>
+        </div>
+        <div className="mt-4">
+          {choosing ? (
+            <>
+              <p className="mb-3 text-xs text-stone-600">Choose an account. One you have opens; one you don't have lets you sign up with your number.</p>
+              <AccountTypeChooser onDone={() => setChoosing(false)} />
+            </>
+          ) : <WorkspaceSwitcher />}
+        </div>
       </div>
 
       {/* Profile Edit Form if active */}
@@ -496,6 +520,90 @@ export default function ProfilePage() {
       {/* Tab 2: saved dishes (what used to be the separate Saved page) */}
       {activeTab === 'saved' && <WishlistPage embedded />}
 
+      <DeleteAccountCard onDeleted={logout} />
+    </div>
+  );
+}
+
+/**
+ * "Delete my account": erases this customer account for good, after typing DELETE.
+ * Orders and payments stay in the books without personal details; restaurants,
+ * shops and delivery accounts on the same number are not deleted.
+ */
+function DeleteAccountCard({ onDeleted }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const ready = confirm.trim().toUpperCase() === 'DELETE';
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!ready || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await deleteMyAccount('DELETE');
+      onDeleted();
+      navigate('/', { replace: true, state: { accountDeleted: true } });
+    } catch (requestError) {
+      setError(requestError?.message || 'Your account could not be deleted. Please try again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div id="delete-account" className="mt-12 bg-white rounded-3xl p-6 border border-red-200 shadow-sm">
+      <h2 className="text-base font-black text-red-700">Delete my account</h2>
+      <p className="mt-1 text-xs text-stone-600">
+        Your name, phone number, email, addresses, saved dishes and messages are removed for good. This cannot be undone.
+      </p>
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold"
+        >
+          <Trash2 className="w-4 h-4" /> Delete my account
+        </button>
+      ) : (
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <ul className="list-disc pl-5 text-xs text-stone-600 space-y-1">
+            <li>Orders still in progress and refunds not yet paid must finish first.</li>
+            <li>Your host profile closes too. Withdraw your host earnings first.</li>
+            <li>Restaurants, shops and delivery accounts on your number are not deleted.</li>
+            <li>You can join again later with the same number as a new account.</li>
+          </ul>
+          <label className="block text-xs font-bold text-stone-600">
+            Type DELETE to confirm
+            <input
+              type="text"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value.slice(0, 10))}
+              autoComplete="off"
+              className="mt-1 w-full max-w-xs text-xs p-3 rounded-xl border border-stone-200 outline-none focus:border-red-500"
+            />
+          </label>
+          {error && <p role="alert" className="text-xs font-semibold text-red-600">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={!ready || busy}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-50"
+            >
+              <Trash2 className="w-4 h-4" /> {busy ? 'Deleting…' : 'Delete my account for good'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setOpen(false); setConfirm(''); setError(''); }}
+              className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold"
+            >
+              Keep my account
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

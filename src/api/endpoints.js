@@ -209,6 +209,8 @@ export const startPhoneChange = (phoneNumber) => apiJson('POST', '/auth/me/phone
 export const confirmPhoneChange = (code) => apiJson('POST', '/auth/me/phone/verify', { code });
 export const startEmailVerification = (email) => apiJson('POST', '/auth/me/email/send-code', email ? { email } : {});
 export const confirmEmailVerification = (code) => apiJson('POST', '/auth/me/email/verify', { code });
+/** "Delete my account": erases the signed-in customer's account (body.confirm must be "DELETE"). */
+export const deleteMyAccount = (confirm) => apiJson('POST', '/auth/me/delete', { confirm });
 
 /** The customer's delivery code, sent again to their verified email (never returned). */
 export const resendDeliveryCode = (orderId) => apiJson('POST', `/orders/${encodeURIComponent(orderId)}/delivery-code/resend`, {});

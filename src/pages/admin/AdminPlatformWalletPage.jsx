@@ -102,11 +102,12 @@ function BooksCard({ books, onChanged }) {
       description="All customer money is in the platform's account. It must match the books."
       action={books.balanced ? <Badge tone="green">Balanced</Badge> : <Badge tone="red">Off by {formatRwf(books.unreconciled_rwf)}</Badge>}
     >
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
         <StatCard label="Cash in account" value={formatRwf(books.cash_balance_rwf)} hint="Should be in the real account" />
         <StatCard label="Held" value={formatRwf(books.held_balance_rwf)} hint="Orders in progress" />
         <StatCard label="Owed to vendors" value={formatRwf(books.vendor_payable_rwf)} />
         <StatCard label="Owed to delivery workers" value={formatRwf(books.driver_payable_rwf)} />
+        <StatCard label="Owed to hosts" value={formatRwf(books.host_payable_rwf)} hint="Paid in by businesses" />
         <StatCard label="Your balance" value={formatRwf(books.owner_balance_rwf)} hint={`Commission earned ${formatRwf(books.total_commission_rwf)}`} tone="violet" />
       </div>
       {!books.balanced && (

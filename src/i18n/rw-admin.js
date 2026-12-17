@@ -5,6 +5,8 @@
  */
 export const adminPhrases = {
   // Hosts & events.
+  'Owed to hosts': 'Ibyo abahuza bagomba kwishyurwa',
+  'Paid in by businesses': 'Byishyuwe n’ubucuruzi',
   'Partnerships': 'Ubufatanye',
   'Hosts & events': 'Abahuza n’ibikorwa',
   'Why is this application not approved? The applicant sees this.': 'Kuki ubu busabe butemewe? Uwasabye arabibona.',

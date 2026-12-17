@@ -411,9 +411,8 @@ export default function UnifiedLoginPage() {
           </button>
         </div>
 
-        <p className="mt-5 text-center text-xs text-stone-500 space-x-3">
-          <Link to="/vendor-register" className="font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2">Sell your food on KitchenLink</Link>
-          <Link to="/driver-register" className="font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2">Deliver with KitchenLink</Link>
+        <p className="mt-5 text-center text-xs text-stone-500">
+          <Link to="/join" className="font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2">Join KitchenLink</Link>
         </p>
       </div>
     </div>

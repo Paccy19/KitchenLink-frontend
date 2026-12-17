@@ -64,6 +64,7 @@ export default function AdminPlatformBooksPage() {
         <StatCard label="Refunds owed" value={formatRwf(account.refunds_owed_rwf)} />
         <StatCard label="Owed to vendors" value={formatRwf(account.vendor_payable_rwf)} />
         <StatCard label="Owed to delivery workers" value={formatRwf(account.driver_payable_rwf)} />
+        <StatCard label="Owed to hosts" value={formatRwf(account.host_payable_rwf)} hint="Paid in by businesses" />
         <StatCard label="Commission balance" value={formatRwf(account.commission_balance_rwf)} tone="violet" />
       </div>
 

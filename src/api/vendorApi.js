@@ -368,6 +368,8 @@ export function mapStats(raw = {}) {
 export function mapWallet(raw = {}) {
   return {
     withdrawn: Number(raw.withdrawn_rwf ?? 0),
+    // Taken from the balance to pay this business's hosts.
+    paidToHosts: Number(raw.paid_to_hosts_rwf ?? 0),
     baseSales: Math.max(0, Number(raw.total_sales_rwf ?? 0) - Number(raw.withdrawn_rwf ?? 0)),
     // The number the kitchen registered with, suggested for mobile money payouts.
     payoutPhone: raw.payout_phone || '',

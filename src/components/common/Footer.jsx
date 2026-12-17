@@ -13,7 +13,7 @@ const FOOTERS = {
       { to: '/vendors?events=1', label: 'Big events' },
       { to: '/orders', label: 'My orders' },
       { to: '/support', label: 'Help' },
-      { to: '/vendor-register', label: 'Sell on KitchenLink' },
+      { to: '/join', label: 'Join KitchenLink' },
       { to: '/login', label: 'Sign in' },
     ],
   },

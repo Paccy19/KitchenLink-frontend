@@ -21,7 +21,7 @@ import { formatRwf } from '../api/normalize';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/common/Toast';
 
-const EMPTY_SUMMARY = { pending_rwf: 0, available_rwf: 0, paid_rwf: 0, recovery_due_rwf: 0 };
+const EMPTY_SUMMARY = { pending_rwf: 0, available_rwf: 0, awaiting_business_rwf: 0, paid_rwf: 0, recovery_due_rwf: 0 };
 
 const PARTNER_STATUS = {
   pending_host: 'Invited you',
@@ -324,10 +324,15 @@ export default function HostDashboardPage() {
       {/* Overview */}
       <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className={card}><p className="text-xs text-stone-500">Ready to withdraw</p><p className="mt-1 text-xl font-black">{formatRwf(summary.available_rwf)}</p></div>
-        <div className={card}><p className="text-xs text-stone-500">Waiting</p><p className="mt-1 text-xl font-black">{formatRwf(summary.pending_rwf)}</p></div>
+        <div className={card}><p className="text-xs text-stone-500">Waiting</p><p className="mt-1 text-xl font-black">{formatRwf((summary.pending_rwf || 0) + (summary.awaiting_business_rwf || 0))}</p></div>
         <div className={card}><p className="text-xs text-stone-500">Paid to you</p><p className="mt-1 text-xl font-black">{formatRwf(summary.paid_rwf)}</p></div>
         <div className={card}><p className="text-xs text-stone-500">Active partners</p><p className="mt-1 text-xl font-black">{activePartners.length}</p></div>
       </div>
+      {summary.awaiting_business_rwf > 0 && (
+        <p className="mt-3 rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">
+          {`${formatRwf(summary.awaiting_business_rwf)} is waiting for the restaurant: it pays you from its KitchenLink earnings, and you can withdraw it once it has.`}
+        </p>
+      )}
       {summary.recovery_due_rwf > 0 && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {formatRwf(summary.recovery_due_rwf)} from refunded orders will come out of your next payout.
@@ -464,11 +469,11 @@ export default function HostDashboardPage() {
           </form>
           <div className="mt-3 space-y-2">
             {withdrawals.map((withdrawal) => (
-              <p key={withdrawal.id} className="rounded-xl bg-stone-50 px-3 py-2 text-sm">Payout {formatRwf(withdrawal.amount_rwf)} · {WITHDRAWAL_STATUS[withdrawal.status] || withdrawal.status}</p>
+              <p key={withdrawal.id} className="rounded-xl bg-stone-50 px-3 py-2 text-sm">Payout {formatRwf(withdrawal.amount_rwf)} · {WITHDRAWAL_STATUS[withdrawal.status] || withdrawal.status}{withdrawal.recovery_rwf > 0 && <span>{` · ${formatRwf(withdrawal.recovery_rwf)} kept back for refunds`}</span>}</p>
             ))}
             {earnings.slice(0, 30).map((earning) => (
               <p key={String(earning.id || earning._id)} className="rounded-xl bg-stone-50 px-3 py-2 text-sm">
-                {EARNING_SOURCE[earning.source_type] || 'Earning'} · <span data-no-translate>{earning.business_name}</span> · <b>{formatRwf(earning.amount_rwf)}</b> · {EARNING_STATUS[earning.status] || earning.status}
+                {EARNING_SOURCE[earning.source_type] || 'Earning'} · <span data-no-translate>{earning.business_name}</span> · <b>{formatRwf(earning.amount_rwf)}</b> · {earning.waiting_for_business ? 'Waiting for the restaurant' : (EARNING_STATUS[earning.status] || earning.status)}
               </p>
             ))}
             {earnings.length === 0 && <p className="text-sm text-stone-500">No earnings yet.</p>}
