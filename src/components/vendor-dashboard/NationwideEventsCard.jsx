@@ -1,42 +1,61 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Globe2 } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { vendorApi } from '../../api/vendorApi';
 import { useToast } from '../common/Toast';
+import { useVendor } from '../../context/VendorContext';
+import ConsentRequestsCard from './ConsentRequestsCard';
 
 /**
  * Nationwide events: whether customers anywhere in Rwanda can order from this
- * kitchen (Caterers by type, others when an admin switches it on), and the
- * kitchen's own travel fee for orders beyond the delivery workers' range,
- * which it brings itself and keeps in full.
+ * kitchen, and the kitchen's own travel fee for orders beyond the delivery
+ * workers' range, which it brings itself and keeps in full. Taking part is the
+ * kitchen's choice: it starts only when the kitchen accepts KitchenLink's
+ * invitation, and the kitchen can stop at any time.
  */
 export default function NationwideEventsCard() {
   const toast = useToast();
-  const [info, setInfo] = useState(null);
+  const queryClient = useQueryClient();
+  const { can } = useVendor();
+  const query = useQuery({ queryKey: ['vendor', 'nationwide'], queryFn: vendorApi.nationwide });
+  const info = query.data || null;
   const [base, setBase] = useState('');
   const [perKm, setPerKm] = useState('');
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveNote, setLeaveNote] = useState('');
 
-  const apply = useCallback((next) => {
-    if (!next) return;
-    setInfo(next);
-    setBase(String(next.travel_base_fee_rwf ?? 0));
-    setPerKm(String(next.travel_per_km_rwf ?? 0));
-  }, []);
-
+  const apply = useCallback(
+    (next) => {
+      if (!next) return;
+      queryClient.setQueryData(['vendor', 'nationwide'], next);
+    },
+    [queryClient],
+  );
   useEffect(() => {
-    let alive = true;
-    vendorApi
-      .nationwide()
-      .then((next) => alive && apply(next))
-      .catch(() => {
-        /* the card stays hidden when the API is unavailable */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [apply]);
+    if (!info) return;
+    setBase(String(info.travel_base_fee_rwf ?? 0));
+    setPerKm(String(info.travel_per_km_rwf ?? 0));
+  }, [info]);
 
-  if (!info) return null;
+  if (!info) return null; // the card stays hidden when the API is unavailable
+  const consent = info.consent || {};
+  const mayDecide = can('settings.kitchen_settings');
+
+  const withdraw = async () => {
+    setBusy(true);
+    try {
+      apply(await vendorApi.withdrawNationwide(leaveNote));
+      queryClient.invalidateQueries({ queryKey: ['vendor', 'consent-requests'] });
+      setLeaving(false);
+      setLeaveNote('');
+      toast.success('You stopped taking nationwide orders. Orders already placed stay as they are.');
+    } catch (error) {
+      toast.error(error.message || 'Could not stop nationwide orders.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const save = async (event) => {
     event.preventDefault();
@@ -71,6 +90,14 @@ export default function NationwideEventsCard() {
         </span>
       </div>
 
+      <ConsentRequestsCard kind="nationwide" />
+
+      {consent.needs_review && (
+        <p className="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
+          Your kitchen takes nationwide orders since before KitchenLink asked kitchens to agree to it. It is optional: keep it, or stop below.
+        </p>
+      )}
+
       {info.enabled ? (
         <p className="text-sm text-stone-700">
           Customers anywhere in Rwanda can order from you. Within <strong>{maxKm} km</strong> of your kitchen a KitchenLink delivery worker
@@ -79,9 +106,43 @@ export default function NationwideEventsCard() {
         </p>
       ) : (
         <p className="text-sm text-stone-700">
-          You deliver within <strong>{maxKm} km</strong> of your kitchen. Kitchens that cater big events (Caterers, or kitchens approved by
-          KitchenLink) can take orders anywhere in Rwanda. Contact support if your kitchen handles big events and you want this switched on.
+          You deliver within <strong>{maxKm} km</strong> of your kitchen. Taking orders from anywhere in Rwanda is optional: it only
+          starts if you accept an invitation from KitchenLink{info.by_type ? ' (Caterers are often invited)' : ''}. Contact support if your
+          kitchen handles big events and you would like an invitation.
         </p>
+      )}
+
+      {info.enabled && mayDecide && (
+        <div className="pt-1">
+          {!leaving ? (
+            <button type="button" onClick={() => setLeaving(true)} className="text-xs font-bold text-red-700 underline">
+              Stop taking nationwide orders
+            </button>
+          ) : (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-3.5 space-y-2">
+              <p className="text-xs text-red-900">
+                New customers far away will no longer be able to order from you. Orders already placed are not affected. To take part again
+                later, KitchenLink has to invite you again.
+              </p>
+              <input
+                type="text"
+                maxLength={300}
+                value={leaveNote}
+                onChange={(event) => setLeaveNote(event.target.value)}
+                placeholder="Why are you stopping? (optional)"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-red-200 bg-white outline-none"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy} onClick={withdraw} className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold disabled:opacity-50">
+                  {busy ? 'Stopping…' : 'Stop nationwide orders'}
+                </button>
+                <button type="button" disabled={busy} onClick={() => setLeaving(false)} className="px-4 py-2 rounded-xl border border-stone-200 bg-white text-xs font-bold text-stone-700">
+                  Keep them
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {info.enabled && (

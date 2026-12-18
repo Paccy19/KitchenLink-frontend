@@ -174,12 +174,18 @@ export const adminApi = {
     adminRequest(`/admin/vendors/${encodeURIComponent(id)}/documents/review`, { method: 'POST' }),
   setVendorStatus: (id, body) =>
     adminRequest(`/admin/vendors/${encodeURIComponent(id)}/status`, { method: 'PATCH', body }),
-  // { vendor_type } to set it directly, or { decision: 'approve' | 'reject' } for the vendor's request.
+  // { decision: 'approve' | 'reject' } for the vendor's own type request (a type is never set directly).
   setVendorType: (id, body) =>
     adminRequest(`/admin/vendors/${encodeURIComponent(id)}/type`, { method: 'PATCH', body }),
-  // Nationwide events: true / false, or null for the type default (Caterers on).
-  setVendorNationwide: (id, enabled) =>
-    adminRequest(`/admin/vendors/${encodeURIComponent(id)}/nationwide`, { method: 'PATCH', body: { enabled } }),
+  // Changes that need the kitchen's consent: { kind: 'vendor_type' | 'nationwide',
+  // proposed_value, reason?, expires_in_days? }. Nothing changes until the kitchen accepts.
+  proposeVendorChange: (id, body) =>
+    adminRequest(`/admin/vendors/${encodeURIComponent(id)}/consent-requests`, { method: 'POST', body }),
+  vendorConsentRequests: (id) => adminRequest(`/admin/vendors/${encodeURIComponent(id)}/consent-requests`),
+  // Every request ({ status, kind, vendor_id, page, limit }) and the kitchens whose nationwide consent needs review.
+  consentRequests: (params) => adminRequest(`/admin/consent-requests${qs(params)}`),
+  withdrawConsentRequest: (requestId, note = '') =>
+    adminRequest(`/admin/consent-requests/${encodeURIComponent(requestId)}/withdraw`, { method: 'POST', body: { note } }),
 
   listDrivers: (params) => adminRequest(`/admin/drivers${qs(params)}`),
   driverCounts: () => adminRequest('/admin/drivers/counts'),

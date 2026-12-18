@@ -445,7 +445,17 @@ export const vendorApi = {
   ordering: async () => (await vendorRequest('/vendor/ordering'))?.ordering,
   saveOrdering: async (payload) =>
     (await vendorRequest('/vendor/ordering', { method: 'PUT', body: payload }))?.ordering,
-  // Nationwide events: status, platform delivery range and the kitchen's travel fee.
+  // Changes KitchenLink proposes (vendor type, nationwide events): nothing
+  // changes until the kitchen accepts. { pending: [...], history: [...] }.
+  consentRequests: (kind) => vendorRequest(`/vendor/consent-requests${kind ? `?kind=${encodeURIComponent(kind)}` : ''}`),
+  acceptConsentRequest: (id, note = '') =>
+    vendorRequest(`/vendor/consent-requests/${encodeURIComponent(id)}/accept`, { method: 'POST', body: { note } }),
+  rejectConsentRequest: (id, note = '') =>
+    vendorRequest(`/vendor/consent-requests/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { note } }),
+  // The kitchen stops taking nationwide orders (orders already placed are kept).
+  withdrawNationwide: async (note = '') =>
+    (await vendorRequest('/vendor/nationwide/withdraw', { method: 'POST', body: { note } }))?.nationwide,
+  // Nationwide events: status (with the kitchen's consent), platform delivery range and the kitchen's travel fee.
   nationwide: async () => (await vendorRequest('/vendor/nationwide'))?.nationwide,
   saveNationwide: async (payload) =>
     (await vendorRequest('/vendor/nationwide', { method: 'PUT', body: payload }))?.nationwide,

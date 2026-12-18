@@ -5049,3 +5049,87 @@ New phrases, not yet checked by a native speaker.
 | Drive people or help them move | Twara abantu cyangwa ubafashe kwimuka |  |
 | Bring customers to restaurants and earn | Zana abakiriya muri resitora winjize amafaranga |  |
 | Your rides and journeys | Ingendo zawe |  |
+
+## Kitchen consent: vendor type and nationwide events (December 2026)
+
+### Kitchen dashboard (src/i18n/rw-kitchen.js)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Requests from KitchenLink | Ubusabe bwa KitchenLink |  |
+| KitchenLink proposes a new kitchen type | KitchenLink irasaba guhindura ubwoko bw’igikoni cyawe |  |
+| Please confirm nationwide events | Emeza ibirori mu gihugu hose |  |
+| Invitation: nationwide events | Ubutumire: ibirori mu gihugu hose |  |
+| Proposed | Icyifuzo |  |
+| Taking part is optional. It only starts if you accept, and you can stop at any time. | Kwitabira si itegeko. Bitangira ari uko wemeye, kandi ushobora guhagarika igihe icyo ari cyo cyose. |  |
+| Your type only changes if you accept. | Ubwoko bwawe buhinduka ari uko wemeye gusa. |  |
+| KitchenLink suggests listing your kitchen under another type. Your type only changes if you accept. | KitchenLink irasaba ko igikoni cyawe gishyirwa mu bundi bwoko. Ubwoko bwawe buhinduka ari uko wemeye gusa. |  |
+| A note for KitchenLink (optional) | Ubutumwa kuri KitchenLink (si ngombwa) |  |
+| Accepted. The change is now active. | Byemejwe. Impinduka yatangiye gukora. |  |
+| Rejected. Nothing changed. | Byanzwe. Nta cyahindutse. |  |
+| Could not send your answer. | Igisubizo cyawe nticyoherejwe. |  |
+| Hide past requests | Hisha ubusabe bwashize |  |
+| Confirm taking part | Kwemeza kwitabira |  |
+| Invitation to take part | Ubutumire bwo kwitabira |  |
+| Taking part | Kiritabira |  |
+| Not taking part | Ntikitabira |  |
+| Asked by | Byasabwe na |  |
+| Your kitchen takes nationwide orders since before KitchenLink asked kitchens to agree to it. It is optional: keep it, or stop below. | Igikoni cyawe cyakira komande zo mu gihugu hose kuva mbere y’uko KitchenLink isaba ibikoni kubyemera. Si itegeko: bikomeze, cyangwa ubihagarike hepfo. |  |
+| You deliver within | Ugeza komande mu ntera ya |  |
+| of your kitchen. Taking orders from anywhere in Rwanda is optional: it only starts if you accept an invitation from KitchenLink | uvuye ku gikoni cyawe. Kwakira komande ziturutse hose mu Rwanda si itegeko: bitangira ari uko wemeye ubutumire bwa KitchenLink |  |
+| (Caterers are often invited) | (abategura amafunguro y’ibirori bakunze gutumirwa) |  |
+| . Contact support if your kitchen handles big events and you would like an invitation. | . Vugana n’ubufasha niba igikoni cyawe gikora ibirori binini kandi wifuza ubutumire. |  |
+| Stop taking nationwide orders | Hagarika komande zo mu gihugu hose |  |
+| Stop nationwide orders | Hagarika komande zo mu gihugu hose |  |
+| New customers far away will no longer be able to order from you. Orders already placed are not affected. To take part again later, KitchenLink has to invite you again. | Abakiriya bashya bari kure ntibazongera kugutumiza. Komande zamaze gutumizwa ntizihinduka. Kugira ngo wongere kwitabira, KitchenLink igomba kongera kugutumira. |  |
+| Why are you stopping? (optional) | Kuki uhagaritse? (si ngombwa) |  |
+| Stopping… | Birahagarikwa… |  |
+| Keep them | Bikomeze |  |
+| You stopped taking nationwide orders. Orders already placed stay as they are. | Wahagaritse komande zo mu gihugu hose. Komande zamaze gutumizwa zigumaho uko zari. |  |
+| Could not stop nationwide orders. | Ntibyashobotse guhagarika komande zo mu gihugu hose. |  |
+| Save travel fee | Bika amafaranga y’urugendo |  |
+| On — customers can find me | Birakora — abakiriya barambona |  |
+| Example: an event | Urugero: ibirori biri |  |
+| km away pays | km bishyura |  |
+| travel fee, on top of the food. | y’urugendo, hiyongereyeho ibiryo. |  |
+| KitchenLink calculates the delivery fee from the road distance. | KitchenLink ibara amafaranga yo kuzana ikurikije intera y’umuhanda. |  |
+| Total if they pick it up | Byose niba baje gufata |  |
+| Total with delivery | Byose hamwe no kuzana |  |
+| KitchenLink big-event delivery: | Kuzana ibirori binini kwa KitchenLink: |  |
+| km of road) | km z’umuhanda) |  |
+| Delivery (about | Kuzana (hafi |  |
+| Pin the venue | Shyira aho bibera ku ikarita |  |
+| Place | Ahantu |  |
+
+With a name or date inside (patterns): "Reason: “…”" → "Impamvu: “…”"; "Asked by X on DATE, answer by DATE." → "Byasabwe na X ku ya DATE, subiza bitarenze DATE."; "Past requests (N)" → "Ubusabe bwashize (N)"; "You stopped taking part (X)" → "Wahagaritse kwitabira (X)"; "… · accepted / rejected by X" → "… · byemejwe / byanzwe na X"; "… · no longer applied" → "… · ntibikijyanye n’igikoni"; "… · withdrawn by KitchenLink" → "… · byakuweho na KitchenLink"; "… · not answered in time" → "… · ntibyasubijwe ku gihe".
+
+### Admin panel (src/i18n/rw-admin.js)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Consent requests | Ubusabe bwo kwemeza |  |
+| Consent to review | Kwemeza bigomba gusuzumwa |  |
+| Waiting for the kitchen | Bitegereje igikoni |  |
+| Proposal sent. The type changes only if the kitchen accepts. | Icyifuzo cyoherejwe. Ubwoko buhinduka ari uko igikoni cyemeye gusa. |  |
+| Invitation sent. Nothing changes unless the kitchen accepts. | Ubutumire bwoherejwe. Nta gihinduka igikoni kitabyemeye. |  |
+| Request withdrawn. Nothing changed. | Icyifuzo cyakuweho. Nta cyahindutse. |  |
+| Withdraw request | Kuraho icyifuzo |  |
+| Approve change | Emeza impinduka |  |
+| The kitchen asked to change from | Igikoni cyasabye guhindura kiva kuri |  |
+| Type change approved. | Guhindura ubwoko byemejwe. |  |
+| Type change request declined. | Ubusabe bwo guhindura ubwoko bwanzwe. |  |
+| The kitchen chose its type. You can propose another one: it changes only if the kitchen accepts. | Igikoni ni cyo cyahisemo ubwoko bwacyo. Ushobora gusaba ubundi: buhinduka ari uko igikoni cyemeye gusa. |  |
+| Propose type… | Saba ubwoko… |  |
+| Why? (shown to the kitchen) | Kuki? (bizerekwa igikoni) |  |
+| Send proposal | Ohereza icyifuzo |  |
+| The kitchen agreed | Igikoni cyarabyemeye |  |
+| The kitchen stopped taking part | Igikoni cyahagaritse kwitabira |  |
+| the kitchen stopped taking part | igikoni cyahagaritse kwitabira |  |
+| On without the kitchen’s consent (from before consent was asked): needs review | Birakora igikoni kitabyemeye (kuva mbere y’uko kwemera bisabwa): bigomba gusuzumwa |  |
+| Takes orders anywhere in Rwanda. Orders beyond the delivery workers' range are brought by the kitchen itself, for its travel fee | Cyakira komande ziturutse hose mu Rwanda. Komande ziri hanze y’intera y’abazana komande zizanwa n’igikoni ubwacyo, ku mafaranga yacyo y’urugendo |  |
+| Optional for every kitchen | Si itegeko ku gikoni icyo ari cyo cyose |  |
+| ; Caterers are good candidates | ; abategura amafunguro y’ibirori ni bo bakwiriye cyane |  |
+| Ask the kitchen to confirm | Saba igikoni kwemeza |  |
+| Invite to nationwide events | Tumira mu birori mu gihugu hose |  |
+
+With a name or date inside (patterns): "Proposed (not active): A → B" → "Icyifuzo (ntikirakora): A → B"; "Sent by X on DATE" → "Cyoherejwe na X ku ya DATE"; "· expires DATE" → "· kirangira ku ya DATE"; "· answered by X (kitchen administrator / kitchen account) DATE" → "· cyasubijwe na X (umuyobozi w’igikoni / konti y’igikoni) DATE"; "Approved by the kitchen: A → B, by X on DATE." → "Byemejwe n’igikoni: A → B, na X ku ya DATE."; "N kitchens take nationwide orders without having agreed to it …" → "Ibikoni N byakira komande zo mu gihugu hose bitarabyemeye …".
