@@ -1,21 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bell, CalendarDays, CheckCheck, CircleCheck, MessageSquare, Package } from 'lucide-react';
-import { kitchenApi } from '../../api/kitchenApi';
-import { normalizeTeamNotification, pickList } from '../../api/normalize';
-import { useVendorLiveEvent } from '../../hooks/useVendorRealtime';
-import { timeAgo } from './notificationMeta';
+import { useVendor } from '../../context/VendorContext';
+import { useNotificationActions, useTeamNotificationList, useTeamUnread } from '../../hooks/useVendorNotifications';
+import { accountItem, bellUnread, mergeFeed } from '../../utils/notificationFeed';
+import { notificationLink } from '../../utils/notificationLink';
+import { notificationMeta, timeAgo } from './notificationMeta';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'messages', label: 'Messages' },
   { id: 'alerts', label: 'Alerts' },
 ];
-const KEY = ['vendor', 'team', 'notifications'];
+const SHOWN = 8;
 
 /** An icon and colour per kind of message or alert. */
 function look(n) {
+  if (n.source === 'account') {
+    const meta = notificationMeta(n.alertType);
+    return { Icon: meta.icon, tone: meta.tone };
+  }
   if (n.kind === 'message') return { Icon: MessageSquare, tone: 'bg-stone-100 text-stone-600' };
   if (n.alertType === 'ticket_declined' || n.alertType === 'stock') return { Icon: AlertTriangle, tone: 'bg-red-50 text-red-600' };
   if (n.alertType === 'reservations' || n.alertType === 'events') return { Icon: CalendarDays, tone: 'bg-sky-50 text-sky-700' };
@@ -24,33 +28,29 @@ function look(n) {
 }
 
 /**
- * The bell in the dashboard's top bar, for every team member: messages and
- * alerts (payments, low stock, bookings, "your ticket is ready"). Order
- * tickets are not here — they are the Team inbox queue. Live: a new one
- * shows at once.
+ * The bell in the dashboard's top bar, for every team member: the same
+ * notifications the sidebar Inbox counts. Team messages and alerts (payments,
+ * low stock, bookings, "your ticket is ready") and, for people who may see
+ * them, the kitchen's own notifications (new orders, payouts, support).
+ * Order tickets are not here — they are the Team inbox queue. Live: the
+ * layout's listener refreshes the shared queries (useVendorNotifications).
  */
 export default function TeamNotificationBell() {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('all');
   const ref = useRef(null);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
-  useVendorLiveEvent('notification', refresh);
+  const { can, notifications, unreadNotifications, notificationsLoaded } = useVendor();
+  const withAccount = can('notifications.view');
+  const { markRead, markAllRead } = useNotificationActions();
 
-  const unread = useQuery({
-    queryKey: [...KEY, 'unread'],
-    queryFn: kitchenApi.teamUnreadCount,
-    select: (data) => Number(data?.unread_count ?? 0),
-    refetchInterval: 30_000,
-  });
-  const list = useQuery({
-    queryKey: [...KEY, 'list', filter],
-    queryFn: () => kitchenApi.teamNotifications({ filter, limit: 8 }),
-    select: (data) => pickList(data, 'items').map(normalizeTeamNotification),
-    enabled: open,
-  });
-  const count = unread.data ?? 0;
+  const unread = useTeamUnread();
+  const list = useTeamNotificationList({ filter, limit: SHOWN, enabled: open });
+  const accountItems = withAccount ? notifications.map((n) => accountItem(n, notificationLink(n, 'vendor'))) : [];
+  const items = mergeFeed(list.data?.items || [], accountItems, { filter, limit: SHOWN });
+  const count = bellUnread(unread.data, withAccount ? unreadNotifications : 0);
+  const loading = list.isPending || (withAccount && !notificationsLoaded);
+  const failed = list.isError && !items.length;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -66,16 +66,12 @@ export default function TeamNotificationBell() {
     };
   }, [open]);
 
-  const openItem = async (n) => {
+  const openItem = (n) => {
     setOpen(false);
-    if (!n.read) await kitchenApi.readTeamNotification(n.id).catch(() => null);
-    refresh();
+    markRead(n).catch(() => null);
     if (n.link) navigate(n.link);
   };
-  const readAll = async () => {
-    await kitchenApi.readAllTeamNotifications().catch(() => null);
-    refresh();
-  };
+  const readAll = () => markAllRead({ includeAccount: withAccount }).catch(() => null);
 
   return (
     <div className="relative" ref={ref}>
@@ -119,16 +115,18 @@ export default function TeamNotificationBell() {
             ))}
           </div>
           <div className="max-h-[26rem] overflow-y-auto border-t border-stone-100">
-            {list.isPending ? (
+            {loading && !items.length ? (
               <p className="px-5 py-8 text-center text-xs text-stone-500">Loading…</p>
-            ) : (list.data || []).length === 0 ? (
+            ) : failed ? (
+              <p className="px-5 py-8 text-center text-xs text-red-600">{list.error?.message || 'Could not load notifications.'}</p>
+            ) : items.length === 0 ? (
               <p className="px-5 py-8 text-center text-xs text-stone-500">Nothing here yet.</p>
             ) : (
-              list.data.map((n) => {
+              items.map((n) => {
                 const { Icon, tone } = look(n);
                 return (
                   <button
-                    key={n.id}
+                    key={`${n.source}-${n.id}`}
                     type="button"
                     onClick={() => openItem(n)}
                     className={`w-full text-left flex gap-3 px-5 py-3 border-b border-stone-100 hover:bg-[#faf6f2] transition ${n.read ? '' : 'bg-[#fffaf4]'}`}
