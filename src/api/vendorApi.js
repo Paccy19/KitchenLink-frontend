@@ -11,16 +11,17 @@
 
 import { ApiError, buildUrl } from './client';
 import { notifyDataChanged } from './liveUpdates';
+import { AUTH_MODE_HEADERS, authFetch, clearToken, getToken, setToken } from './authSession';
 import { toVendorTypeCode, vendorTypeLabel } from '../data/vendorTypes';
 
 export const VENDOR_TOKEN_KEY = 'ofk_vendor_token';
 export const VENDOR_PROFILE_KEY = 'ofk_vendor_profile_v2';
 
-export const getVendorToken = () => localStorage.getItem(VENDOR_TOKEN_KEY) || '';
-export const setVendorToken = (token) => {
-  if (token) localStorage.setItem(VENDOR_TOKEN_KEY, token);
-};
-export const clearVendorToken = () => localStorage.removeItem(VENDOR_TOKEN_KEY);
+// The kitchen's access token lives in memory only (api/authSession.js); the
+// HttpOnly cookie renews it. VENDOR_TOKEN_KEY is where older versions kept it.
+export const getVendorToken = () => getToken('vendor');
+export const setVendorToken = (token) => setToken('vendor', token);
+export const clearVendorToken = () => clearToken('vendor');
 
 export const BLOCKED_VENDOR_CODES = ['VENDOR_SUSPENDED', 'VENDOR_REJECTED'];
 
@@ -28,7 +29,6 @@ export async function vendorRequest(path, { method = 'GET', body, form } = {}) {
   const url = buildUrl(path);
   const headers = { Accept: 'application/json' };
   const token = getVendorToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
 
   let payload;
   if (form) {
@@ -40,7 +40,7 @@ export async function vendorRequest(path, { method = 'GET', body, form } = {}) {
 
   let response;
   try {
-    response = await fetch(url, { method, headers, body: payload });
+    response = await authFetch('vendor', url, { method, headers, body: payload }, { token });
   } catch (error) {
     throw new ApiError('Cannot reach the KitchenLink API.', {
       path,
@@ -89,7 +89,9 @@ export async function staffLogin(username, password) {
   try {
     response = await fetch(buildUrl('/vendor/auth/staff-login'), {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      // The answer trusts this browser: it sets the kitchen's session cookie.
+      credentials: 'include',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...AUTH_MODE_HEADERS },
       body: JSON.stringify({ username, password }),
     });
   } catch (error) {
@@ -111,8 +113,7 @@ export async function staffLogin(username, password) {
  * returned as a Blob, since a plain link can't carry the token.
  */
 export async function vendorDownload(path) {
-  const token = getVendorToken();
-  const response = await fetch(buildUrl(path), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const response = await authFetch('vendor', buildUrl(path), {});
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     throw new ApiError(data?.error?.message || `Download failed (${response.status}).`, { status: response.status, path, code: data?.error?.code || '' });
@@ -402,6 +403,10 @@ export const vendorApi = {
   register: (formData) =>
     vendorRequest('/vendor/auth/register', { method: 'POST', form: formData }),
   me: () => vendorRequest('/vendor/auth/me'),
+  // Trusted devices: where this account is signed in; sign one or all others out.
+  devices: () => vendorRequest('/vendor/auth/sessions'),
+  revokeDevice: (id) => vendorRequest(`/vendor/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  revokeOtherDevices: () => vendorRequest('/vendor/auth/sessions/revoke-others', { method: 'POST', body: {} }),
 
   dashboard: () => vendorRequest('/vendor/dashboard'),
   notifications: ({ limit = 50, unread = false } = {}) =>

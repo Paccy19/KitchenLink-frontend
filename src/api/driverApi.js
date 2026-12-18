@@ -11,20 +11,20 @@
 
 import { ApiError, buildUrl } from './client';
 import { notifyDataChanged } from './liveUpdates';
+import { authFetch, clearToken, getToken, setToken } from './authSession';
 
 export const DRIVER_TOKEN_KEY = 'ofk_driver_token';
 
-export const getDriverToken = () => localStorage.getItem(DRIVER_TOKEN_KEY) || '';
-export const setDriverToken = (token) => {
-  if (token) localStorage.setItem(DRIVER_TOKEN_KEY, token);
-};
-export const clearDriverToken = () => localStorage.removeItem(DRIVER_TOKEN_KEY);
+// In memory only (api/authSession.js); the HttpOnly cookie renews it.
+// DRIVER_TOKEN_KEY is where older versions kept it.
+export const getDriverToken = () => getToken('driver');
+export const setDriverToken = (token) => setToken('driver', token);
+export const clearDriverToken = () => clearToken('driver');
 
 async function driverRequest(path, { method = 'GET', body, form, params } = {}) {
   const url = buildUrl(path) + buildQuery(params);
   const headers = { Accept: 'application/json' };
   const token = getDriverToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
 
   let payload;
   if (form) {
@@ -36,7 +36,7 @@ async function driverRequest(path, { method = 'GET', body, form, params } = {}) 
 
   let response;
   try {
-    response = await fetch(url, { method, headers, body: payload });
+    response = await authFetch('driver', url, { method, headers, body: payload }, { token });
   } catch (error) {
     throw new ApiError('Cannot reach the KitchenLink API.', {
       path,
@@ -305,6 +305,10 @@ export const driverApi = {
   register: (payload) =>
     driverRequest('/driver/auth/register', { method: 'POST', body: payload }),
   me: () => driverRequest('/driver/auth/me'),
+  // Trusted devices: where this account is signed in; sign one or all others out.
+  devices: () => driverRequest('/driver/auth/sessions'),
+  revokeDevice: (id) => driverRequest(`/driver/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  revokeOtherDevices: () => driverRequest('/driver/auth/sessions/revoke-others', { method: 'POST', body: {} }),
   updateProfile: (payload) =>
     driverRequest('/driver/profile', { method: 'PATCH', body: payload }),
 

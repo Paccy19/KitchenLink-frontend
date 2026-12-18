@@ -8,7 +8,8 @@
     "demo": "vite --mode demo",
     "build": "vite build",
     "build:demo": "vite build --mode demo",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test --import ./test/support/register.mjs test/"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.1",

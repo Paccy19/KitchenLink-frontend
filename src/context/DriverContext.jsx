@@ -367,7 +367,7 @@ export function DriverProvider({ children }) {
       setError('');
       try {
         const result = await driverApi.verifyLoginOtp(pendingLoginPhone, code);
-        clearAllSessions();
+        clearAllSessions({ keep: 'driver' });
         setDriverToken(result.token);
         setAuthToken(result.token);
         setDriver(mapDriverAccount(result.driver));
@@ -384,7 +384,7 @@ export function DriverProvider({ children }) {
   );
 
   const acceptUnifiedLogin = useCallback((result) => {
-    clearAllSessions();
+    clearAllSessions({ keep: 'driver' });
     setDriverToken(result.token);
     setAuthToken(result.token);
     setDriver(mapDriverAccount(result.driver));

@@ -9,6 +9,7 @@
  */
 
 import { notifyDataChanged } from './liveUpdates';
+import { authFetch, clearToken, getToken, roleOfToken } from './authSession';
 
 const RAW_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const BASE_URL = String(RAW_BASE).replace(/\/+$/, '');
@@ -41,6 +42,8 @@ export function buildUrl(path, params = {}) {
 
 async function http(path, params = {}, { method = 'GET', body, headers = {}, token } = {}) {
   const url = buildUrl(path, params);
+  const requestToken = token === undefined ? getToken('customer') : token;
+  const tokenRole = token === undefined ? 'customer' : roleOfToken(token);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -50,18 +53,18 @@ async function http(path, params = {}, { method = 'GET', body, headers = {}, tok
       Accept: 'application/json',
       ...headers,
     };
-    const requestToken = token === undefined ? localStorage.getItem('ofk_access_token') : token;
-    if (requestToken) requestHeaders.Authorization = `Bearer ${requestToken}`;
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     // Multipart: the browser sets the Content-Type (with its boundary).
     if (body !== undefined && !isForm) requestHeaders['Content-Type'] = 'application/json';
 
-    response = await fetch(url, {
+    // The customer's token, or the explicit one (identity calls use the
+    // signed-in kitchen's or delivery worker's); renewed once on expiry.
+    response = await authFetch(tokenRole, url, {
       method,
       headers: requestHeaders,
       ...(body !== undefined ? { body: isForm ? body : JSON.stringify(body) } : {}),
       signal: controller.signal,
-    });
+    }, { token: requestToken });
   } catch (error) {
     throw new ApiError(
       error?.name === 'AbortError'
@@ -74,17 +77,14 @@ async function http(path, params = {}, { method = 'GET', body, headers = {}, tok
   }
 
   if (!response.ok) {
-    if (response.status === 401) {
-      const customerToken = localStorage.getItem('ofk_access_token');
-      const requestToken = token === undefined ? customerToken : token;
-      if (requestToken && requestToken === customerToken) {
-        localStorage.removeItem('ofk_access_token');
-        window.dispatchEvent(new Event('ofk:unauthorized'));
-      } else if (requestToken && requestToken === localStorage.getItem('ofk_vendor_token')) {
-        window.dispatchEvent(new Event('ofk:vendor-unauthorized'));
-      } else if (requestToken && requestToken === localStorage.getItem('ofk_driver_token')) {
-        window.dispatchEvent(new Event('ofk:driver-unauthorized'));
-      }
+    // A 401 that renewing couldn't fix signs that role out.
+    if (response.status === 401 && requestToken && tokenRole === 'customer') {
+      clearToken('customer');
+      window.dispatchEvent(new Event('ofk:unauthorized'));
+    } else if (response.status === 401 && requestToken && tokenRole === 'vendor') {
+      window.dispatchEvent(new Event('ofk:vendor-unauthorized'));
+    } else if (response.status === 401 && requestToken && tokenRole === 'driver') {
+      window.dispatchEvent(new Event('ofk:driver-unauthorized'));
     }
     let detail = '';
     let code = '';

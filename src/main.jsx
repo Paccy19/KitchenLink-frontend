@@ -20,6 +20,7 @@ import { NotificationProvider } from './context/NotificationContext';
 import { ToastProvider } from './components/common/Toast';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { onDataChanged } from './api/liveUpdates';
+import { restoreSessions } from './api/authSession';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -78,11 +79,16 @@ const render = () => ReactDOM.createRoot(document.getElementById('root')).render
 
 // Demo mode (`npm run demo`): API calls are answered with built-in demo data.
 // The demo code is only loaded, and only bundled, when it is switched on.
+// A trusted device is signed in again from its session cookie before
+// anything shows, so every screen starts knowing who is signed in (no code,
+// no flash of the sign-in page). Guests skip this: no request is made.
+const start = () => restoreSessions().finally(render);
+
 if (import.meta.env.VITE_DEMO_MODE === 'true') {
   import('./demo').then(({ installDemoMode }) => {
     installDemoMode();
-    render();
+    start();
   });
 } else {
-  render();
+  start();
 }

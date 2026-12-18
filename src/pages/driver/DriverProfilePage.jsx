@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bike, User, Phone, Mail, Truck, Star, Power, LogOut, MapPin, Camera } from 'lucide-react';
 import { useDriver } from '../../context/DriverContext';
 import FadeImage from '../../components/common/FadeImage';
+import TrustedDevices from '../../components/common/TrustedDevices';
 
 const VEHICLE_LABEL = {
   motorcycle: 'Motorcycle',
@@ -207,6 +208,14 @@ export default function DriverProfilePage() {
               {sharingLocation ? 'Sharing…' : 'Share where I am now'}
             </button>
           </div>
+
+          <TrustedDevices
+            role="driver"
+            onSignedOutHere={() => {
+              logout();
+              navigate('/driver-login');
+            }}
+          />
 
           <button
             type="button"
