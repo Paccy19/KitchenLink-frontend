@@ -4485,7 +4485,7 @@ New phrases, not yet checked by a native speaker.
 
 ### Shop stock & suppliers report
 
-| English | Kinyarwanda | Correction |
+| English | Kinyarwanda | OK? |
 | --- | --- | --- |
 | Shop stock & suppliers | Ibiri mu iduka n’abatanga-bicuruzwa |  |
 | Products on the shelf | Ibicuruzwa bihari |  |
@@ -4549,7 +4549,7 @@ New phrases, not yet checked by a native speaker.
 
 ## Taxi (simple version: rides list, instant booking, fare by distance)
 
-| English | Kinyarwanda | Correction |
+| English | Kinyarwanda | OK? |
 | --- | --- | --- |
 | Rides going somewhere | Ingendo zigiye ahantu |  |
 | See the rides | Reba ingendo |  |
@@ -5024,7 +5024,7 @@ New phrases, not yet checked by a native speaker.
 
 ## Join KitchenLink, Switch account and Delete my account
 
-| English | Kinyarwanda | Correction |
+| English | Kinyarwanda | OK? |
 | --- | --- | --- |
 | Join KitchenLink | Iyandikishe kuri KitchenLink |  |
 | What would you like to sign up for? | Urashaka kwiyandikisha nk'iki? |  |
@@ -5136,3 +5136,43 @@ New phrases, not yet checked by a native speaker.
 | Nothing wrong: dismiss | Nta kibazo: birengagize |  |
 | For how many days (1–90) | Iminsi ingahe (1–90) |  |
 | Note for the team (optional) | Icyitonderwa ku itsinda (si ngombwa) |  |
+
+## Host dashboard tabs (December 2026)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Restaurants | Resitora |  |
+| Codes | Kode |  |
+| Host sections | Ibice by’umuhuza |  |
+| Earned this month | Ibyo winjije uku kwezi |  |
+| Customers you sent | Abakiriya wohereje |  |
+| Working codes | Kode zikora |  |
+| Upcoming events | Ibikorwa biri imbere |  |
+| Get started | Tangira |  |
+| Partner with a restaurant | Korana na resitora |  |
+| Share it: a customer orders with your code | Yisangize: umukiriya atumize akoresheje kode yawe |  |
+| Withdraw what you earned | Bikuza ibyo winjije |  |
+| See all | Reba byose |  |
+| Next event | Igikorwa gikurikira |  |
+| No events coming up. | Nta gikorwa kiri imbere. |  |
+| Plan an event | Tegura igikorwa |  |
+| Best restaurants | Resitora zinjiza cyane |  |
+| Your restaurants show here once you earn from them. | Resitora zawe zigaragara hano umaze kuzinjirizamo. |  |
+| Latest earnings | Ibyo winjije vuba |  |
+| Ask a restaurant to work with you. It sees the share you ask for and accepts or declines. | Saba resitora gukorana nawe. Ibona umugabane usaba ikemera cyangwa ikanga. |  |
+| Times your codes were used | Inshuro kode zawe zakoreshejwe |  |
+| Customers enter your code at checkout. It does not change their price. | Abakiriya bandika kode yawe mu kwishyura. Ntihindura igiciro cyabo. |  |
+| Partner with a restaurant first. | Banza ukorane na resitora. |  |
+| Coming up | Biri imbere |  |
+| Past events | Ibikorwa byashize |  |
+| Paid to the mobile money number on your host account. | Wishyurwa kuri nimero ya Mobile Money iri kuri konti yawe y’umuhuza. |  |
+| Withdraw all | Bikuza yose |  |
+| No payouts yet. | Nta kwishyurwa kurabaho. |  |
+| Show more | Erekana ibindi |  |
+| Host since 18 Dec 2026 | Umuhuza kuva 18 Dec 2026 |  |
+| Partner since 18 Dec 2026 | Mukorana kuva 18 Dec 2026 |  |
+| RWF 2,500 earned · 3 customers | RWF 2,500 winjije · abakiriya 3 |  |
+| 3 customers | Abakiriya 3 |  |
+| Code AB12CD working | Kode AB12CD irakora |  |
+| 4 of 10 guests came | Abashyitsi 4 kuri 10 baje |  |
+| 10 guests expected | Abashyitsi 10 bategerejwe |  |
