@@ -15,7 +15,7 @@ npm run build           # → dist/  (npm run preview to serve it)
 npm run build:demo      # a demo build that needs no backend
 ```
 
-There are no tests or linter in this repo. To check a change, run `npm run build` and test the screen in `npm run demo` or against the backend.
+There is no linter. `npm test` runs the few `node:test` tests in `test/` (plain modules with no imports of their own). To check a screen, run `npm run build` and test it in `npm run demo` or against the backend.
 
 Demo sign-ins: any phone number with code `123456` works for customers, `/vendor-login` and `/driver-login`. Any email and password works for `/admin-login`.
 

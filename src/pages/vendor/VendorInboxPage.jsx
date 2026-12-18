@@ -1,19 +1,31 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Inbox, Send, BellOff, CheckCheck } from 'lucide-react';
 import { kitchenApi } from '../../api/kitchenApi';
 import { useVendor } from '../../context/VendorContext';
+import { TEAM_NOTIFICATIONS_KEY, useNotificationActions, useTeamNotificationList } from '../../hooks/useVendorNotifications';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, inputClass, useLoad, useAction, when } from '../../components/vendor-dashboard/ops/ui';
 
-/** Messages from the kitchen's administrators and automatic alerts (new orders, ready items …). */
+const FILTER_OF_KIND = { '': 'all', message: 'messages', alert: 'alerts' };
+
+/**
+ * Messages from the kitchen's administrators and automatic alerts (new orders,
+ * ready items …). The same list and read state as the header bell: both read
+ * the shared queries in useVendorNotifications.
+ */
 export default function VendorInboxPage() {
   const { can, workspace } = useVendor();
   const [kind, setKind] = useState('');
-  const { data, error, loading, reload } = useLoad(() => kitchenApi.inbox({ kind: kind || undefined, limit: 60 }), [kind], { intervalMs: 10000 });
+  const queryClient = useQueryClient();
+  const list = useTeamNotificationList({ filter: FILTER_OF_KIND[kind], limit: 60, refetchInterval: 30_000 });
+  const { markRead, markAllRead } = useNotificationActions();
+  const reload = () => queryClient.invalidateQueries({ queryKey: TEAM_NOTIFICATIONS_KEY });
   const action = useAction();
   const [composing, setComposing] = useState(false);
   const [prefs, setPrefs] = useState(false);
-  const items = data?.items || [];
+  const items = (list.data?.items || []).map((n) => ({ ...n, source: 'team' }));
+  const error = list.isError ? list.error?.message || 'Could not load this page.' : '';
   return (
     <div className="space-y-5">
       <PageHeader
@@ -21,7 +33,7 @@ export default function VendorInboxPage() {
         actions={
           <>
             {workspace?.actor?.type === 'staff' && can('notifications.preferences') && <Button variant="secondary" onClick={() => setPrefs(true)}><BellOff className="w-4 h-4" /> Alerts I get</Button>}
-            <Button variant="secondary" busy={action.busy === 'all'} onClick={() => action.run('all', async () => { await kitchenApi.readAllMessages(); reload(); })}><CheckCheck className="w-4 h-4" /> Mark all read</Button>
+            <Button variant="secondary" busy={action.busy === 'all'} onClick={() => action.run('all', () => markAllRead({ includeAccount: false }))}><CheckCheck className="w-4 h-4" /> Mark all read</Button>
             {can('notifications.internal') && <Button onClick={() => setComposing(true)}><Send className="w-4 h-4" /> Send a message</Button>}
           </>
         }
@@ -33,7 +45,7 @@ export default function VendorInboxPage() {
       </div>
       <ErrorNote message={error || action.error} />
       <Card className="!p-0 overflow-hidden">
-        {loading && !data ? <Loading /> : items.length === 0 ? <Empty icon={Inbox} title="Nothing here yet" /> : (
+        {list.isPending ? <Loading /> : items.length === 0 ? <Empty icon={Inbox} title="Nothing here yet" /> : (
           <div className="divide-y divide-stone-100">
             {items.map((n) => (
               <div key={n.id} className={`px-4 py-3 flex gap-3 ${n.read ? '' : 'bg-[#faf6f2]'}`}>
@@ -41,11 +53,11 @@ export default function VendorInboxPage() {
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm text-gray-900">{n.title}</p>
                   {n.body && <p className="text-sm text-stone-600 whitespace-pre-line">{n.body}</p>}
-                  <p className="text-[11px] text-stone-400 mt-1">{n.kind === 'alert' ? 'Alert' : `From ${n.from}`} · {when(n.created_at)}</p>
+                  <p className="text-[11px] text-stone-400 mt-1">{n.kind === 'alert' ? 'Alert' : `From ${n.from}`} · {when(n.createdAt)}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  {n.link && <Link to={n.link} onClick={() => !n.read && kitchenApi.readMessage(n.id)} className="text-xs font-bold text-[#6d391d] underline">Open</Link>}
-                  {!n.read && <button type="button" className="text-[11px] text-stone-500" onClick={() => action.run(n.id, async () => { await kitchenApi.readMessage(n.id); reload(); })}>Mark read</button>}
+                  {n.link && <Link to={n.link} onClick={() => markRead(n).catch(() => null)} className="text-xs font-bold text-[#6d391d] underline">Open</Link>}
+                  {!n.read && <button type="button" className="text-[11px] text-stone-500" onClick={() => action.run(n.id, () => markRead(n))}>Mark read</button>}
                 </div>
               </div>
             ))}

@@ -140,6 +140,7 @@ export const kitchenPhrases = {
   Inbox: 'Ubutumwa',
   'Team inbox': 'Ubutumwa bw’itsinda',
   'Team messages': 'Ubutumwa bw’itsinda',
+  'Could not load notifications.': 'Ntibyakunze kuzana amatangazo.',
   Orders: 'Komande',
   Cooking: 'Guteka',
   Preparation: 'Gutegura',

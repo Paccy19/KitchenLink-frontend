@@ -62,6 +62,7 @@ import ThemeToggle from '../common/ThemeToggle';
 import { LanguageSwitch } from '../../i18n/LanguageContext';
 import VendorNotificationBell from './VendorNotificationBell';
 import TeamNotificationBell from './TeamNotificationBell';
+import { useTeamUnread, useVendorNotificationsLive } from '../../hooks/useVendorNotifications';
 import useTeamQueue from '../../hooks/useTeamQueue';
 import useNewTicketAlert from '../../hooks/useNewTicketAlert';
 import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS, settingsLabel } from '../../data/vendorSettings';
@@ -70,8 +71,10 @@ import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS, settingsLabel } from '.
 // owner and kitchen administrators hold all). The server enforces the same.
 const NAV = [
   { to: '/vendor-dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/vendor-dashboard/inbox', label: 'Team inbox', icon: Inbox, badgeKey: 'inbox' },
-  { to: '/vendor-dashboard/team-messages', label: 'Team messages', icon: MessageCircle },
+  // The Inbox group's badge counts notifications only, the same number as the
+  // bell; the ticket queue keeps its own badge on its tab (and its chime).
+  { to: '/vendor-dashboard/inbox', label: 'Team inbox', icon: Inbox, badgeKey: 'inbox', inGroupBadge: false },
+  { to: '/vendor-dashboard/team-messages', label: 'Team messages', icon: MessageCircle, badgeKey: 'teamMessages' },
   { to: '/vendor-dashboard/orders', label: 'Orders', icon: ClipboardList, badgeKey: 'pendingOrders', perm: ['orders.view', 'orders.receive', 'orders.history', 'delivery.view_orders', 'delivery.history'], route: 'GET /vendor/orders' },
   { to: '/vendor-dashboard/kitchen', label: 'Cooking', icon: ChefHat, badgeKey: 'queue', perm: ['kitchen.view_queue'], route: 'GET /vendor/kitchen/queue' },
   { to: '/vendor-dashboard/floor', label: 'Floor', icon: LayoutGrid, badgeKey: 'floor', perm: ['tables.seat', 'tables.waitlist', 'tables.sessions_view', 'reservations.check_in'], route: 'GET /vendor/floor' },
@@ -167,8 +170,8 @@ function menuEntries(pages) {
   return out;
 }
 
-/** The tabs over a page that belongs to a group (only the pages this person may open). */
-export function GroupTabs({ pages }) {
+/** The tabs over a page that belongs to a group (only the pages this person may open), each with its own badge. */
+export function GroupTabs({ pages, badgeFor = () => 0 }) {
   const { pathname } = useLocation();
   const group = groupOf(pageKey(pathname));
   if (!group) return null;
@@ -180,9 +183,14 @@ export function GroupTabs({ pages }) {
         <NavLink
           key={p.to}
           to={p.to}
-          className={({ isActive }) => `flex-shrink-0 px-4 py-2 rounded-full text-sm font-bold border transition ${isActive ? 'bg-[#2b1206] text-white border-[#2b1206]' : 'bg-white text-stone-600 border-stone-200 hover:bg-[#faf6f2]'}`}
+          className={({ isActive }) => `flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold border transition ${isActive ? 'bg-[#2b1206] text-white border-[#2b1206]' : 'bg-white text-stone-600 border-stone-200 hover:bg-[#faf6f2]'}`}
         >
           {TAB_LABEL[pageKey(p.to)] || p.label}
+          {badgeFor(p) > 0 && (
+            <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
+              {badgeFor(p)}
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>
@@ -268,6 +276,9 @@ export default function VendorLayout() {
   // The Team inbox queue: its badge (tickets waiting for this person), the chime and the tab title.
   const teamQueue = useTeamQueue({ enabled: Boolean(hasToken && isAuthenticated && workspace) });
   useNewTicketAlert(teamQueue.data);
+  // Notifications: one live listener and one shared unread count for the bell and the sidebar.
+  useVendorNotificationsLive();
+  const teamUnread = useTeamUnread({ enabled: Boolean(hasToken && isAuthenticated && workspace) });
   const canSupport = Boolean(workspace) && can('settings.kitchen_settings');
   const canChats = Boolean(workspace) && can('customers.complaints');
   const supportUnread = useSupportUnread(vendorApi.support, { enabled: Boolean(hasToken && isAuthenticated && canSupport) });
@@ -329,7 +340,7 @@ export default function VendorLayout() {
     );
   }
 
-  const badgeValue = (item) => (item.members ? item.members.reduce((sum, m) => sum + pageBadge(m), 0) : pageBadge(item));
+  const badgeValue = (item) => (item.members ? item.members.reduce((sum, m) => sum + (m.inGroupBadge === false ? 0 : pageBadge(m)), 0) : pageBadge(item));
   const pageBadge = (item) => {
     if (item.badgeKey === 'pendingOrders') return stats.pendingOrders;
     if (item.badgeKey === 'menuCount') return menuItems.length;
@@ -340,6 +351,7 @@ export default function VendorLayout() {
     if (item.badgeKey === 'ready') return workspace?.counts?.ready_orders || 0;
     if (item.badgeKey === 'invoices') return workspace?.counts?.open_invoices || 0;
     if (item.badgeKey === 'inbox') return teamQueue.data?.counts?.needsAction || 0;
+    if (item.badgeKey === 'teamMessages') return teamUnread.data || 0;
     if (item.badgeKey === 'floor') return workspace?.counts?.waiting_list || 0;
     if (item.badgeKey === 'myTables') return workspace?.counts?.my_tables || 0;
     if (item.badgeKey === 'packing') return workspace?.counts?.to_pack || 0;
@@ -567,7 +579,7 @@ export default function VendorLayout() {
                 </button>
               </div>
             )}
-            <GroupTabs pages={visiblePages} />
+            <GroupTabs pages={visiblePages} badgeFor={pageBadge} />
             <Outlet />
           </main>
         </div>
