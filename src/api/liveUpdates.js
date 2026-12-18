@@ -13,7 +13,8 @@
 const EVENT = 'ofk:data-changed';
 
 // Background housekeeping that should not make every screen reload.
-const QUIET_PATHS = [/\/driver\/location$/, /\/vendor\/availability$/, /\/read(-all)?$/, /\/auth\//];
+// My Neighbour's typing signal is sent every few seconds while someone writes.
+const QUIET_PATHS = [/\/driver\/location$/, /\/vendor\/availability$/, /\/read(-all)?$/, /\/auth\//, /\/neighbour\/conversations\/[^/]+\/typing$/];
 
 export function notifyDataChanged(method = 'GET', path = '') {
   if (String(method).toUpperCase() === 'GET') return;

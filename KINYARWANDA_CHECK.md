@@ -1795,6 +1795,17 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Profile | Umwirondoro |  |
 | Delivery and fees | Kugeza komande n’ibiciro |  |
 | Bank account numbers | Nimero za konti za banki |  |
+| Admin approval | Kwemeza kw’umuyobozi |  |
+| Choose whether new accounts wait for an admin to approve them. | Hitamo niba konti nshya zitegereza ko umuyobozi azemeza. |  |
+| Approval is on | Kwemeza birakora |  |
+| Approval is off | Kwemeza ntibikora |  |
+| New shops and restaurants, hosts and taxi drivers wait until an admin approves them. | Amaduka mashya, resitora, abakira abashyitsi n’abashoferi ba tagisi bategereza ko umuyobozi abemeza. |  |
+| New shops and restaurants, hosts and taxi drivers are approved at once, so people can test the system. | Amaduka mashya, resitora, abakira abashyitsi n’abashoferi ba tagisi bemezwa ako kanya, kugira ngo abantu bagerageze sisitemu. |  |
+| Withdrawals always wait for an admin. | Kubikuza buri gihe bitegereza umuyobozi. |  |
+| Turn approval off | Hagarika kwemeza |  |
+| Turn approval on | Tangiza kwemeza |  |
+| Only the owner can change this | Nyirabyo wenyine ni we ushobora kubihindura |  |
+| Nothing was waiting. | Nta na kimwe cyari gitegereje. |  |
 | Live deliveries | Komande ziri kugezwa |  |
 | Delivery workers | Abazana komande |  |
 | Delivery Workers | Abazana komande |  |
@@ -5049,3 +5060,79 @@ New phrases, not yet checked by a native speaker.
 | Drive people or help them move | Twara abantu cyangwa ubafashe kwimuka |  |
 | Bring customers to restaurants and earn | Zana abakiriya muri resitora winjize amafaranga |  |
 | Your rides and journeys | Ingendo zawe |  |
+
+## My Neighbour and admin approval (December 2026)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| My Neighbour | Umuturanyi wanjye |  |
+| Messages with people on KitchenLink | Ubutumwa n’abantu bari kuri KitchenLink |  |
+| Sign in to message people on KitchenLink. | Injira kugira ngo wandikire abantu bari kuri KitchenLink. |  |
+| Choose a conversation | Hitamo ikiganiro |  |
+| Or find someone to message. | Cyangwa shaka uwo wandikira. |  |
+| Find people | Shaka abantu |  |
+| My Neighbour settings | Igenamiterere rya Umuturanyi wanjye |  |
+| Search conversations | Shakisha mu biganiro |  |
+| Person | Umuntu |  |
+| Find people by their name or username. | Shaka abantu ukoresheje izina ryabo cyangwa izina ry’ukoresha. |  |
+| You:  | Wowe:  |  |
+| Name or @username | Izina cyangwa @izina_ry_ukoresha |  |
+| Name or username | Izina cyangwa izina ry’ukoresha |  |
+| Phone numbers and emails are never shown. | Nimero za telefoni na imeri ntibigaragazwa na rimwe. |  |
+| Type at least 2 letters of a name. | Andika nibura inyuguti 2 z’izina. |  |
+| Nobody found. | Nta muntu wabonetse. |  |
+| More people | Abandi bantu |  |
+| This photo could not be opened. | Iyi foto ntiyashoboye gufunguka. |  |
+| (could not open) | (ntibyafunguka) |  |
+| Send a photo (JPG, PNG, WebP) or a PDF. | Ohereza ifoto (JPG, PNG, WebP) cyangwa PDF. |  |
+| Files can be at most 10 MB. | Dosiye ntigomba kurenza MB 10. |  |
+| Typing… | Arandika… |  |
+| More options | Ibindi |  |
+| Move back to inbox | Garura mu butumwa |  |
+| Archive | Bika ku ruhande |  |
+| Block | Hagarika |  |
+| Unblock | Kuraho ihagarikwa |  |
+| Load older messages | Fungura ubutumwa bwa kera |  |
+| Be kind. Never share passwords, payment codes or your PIN. | Gira ikinyabupfura. Ntuzigere usangiza abandi ijambo ry’ibanga, kode zo kwishyura cyangwa PIN yawe. |  |
+| Say hello 👋 | Muramutse 👋 |  |
+| Report this message | Tanga ikirego kuri ubu butumwa |  |
+| Remove file | Kuraho dosiye |  |
+| Attach a photo or PDF | Ongeraho ifoto cyangwa PDF |  |
+| Write a message… | Andika ubutumwa… |  |
+| Send message | Ohereza ubutumwa |  |
+| Thank you | Murakoze |  |
+| Our team will look at your report. They see only what you reported, not your whole conversation. | Itsinda ryacu rizasuzuma ikirego cyawe. Babona gusa ibyo watanzeho ikirego, ntibabona ikiganiro cyose. |  |
+| Spam | Ubutumwa butifuzwa |  |
+| Harassment or bullying | Gutoteza cyangwa kubangamira |  |
+| Scam or fraud | Ubutekamutwe cyangwa uburiganya |  |
+| Something inappropriate | Ikintu kidakwiye |  |
+| What happened? (optional) | Byagenze bite? (si ngombwa) |  |
+| What happened? | Byagenze bite? |  |
+| Also block this person | Hagarika n’uyu muntu |  |
+| Username (optional) | Izina ry’ukoresha (si ngombwa) |  |
+| People can find me by name | Abantu bashobora kumbona bakoresheje izina |  |
+| Off: only people you already talk to can message you. | Bifunze: abo musanzwe muvugana gusa ni bo bashobora kukwandikira. |  |
+| Show when I'm online | Erekana igihe ndi kuri murandasi |  |
+| Saved. | Byabitswe. |  |
+| Blocked people | Abantu wahagaritse |  |
+| You haven't blocked anyone. | Nta muntu urahagarika. |  |
+| My Neighbour reports | Ibirego bya Umuturanyi wanjye |  |
+| People reported in direct messages. You see only the reported message, never the whole conversation. | Abantu batanzweho ibirego mu butumwa bwihariye. Ubona gusa ubutumwa bwatanzweho ikirego, ntubona ikiganiro cyose. |  |
+| Acted on | Byakemuwe |  |
+| Dismissed | Byirengagijwe |  |
+| Harassment | Gutoteza |  |
+| Scam | Ubutekamutwe |  |
+| Inappropriate | Ntibikwiye |  |
+| Warned | Yaburiwe |  |
+| Stopped from sending | Yabujijwe kohereza |  |
+| No reports | Nta birego |  |
+| Nothing to look at here. | Nta kintu cyo kureba hano. |  |
+| Handle | Kemura |  |
+| Let them send again | Mwemerere kongera kohereza |  |
+| Handle report | Kemura ikirego |  |
+| What to do | Icyo gukora |  |
+| Warn them | Mubwire ababurira |  |
+| Stop them sending messages for a while | Mubuze kohereza ubutumwa igihe gito |  |
+| Nothing wrong: dismiss | Nta kibazo: birengagize |  |
+| For how many days (1–90) | Iminsi ingahe (1–90) |  |
+| Note for the team (optional) | Icyitonderwa ku itsinda (si ngombwa) |  |

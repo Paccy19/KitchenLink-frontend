@@ -35,7 +35,10 @@ import {
   CheckCheck,
   Truck,
   Search,
+  Users,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { neighbourApi } from '../../api/neighbourApi';
 
 export default function Navbar() {
   const { pathname } = useRouterLocation();
@@ -77,6 +80,15 @@ export default function Navbar() {
   const { notifications, unreadCount, loaded: notificationsLoaded, markRead, markAllRead } = useNotifications();
   // Unread messages from kitchens (customer–kitchen chat).
   const chatUnread = useSupportUnread(chatApi, { enabled: isAuthenticated });
+  // My Neighbour (people-to-people messages): any signed-in customer, kitchen or delivery worker.
+  const neighbourEnabled = Boolean(isAuthenticated || isVendorSignedIn || isDriverSignedIn);
+  const neighbourUnread = useQuery({
+    queryKey: ['neighbour', 'unread'],
+    queryFn: () => neighbourApi.unreadCount(),
+    enabled: neighbourEnabled,
+    refetchInterval: 30000,
+    retry: false,
+  }).data?.unread_count || 0;
 
   // A vendor/driver only gets a way back to their dashboard after explicitly
   // choosing to visit the marketplace, and only while browsing marketplace/shop pages.
@@ -514,6 +526,18 @@ export default function Navbar() {
                           <span>Profile &amp; Settings</span>
                         </Link>
                       </>
+                    )}
+
+                    {['customer', 'vendor', 'driver'].includes(accountRole) && neighbourEnabled && (
+                      <Link to="/neighbour" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
+                        <Users className="w-4 h-4 text-stone-400" />
+                        <span>My Neighbour</span>
+                        {neighbourUnread > 0 && (
+                          <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-[#542813] text-white text-[10px] font-black flex items-center justify-center">
+                            {neighbourUnread}
+                          </span>
+                        )}
+                      </Link>
                     )}
 
                     {accountRole === 'admin' && (

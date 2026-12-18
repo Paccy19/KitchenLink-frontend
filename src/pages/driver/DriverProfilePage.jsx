@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { shrinkAvatar } from '../../utils/shrinkImage';
 import { useNavigate } from 'react-router-dom';
-import { Bike, User, Phone, Mail, Truck, Star, Power, LogOut, MapPin, Camera } from 'lucide-react';
+import { Bike, User, Phone, Mail, Truck, Star, Power, LogOut, MapPin, Camera, Users } from 'lucide-react';
 import { useDriver } from '../../context/DriverContext';
 import FadeImage from '../../components/common/FadeImage';
 
@@ -207,6 +207,16 @@ export default function DriverProfilePage() {
               {sharingLocation ? 'Sharing…' : 'Share where I am now'}
             </button>
           </div>
+
+          {/* My Neighbour: messages with people on KitchenLink. */}
+          <button
+            type="button"
+            onClick={() => navigate('/driver-dashboard/neighbour')}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-3xl bg-white border border-stone-200 text-gray-900 text-sm font-black hover:bg-stone-50 transition active:scale-95"
+          >
+            <Users className="w-4 h-4" />
+            My Neighbour
+          </button>
 
           <button
             type="button"

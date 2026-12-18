@@ -7,6 +7,7 @@ import { useAdmin } from '../../context/AdminContext';
 import ActionCodeField from '../../components/admin-dashboard/ActionCodeField';
 import DeliveryTimingCard from '../../components/admin-dashboard/DeliveryTimingCard';
 import BankFormatsCard from '../../components/admin-dashboard/BankFormatsCard';
+import ApprovalSwitchCard from '../../components/admin-dashboard/ApprovalSwitchCard';
 import PerMeterFeeCard from '../../components/admin-dashboard/PerMeterFeeCard';
 import DeliveryFeeRecordsCard from '../../components/admin-dashboard/DeliveryFeeRecordsCard';
 import DeliveryRulesCard from '../../components/admin-dashboard/DeliveryRulesCard';
@@ -29,6 +30,7 @@ const SECTIONS = {
   // Everything about delivery on one page: rules, the fee by distance, its records, timing.
   delivery: { label: 'Delivery and fees', Body: DeliverySection },
   'bank-accounts': { label: 'Bank account numbers', Body: BankFormatsCard },
+  approvals: { label: 'Admin approval', Body: ApprovalSwitchCard },
 };
 // The old separate delivery pages open the combined one.
 const OLD = { rules: 'delivery', 'delivery-fees': 'delivery', 'delivery-fee-records': 'delivery', 'delivery-timing': 'delivery' };

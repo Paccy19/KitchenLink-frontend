@@ -207,6 +207,29 @@ One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one gr
 | GET | `/chats/unread-count` | Customer | `unreadCount` |  |
 | POST | `/chats/with/:vendorId` | Customer | `openWithVendor` | Only for a kitchen the customer has placed an order with; otherwise **403** (`NO_ORDER_WITH_VENDOR`) with a message to show. |
 
+### /neighbour (My Neighbour: messages between people)
+
+Any signed-in **customer, kitchen or delivery worker** token works (`neighbourApi.js` uses whichever is signed in); the server resolves it to the person's one-number identity. Answers never contain phone numbers, emails or account ids: people are shown as `{ handle, display_name, username, online, available }` and addressed by `handle` (a random public code) or `username`. Direct chats need no approval. Polled, no sockets: an open chat every 4 s (`after=<ISO date>` returns only newer messages), the inbox every 10 s.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/neighbour/me` | Any role | `me` | `{ profile: { handle, display_name, username, discoverable, show_online, restricted_until } }`. |
+| PUT | `/neighbour/me` | Any role | `updateMe` | Any of `display_name` (2–40, no phone numbers), `username` (3–20 of `a-z 0-9 _ .`, unique: **409** `USERNAME_TAKEN`; `""` removes it), `discoverable`, `show_online` (booleans). |
+| GET | `/neighbour/people` | Any role | `searchPeople` | `q` (2+ letters of a name, or `@username`), `page` (at most 5 pages of 20). Only active people who allow it; never people who blocked you or you blocked. `meta.has_more`, no total. 30 a minute. |
+| GET | `/neighbour/unread-count` | Any role | `unreadCount` | `{ unread_count }` of direct chats (not archived). Also marks waiting messages as delivered. |
+| GET | `/neighbour/conversations` | Any role | `inbox` | `filter` (`all` \| `unread` \| `archived`), `category` (`direct` \| `order` \| `event` \| `taxi` \| `support`), `q`, `page`, `limit`. Items: `{ id, category, title, with, last_message_at, last_message_preview, last_message_mine, unread_count, archived, open_url, workspace, read_only }`. Kitchen, big-event, taxi and support conversations are `read_only` links (`open_url`) to where they are answered. |
+| POST | `/neighbour/conversations` | Any role | `open` | `{ handle }` → the one direct chat with that person (created if needed; at once, no approval). **404** `PERSON_NOT_FOUND`, **403** `NEIGHBOUR_BLOCKED`. |
+| GET | `/neighbour/conversations/:id` | Any role | `conversation` | `before` / `after` (ISO dates), `limit` (≤ 100). `{ conversation: { …, typing, blocked_by_me, can_send, cannot_send_reason }, messages: [{ id, kind, mine, body, attachment, created_at, status }], has_more_before }`. `status` (own messages): `sent` \| `delivered` \| `read`. Marks the chat read. |
+| POST | `/neighbour/conversations/:id/messages` | Any role | `sendMessage` | JSON `{ body }` (≤ 1000) or multipart `file` (JPG, PNG, WebP or PDF, ≤ 10 MB, checked by content) + optional `body`. **201** `{ message }`. **403** `NEIGHBOUR_BLOCKED` / `NEIGHBOUR_RESTRICTED` / `NEIGHBOUR_WAIT_FOR_REPLY` (5 messages until a new contact replies), **429** `NEIGHBOUR_RATE_LIMITED` / `NEIGHBOUR_DUPLICATE`. |
+| POST | `/neighbour/conversations/:id/read` | Any role | `markRead` |  |
+| POST | `/neighbour/conversations/:id/typing` | Any role | `typing` | "Typing…" shows to the other person for 6 s. |
+| PUT | `/neighbour/conversations/:id/archive` | Any role | `archive` | `{ archived: boolean }`. A new message brings it back. |
+| GET | `/neighbour/conversations/:id/messages/:messageId/attachment` | Any role | `attachmentUrl` | The photo or PDF, for the chat's two people only (private file). |
+| GET | `/neighbour/blocks` | Any role | `blocked` | `{ blocked: [person + blocked_at] }`. |
+| POST | `/neighbour/blocks` | Any role | `block` | `{ handle }`. |
+| DELETE | `/neighbour/blocks/:handle` | Any role | `unblock` |  |
+| POST | `/neighbour/reports` | Any role | `report` | `{ handle, reason (spam \| harassment \| scam \| inappropriate \| other), details?, conversation_id?, message_id? (one of their messages), block? }`. **201**. 10 an hour. |
+
 ### /geo
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -840,6 +863,18 @@ Called from `src/api/adminApi.js` (91 endpoints). The function names are in that
 | GET | `/admin/chats` | Admin | `listChats` | Customer–kitchen chats, read only. |
 | GET | `/admin/chats/:id` | Admin | `getChat` |  |
 
+Direct chats (My Neighbour) never appear here.
+
+### /admin/neighbour
+
+Only what someone reported (a copy of that one message), never the whole chat. Decisions are in the audit log.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/admin/neighbour/reports` | Admin (`neighbour:read`) | `neighbourReports` | `status` (`open` \| `actioned` \| `dismissed`), `page`, `limit`. |
+| POST | `/admin/neighbour/reports/:id/resolve` | Admin (`neighbour:write`) | `resolveNeighbourReport` | `{ action: dismiss \| warn \| restrict, days (1–90, restrict), note? }`. Restrict: no new messages until then. **409** `REPORT_CLOSED`. |
+| POST | `/admin/neighbour/reports/:id/lift-restriction` | Admin (`neighbour:write`) | `liftNeighbourRestriction` |  |
+
 ### /admin/commissions
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -986,6 +1021,8 @@ Grocery shops themselves are managed with the other sellers: `GET /admin/vendors
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
+| GET | `/admin/settings/approvals` | Admin | `approvalSettings` | Admin approval switch: `{ required, updated_at }`. Off (the default): new shops/restaurants, hosts, taxi drivers, business-type changes and host event checks are approved at once. |
+| PUT | `/admin/settings/approvals` | Super admin | `saveApprovalSettings` | Body `{ required: boolean }`. Switching off also approves everything waiting; returns `released` counts (`businesses`, `hosts`, `taxi_drivers`, `type_changes`, `host_events`). Withdrawals are never auto-approved. Logged in the audit log. |
 | GET | `/admin/settings/banks` | Admin | `bankFormats` | Banks for withdrawals and each bank's account-number length. |
 | PUT | `/admin/settings/banks` | Admin | `saveBankFormats` |  |
 | GET | `/admin/settings/delivery-fees` | Admin | `deliveryFees` | Delivery timing rules (warning / late charge / automatic reassign), in minutes. Delivery fee by distance ranges. |

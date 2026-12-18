@@ -39,6 +39,7 @@ const OrderTrackingPage = lazy(() => import('./pages/OrderTrackingPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersHistoryPage = lazy(() => import('./pages/OrdersHistoryPage'));
 const SupportPage = lazy(() => import('./pages/SupportPage'));
+const NeighbourPage = lazy(() => import('./pages/NeighbourPage'));
 const VendorMessagesPage = lazy(() => import('./pages/vendor/VendorMessagesPage'));
 // Big-event delivery: coverage, special delivery negotiations, admin pricing.
 const SpecialDeliveriesPage = lazy(() => import('./pages/SpecialDeliveriesPage'));
@@ -47,6 +48,7 @@ const VendorDeliveryCoveragePage = lazy(() => import('./pages/vendor/VendorDeliv
 const VendorSpecialDeliveriesPage = lazy(() => import('./pages/vendor/VendorSpecialDeliveriesPage'));
 const AdminDeliveryManagementPage = lazy(() => import('./pages/admin/AdminDeliveryManagementPage'));
 const AdminChatsPage = lazy(() => import('./pages/admin/AdminChatsPage'));
+const AdminNeighbourReportsPage = lazy(() => import('./pages/admin/AdminNeighbourReportsPage'));
 
 // Vendor dashboard (separate shell without the customer chrome).
 const VendorLayout = lazy(() => import('./components/vendor-dashboard/VendorLayout'));
@@ -208,6 +210,7 @@ export default function App() {
               {/* Saved dishes live in My account; Messages live in Help. */}
               <Route path="/wishlist" element={<Navigate to="/profile?tab=saved" replace />} />
               <Route path="/support" element={<SupportPage />} />
+              <Route path="/neighbour" element={<NeighbourPage />} />
               <Route path="/messages" element={<KeepQueryRedirect to="/support" add={{ tab: 'kitchens' }} />} />
               <Route path="/special-deliveries" element={<SpecialDeliveriesPage />} />
               <Route path="/special-deliveries/:requestId" element={<SpecialDeliveryPage />} />
@@ -255,6 +258,7 @@ export default function App() {
                 <Route path="support/:tab?" element={<TabbedAdminPage base="support" tabs={[
                   { key: 'requests', label: 'Help requests', permission: 'complaints:read', element: <AdminComplaintsPage /> },
                   { key: 'chats', label: 'Customer–kitchen chats', permission: 'chats:read', element: <AdminChatsPage /> },
+                  { key: 'neighbour', label: 'My Neighbour reports', permission: 'neighbour:read', element: <AdminNeighbourReportsPage /> },
                 ]} />} />
                 <Route path="money/:tab?" element={<TabbedAdminPage base="money" tabs={[
                   { key: 'payments', label: 'Payments', permission: 'payments:read', element: <AdminPaymentsPage /> },
@@ -291,6 +295,7 @@ export default function App() {
                 <Route path="earnings" element={<DriverEarningsPage />} />
                 <Route path="profile" element={<DriverProfilePage />} />
                 <Route path="support" element={<DriverSupportPage />} />
+                <Route path="neighbour" element={<NeighbourPage />} />
               </Route>
 
               <Route path="/vendor-dashboard" element={<VendorLayout />}>
@@ -303,6 +308,7 @@ export default function App() {
                 <Route path="profile/:section" element={<VendorProfilePage />} />
                 <Route path="support" element={<VendorSupportPage />} />
                 <Route path="messages" element={<VendorMessagesPage />} />
+                <Route path="neighbour" element={<NeighbourPage />} />
                 <Route path="big-events" element={<VendorBigEventsPage />} />
                 <Route path="host-partnerships" element={<VendorHostsPage />} />
                 <Route path="bookings" element={<VendorBookingsPage />} />
