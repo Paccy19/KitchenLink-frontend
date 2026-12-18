@@ -44,7 +44,7 @@ strings. Money is whole Rwandan francs (fields end in `_rwf`). Dates are ISO
 
 **Signing in.** Each kind of user has its own sign-in and token:
 
-| Who | Sign-in endpoints | Token stored as |
+| Who | Sign-in endpoints | Role (`src/api/authSession.js`; older versions' storage key) |
 | --- | --- | --- |
 | Customer | `POST /auth/send-otp` then `POST /auth/verify-otp` | `ofk_access_token` |
 | Kitchen | `POST /vendor/auth/send-otp` then `POST /vendor/auth/verify-otp` | `ofk_vendor_token` |
@@ -60,6 +60,34 @@ strings. Money is whole Rwandan francs (fields end in `_rwf`). Dates are ISO
   then signs the user out. Answer **403** when signed in but not allowed.
 - Sign-out: `POST /auth/logout`, `/vendor/auth/logout`, `/driver/auth/logout`,
   `/admin/auth/logout` (the website calls them with the token; 401 is fine).
+
+**Trusted devices (website sessions).** The website sends `X-Auth-Mode: cookie`
+(and `credentials: 'include'`) on every request that changes something. A
+sign-in answered with that header also sets an HttpOnly, SameSite cookie,
+scoped to the role's auth path (`kl_session` on `/api/v1/auth`,
+`kl_vendor_session` on `/api/v1/vendor/auth`, `kl_driver_session`,
+`kl_admin_session`), and the answer's `token` is a short access token
+(`expires_in: "15m"`) plus `session: { id, device, client, verified_with,
+created_at, last_used_at, expires_at, current }`. The website keeps the token
+in memory only (`src/api/authSession.js`) and renews it from the cookie, with
+no new code, until the device's trust ends: 30 days after the code
+(`TRUSTED_SESSION_DAYS`), 12 hours and 30 idle minutes for admins. Without the
+header (the mobile apps) answers are as before: one bearer token for the whole
+session, no cookie. Per role, under its auth base (`/auth`, `/vendor/auth`,
+`/driver/auth`, `/admin/auth`):
+
+| Method | Path | Sign-in | Notes |
+| --- | --- | --- | --- |
+| POST | `…/session/refresh` | Cookie + `X-Auth-Mode` | New access token; the cookie is replaced (rotation). `401 SESSION_MISSING`, `SESSION_EXPIRED`, `SESSION_REVOKED` (signed out, revoked, a replayed old cookie, or another kind of device), `INVALID_SESSION`, `SESSION_IDLE` (admins); `403` when the account is blocked. `400` without the header. |
+| POST | `…/session/logout` | Cookie + `X-Auth-Mode` | Ends this device's session (works after the access token expired); `{ signed_out: true }`. |
+| POST | `…/session/upgrade` | Bearer + `X-Auth-Mode` | Moves a token saved by an older website version to the cookie (same expiry, no code); the old token is signed out. |
+| GET | `…/sessions` | Bearer | `{ sessions: [...] }`: this account's signed-in devices (the shape above). A kitchen employee sees only their own. |
+| DELETE | `…/sessions/:id` | Bearer | Signs that device out: `{ revoked: true, current }`; `404 SESSION_NOT_FOUND` for another account's device. |
+| POST | `…/sessions/revoke-others` | Bearer | Signs out every other device: `{ revoked: <count> }`. |
+| POST | `/admin/sessions/revoke` | Super admin | Body `{ account_type: customer\|vendor\|staff\|driver\|admin, account_id }`: signs that account out of every device (audit log `security.sessions_revoked`). |
+
+A verified new phone or email (`/auth/me/phone/verify`, `/auth/me/email/verify`)
+signs the customer's other devices out; this one stays.
 
 **Errors.** Any non-2xx status with this body:
 

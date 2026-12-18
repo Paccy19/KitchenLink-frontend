@@ -315,7 +315,7 @@ export function VendorProvider({ children }) {
       setError('');
       try {
         const result = await vendorApi.verifyLoginOtp(pendingLoginPhone, code);
-        clearAllSessions();
+        clearAllSessions({ keep: 'vendor' });
         setVendorToken(result.token);
         setAuthToken(result.token);
         setVendor(mapVendorAccount(result.vendor));
@@ -334,7 +334,7 @@ export function VendorProvider({ children }) {
   );
 
   const acceptUnifiedLogin = useCallback((result) => {
-    clearAllSessions();
+    clearAllSessions({ keep: 'vendor' });
     setVendorToken(result.token);
     setAuthToken(result.token);
     setVendor(mapVendorAccount(result.vendor));

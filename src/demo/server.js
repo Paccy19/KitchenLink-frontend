@@ -3863,7 +3863,61 @@ const extraAdminRoutes = [
 
 /* -------------------------------- routing -------------------------------- */
 
+/* ---------------------------- trusted devices ---------------------------- */
+
+// The demo's stand-in for the HttpOnly session cookie: which roles this
+// browser is signed in to, kept with the demo data (see handle()).
+const SESSION_BASES = { customer: '/auth', vendor: '/vendor/auth', driver: '/driver/auth', admin: '/admin/auth' };
+const ROLE_OF_TOKEN = Object.fromEntries(Object.entries(TOKENS).map(([role, token]) => [token, role]));
+const trusted = () => {
+  sessions.trusted = sessions.trusted || {};
+  return sessions.trusted;
+};
+const demoDevices = (role) => [
+  { id: `demo-${role}-this`, device: 'This browser', client: 'web', verified_with: role === 'admin' ? 'password' : 'otp', created_at: trusted()[role] || nowIso(), last_used_at: nowIso(), expires_at: new Date(Date.now() + (role === 'admin' ? 12 * 3600e3 : 30 * 86400e3)).toISOString(), current: true },
+  ...(sessions.trustedOther?.[role] === false ? [] : [{ id: `demo-${role}-phone`, device: 'KitchenLink app', client: 'app', verified_with: 'otp', created_at: '2026-01-05T08:00:00.000Z', last_used_at: '2026-01-06T18:30:00.000Z', expires_at: '2026-02-04T08:00:00.000Z', current: false }]),
+];
+const trustedDeviceRoutes = Object.entries(SESSION_BASES).flatMap(([role, base]) => {
+  const renewal = () => ({ token: TOKENS[role], token_type: 'Bearer', expires_in: '15m', session: demoDevices(role)[0] });
+  const removeOther = () => {
+    sessions.trustedOther = { ...(sessions.trustedOther || {}), [role]: false };
+  };
+  return [
+    ['POST', `${base}/session/refresh`, () => (trusted()[role] ? renewal() : fail(401, 'You are not signed in on this device.', 'SESSION_MISSING'))],
+    ['POST', `${base}/session/logout`, () => {
+      delete trusted()[role];
+      return { signed_out: true };
+    }],
+    ['POST', `${base}/session/upgrade`, (r) => {
+      signedIn(r, role);
+      trusted()[role] = nowIso();
+      return renewal();
+    }],
+    ['GET', `${base}/sessions`, (r) => {
+      signedIn(r, role);
+      return { sessions: demoDevices(role) };
+    }],
+    ['DELETE', `${base}/sessions/:id`, (r, p) => {
+      signedIn(r, role);
+      if (p.id === `demo-${role}-this`) {
+        delete trusted()[role];
+        return { revoked: true, current: true };
+      }
+      if (!demoDevices(role).some((device) => device.id === p.id)) fail(404, 'That device was not found.', 'SESSION_NOT_FOUND');
+      removeOther();
+      return { revoked: true, current: false };
+    }],
+    ['POST', `${base}/sessions/revoke-others`, (r) => {
+      signedIn(r, role);
+      const count = demoDevices(role).length - 1;
+      removeOther();
+      return { revoked: count };
+    }],
+  ];
+});
+
 const ROUTES = [
+  ...trustedDeviceRoutes,
   ...kitchenOpsRoutes({
     getState: () => state,
     me,
@@ -3969,6 +4023,14 @@ export function handle(request) {
     const params = Object.fromEntries(route.keys.map((key, i) => [key, decodeURIComponent(match[i + 1])]));
     try {
       const body = route.handler({ ...request, body: request.body ?? {} }, params);
+      // A sign-in trusts this browser for that role; signing out ends it.
+      const issuedRole = ROLE_OF_TOKEN[body?.token];
+      if (issuedRole && !/\/session\/refresh$/.test(request.path)) {
+        trusted()[issuedRole] = nowIso();
+        sessions.trustedOther = { ...(sessions.trustedOther || {}), [issuedRole]: true };
+      }
+      const signedOutRole = Object.keys(SESSION_BASES).find((role) => [`${SESSION_BASES[role]}/logout`, `${SESSION_BASES[role]}/logout-all`].includes(request.path));
+      if (signedOutRole) delete trusted()[signedOutRole];
       if (method !== 'GET') {
         logAdminAction(method, request.path);
         save();

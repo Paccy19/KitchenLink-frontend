@@ -8,9 +8,9 @@ import {
   updateCurrentCustomerProfile,
 } from '../api/endpoints';
 import { clearAllSessions } from '../api/session';
+import { clearToken, getToken, setToken } from '../api/authSession';
 
 const AuthContext = createContext(null);
-const ACCESS_TOKEN_KEY = 'ofk_access_token';
 
 const guestUser = {
   id: null,
@@ -53,10 +53,11 @@ const customerUser = (customer, existing = guestUser) => ({
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [accessToken, setAccessToken] = useState(() => localStorage.getItem(ACCESS_TOKEN_KEY));
+  const [accessToken, setAccessToken] = useState(() => getToken('customer') || null);
   const [user, setUser] = useState(() => {
-    // A stored profile is only meaningful while its access token is present.
-    return localStorage.getItem(ACCESS_TOKEN_KEY) ? readStoredUser() : guestUser;
+    // A stored profile is only meaningful while signed in (the token was
+    // restored from the session cookie before the app started).
+    return getToken('customer') ? readStoredUser() : guestUser;
   });
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authStep, setAuthStep] = useState('phone');
@@ -71,7 +72,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const invalidateSession = () => {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      clearToken('customer');
       setAccessToken(null);
       setUser(guestUser);
       setAuthError('Your session has expired. Please sign in again.');
@@ -99,7 +100,7 @@ export const AuthProvider = ({ children }) => {
       .then(({ customer }) => setUser((current) => customerUser(customer, current)))
       .catch((error) => {
         if (error.status === 401) {
-          localStorage.removeItem(ACCESS_TOKEN_KEY);
+          clearToken('customer');
           setAccessToken(null);
           setUser(guestUser);
         }
@@ -141,8 +142,8 @@ export const AuthProvider = ({ children }) => {
   /** Signs the customer in with a session the server issued. */
   const startCustomerSession = (result) => {
     // Roles are exclusive: wipe any vendor/driver/admin session first.
-    clearAllSessions();
-    localStorage.setItem(ACCESS_TOKEN_KEY, result.token);
+    clearAllSessions({ keep: 'customer' });
+    setToken('customer', result.token);
     setAccessToken(result.token);
     setUser((current) => customerUser(result.customer, current));
     setIsAuthModalOpen(false);
@@ -152,7 +153,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const activateWorkspaceSession = (result) => {
-    localStorage.setItem(ACCESS_TOKEN_KEY, result.token);
+    setToken('customer', result.token);
     setAccessToken(result.token);
     setUser((current) => customerUser(result.customer, current));
     return true;
