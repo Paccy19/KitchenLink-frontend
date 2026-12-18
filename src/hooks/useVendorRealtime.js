@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { buildUrl } from '../api/client';
-import { getVendorToken } from '../api/vendorApi';
+import { authFetch } from '../api/authSession';
 
 /** Window event every live message is re-broadcast as: `detail` is { type, order_ids?, at }. */
 export const VENDOR_LIVE_EVENT = 'kl:vendor-live';
@@ -58,8 +58,9 @@ export default function useVendorRealtime({ enabled = true, onEvent } = {}) {
     const connect = async () => {
       controller = new AbortController();
       try {
-        const response = await fetch(buildUrl('/vendor/events'), {
-          headers: { Authorization: `Bearer ${getVendorToken()}`, Accept: 'text/event-stream' },
+        // The kitchen's token, renewed from its cookie when it has expired.
+        const response = await authFetch('vendor', buildUrl('/vendor/events'), {
+          headers: { Accept: 'text/event-stream' },
           signal: controller.signal,
           cache: 'no-store',
         });

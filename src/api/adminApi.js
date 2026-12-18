@@ -9,14 +9,16 @@
 
 import { ApiError, buildUrl } from './client';
 import { notifyDataChanged } from './liveUpdates';
+import { authFetch, clearToken, getToken, setToken } from './authSession';
 
 export const ADMIN_TOKEN_KEY = 'ofk_admin_token';
 
-export const getAdminToken = () => localStorage.getItem(ADMIN_TOKEN_KEY) || '';
-export const setAdminToken = (token) => {
-  if (token) localStorage.setItem(ADMIN_TOKEN_KEY, token);
-};
-export const clearAdminToken = () => localStorage.removeItem(ADMIN_TOKEN_KEY);
+// In memory only (api/authSession.js); the HttpOnly cookie renews it (12 h
+// at most, and never after 30 idle minutes). ADMIN_TOKEN_KEY is where older
+// versions kept it.
+export const getAdminToken = () => getToken('admin');
+export const setAdminToken = (token) => setToken('admin', token);
+export const clearAdminToken = () => clearToken('admin');
 
 /**
  * A private file (e.g. a vendor's verification document) fetched with the
@@ -24,12 +26,9 @@ export const clearAdminToken = () => localStorage.removeItem(ADMIN_TOKEN_KEY);
  * with URL.revokeObjectURL when done.
  */
 export async function adminFileUrl(path) {
-  const headers = {};
-  const token = getAdminToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
   let response;
   try {
-    response = await fetch(buildUrl(path), { headers });
+    response = await authFetch('admin', buildUrl(path), {});
   } catch (error) {
     throw new ApiError('Cannot reach the KitchenLink API.', { path, cause: error });
   }
@@ -48,7 +47,6 @@ export async function adminRequest(path, { method = 'GET', body } = {}) {
   const url = buildUrl(path);
   const headers = { Accept: 'application/json' };
   const token = getAdminToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
 
   let payload;
   if (body !== undefined) {
@@ -58,7 +56,7 @@ export async function adminRequest(path, { method = 'GET', body } = {}) {
 
   let response;
   try {
-    response = await fetch(url, { method, headers, body: payload });
+    response = await authFetch('admin', url, { method, headers, body: payload }, { token });
   } catch (error) {
     throw new ApiError('Cannot reach the KitchenLink API.', {
       path,
@@ -100,6 +98,10 @@ export const adminApi = {
   login: (identifier, password) =>
     adminRequest('/admin/auth/login', { method: 'POST', body: { identifier, password } }),
   me: () => adminRequest('/admin/auth/me'),
+  // Trusted devices: where this account is signed in; sign one or all others out.
+  devices: () => adminRequest('/admin/auth/sessions'),
+  revokeDevice: (id) => adminRequest(`/admin/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  revokeOtherDevices: () => adminRequest('/admin/auth/sessions/revoke-others', { method: 'POST', body: {} }),
   changePassword: (payload) =>
     adminRequest('/admin/auth/change-password', { method: 'POST', body: payload }),
   // SMS codes: second sign-in step, setup, and codes confirming money actions.

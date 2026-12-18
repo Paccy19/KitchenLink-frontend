@@ -15,7 +15,7 @@ npm run build           # → dist/  (npm run preview to serve it)
 npm run build:demo      # a demo build that needs no backend
 ```
 
-There are no tests or linter in this repo. To check a change, run `npm run build` and test the screen in `npm run demo` or against the backend.
+There is no linter. `npm test` runs the few `node:test` tests in `test/` (plain `.js` modules from `src/api` and `src/utils`, loaded through `test/support/register.mjs`). To check a screen, run `npm run build` and test it in `npm run demo` or against the backend.
 
 Demo sign-ins: any phone number with code `123456` works for customers, `/vendor-login` and `/driver-login`. Any email and password works for `/admin-login`.
 
@@ -24,7 +24,7 @@ Demo sign-ins: any phone number with code `123456` works for customers, `/vendor
 **`src/api/` is the contract.** `API_CONTRACT.md` was generated from it, and if they disagree, the code wins.
 - `client.js` is a fetch wrapper: base URL from `VITE_API_BASE_URL`, a timeout from `VITE_API_TIMEOUT`, and errors turned into `ApiError` with `status`, `code` and `details`.
 - The endpoint functions are split by role: `endpoints.js` (customer and public), `vendorApi.js`, `driverApi.js` and `adminApi.js`.
-- `session.js` stores one token per role: `ofk_access_token`, `ofk_vendor_token`, `ofk_driver_token` and `ofk_admin_token`.
+- `authSession.js` keeps one access token per role **in memory only** and renews it from the role's HttpOnly session cookie (trusted devices: `main.jsx` restores every signed-in role before the first render; `authFetch` renews once on `TOKEN_EXPIRED`). Tokens are never written to localStorage; the old keys (`ofk_access_token`, `ofk_vendor_token`, `ofk_driver_token`, `ofk_admin_token`) are only read once to move them to the cookie. `session.js` signs roles out (`clearAllSessions({ keep })` at a sign-in).
 
 **Mapping layer.** Raw `snake_case` JSON becomes `camelCase` view-models in `normalize.js` (`normalizeVendor`, `normalizeDish`, `normalizeOrder`, …) and in the `map*` functions in `vendorApi.js` and `driverApi.js`. `types.js` documents the raw shapes. Admin pages are the exception: `adminApi.js` returns raw JSON and each admin page reads its own fields. Every field a screen uses must go through these mappers, which have fallbacks.
 

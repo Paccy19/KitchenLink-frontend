@@ -91,7 +91,7 @@ export function AdminProvider({ children }) {
     setError('');
     try {
       const result = await adminApi.login(identifier, password);
-      clearAllSessions();
+      clearAllSessions({ keep: 'admin' });
       setAdminToken(result.token);
       setAuthToken(result.token);
       setAdmin(result.admin);
@@ -109,7 +109,7 @@ export function AdminProvider({ children }) {
     setError('');
     try {
       const result = await adminApi.verifyTwoFactor(challengeToken, code);
-      clearAllSessions();
+      clearAllSessions({ keep: 'admin' });
       setAdminToken(result.token);
       setAuthToken(result.token);
       setAdmin(result.admin);
@@ -130,7 +130,7 @@ export function AdminProvider({ children }) {
     setError('');
     try {
       const result = await adminApi.phoneLogin(challengeToken, email, password);
-      clearAllSessions();
+      clearAllSessions({ keep: 'admin' });
       setAdminToken(result.token);
       setAuthToken(result.token);
       setAdmin(result.admin);

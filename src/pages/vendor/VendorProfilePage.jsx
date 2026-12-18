@@ -21,6 +21,7 @@ import OrderingRulesCard from '../../components/vendor-dashboard/OrderingRulesCa
 import FadeImage from '../../components/common/FadeImage';
 import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS, settingsLabel } from '../../data/vendorSettings';
 import { NAME_MAX_LENGTH, formatNameInput, PHONE_ERROR, PHONE_MAX_LENGTH, PHONE_PLACEHOLDER, isValidRwandaPhone, sanitizePhoneInput } from '../../utils/validation';
+import TrustedDevices from '../../components/common/TrustedDevices';
 
 /**
  * The kitchen's settings: one page per section (/vendor-dashboard/profile/:section),
@@ -254,6 +255,16 @@ export default function VendorProfilePage() {
       {section === 'type' && <VendorTypeCard />}
       {section === 'orders' && <OrderingRulesCard />}
       {section === 'location' && <KitchenLocationCard />}
+      {/* An employee sees only their own devices. */}
+      {section === 'account' && (
+        <TrustedDevices
+          role="vendor"
+          onSignedOutHere={() => {
+            logout();
+            navigate('/vendor-login');
+          }}
+        />
+      )}
 
       <button
         type="button"

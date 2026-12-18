@@ -221,6 +221,13 @@ export const continueAsCustomer = (challengeToken) =>
 
 export const fetchCurrentCustomer = () => apiJson('GET', '/auth/me');
 
+/** Trusted devices: where the customer is signed in (GET /auth/sessions). */
+export const fetchMyDevices = () => apiJson('GET', '/auth/sessions');
+/** Signs one of the customer's devices out (DELETE /auth/sessions/:id). */
+export const revokeMyDevice = (id) => apiJson('DELETE', `/auth/sessions/${encodeURIComponent(id)}`);
+/** Signs out every other device (POST /auth/sessions/revoke-others). */
+export const revokeMyOtherDevices = () => apiJson('POST', '/auth/sessions/revoke-others', {});
+
 export const updateCurrentCustomerProfile = (payload) =>
   apiJson('PATCH', '/auth/me/profile', payload);
 

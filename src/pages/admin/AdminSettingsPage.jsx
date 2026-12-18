@@ -5,6 +5,7 @@ import { ShieldCheck, AlertTriangle, Smartphone } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { useAdmin } from '../../context/AdminContext';
 import ActionCodeField from '../../components/admin-dashboard/ActionCodeField';
+import TrustedDevices from '../../components/common/TrustedDevices';
 import DeliveryTimingCard from '../../components/admin-dashboard/DeliveryTimingCard';
 import BankFormatsCard from '../../components/admin-dashboard/BankFormatsCard';
 import ApprovalSwitchCard from '../../components/admin-dashboard/ApprovalSwitchCard';
@@ -67,7 +68,7 @@ export default function AdminSettingsPage() {
 }
 
 function ProfileSection() {
-  const { admin, refreshProfile } = useAdmin();
+  const { admin, refreshProfile, logout } = useAdmin();
   const [form, setForm] = useState({ current_password: '', new_password: '', confirm: '' });
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -143,6 +144,10 @@ function ProfileSection() {
       </Card>
 
       <TwoFactorCard admin={admin} onChanged={refreshProfile} />
+
+      <Card title="Signed-in devices">
+        <TrustedDevices role="admin" onSignedOutHere={logout} className="max-w-2xl" />
+      </Card>
 
       <Card title="Change password">
         <div className="max-w-md space-y-4">

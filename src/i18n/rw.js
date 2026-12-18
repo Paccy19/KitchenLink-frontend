@@ -12,6 +12,22 @@ import { driverPhrases, driverPatterns } from './rw-driver.js';
 import { adminPhrases, adminPatterns } from './rw-admin.js';
 
 const customerPhrases = {
+  // Signed-in devices (trusted devices).
+  'Signed-in devices': 'Ibikoresho winjiriyeho',
+  'A device stays signed in for 30 days after you enter a sign-in code on it. New devices always need a code.': 'Igikoresho ukoresheje kode yo kwinjira kiguma cyinjiye iminsi 30. Igikoresho gishya gihora gisaba kode.',
+  'Where your administrator account is signed in. Admin sessions end after 12 hours, or 30 minutes without use.': 'Aho konti yawe y’umuyobozi yinjiriye. Kwinjira k’umuyobozi kurangira nyuma y’amasaha 12, cyangwa iminota 30 udakoresha.',
+  'This device': 'Iki gikoresho',
+  'This browser': 'Iyi mushakisha',
+  'KitchenLink app': 'Porogaramu ya KitchenLink',
+  'Unknown device': 'Igikoresho kitazwi',
+  'Signing out…': 'Birasohoka…',
+  'Sign out all other devices': 'Sohora ibindi bikoresho byose',
+  'Every other device was signed out.': 'Ibindi bikoresho byose byasohowe.',
+  'No other device was signed in.': 'Nta kindi gikoresho cyari cyinjiye.',
+  'No signed-in devices.': 'Nta gikoresho cyinjiye.',
+  'Could not load your devices.': 'Ntibyashobotse kuzana ibikoresho byawe.',
+  'Could not sign that device out.': 'Ntibyashobotse gusohora icyo gikoresho.',
+  'Could not sign the other devices out.': 'Ntibyashobotse gusohora ibindi bikoresho.',
   // One phone number, many accounts; hosts.
   'My accounts': 'Konti zanjye',
   'Switch workspace': 'Hindura konti',
@@ -1016,6 +1032,9 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
+  // Signed-in devices.
+  [/^Last used (.+) · Signed in until (.+)$/, (m) => `Cyakoreshejwe ${m[1]} · Kiguma cyinjiye kugeza ${m[2]}`],
+  [/^(.+) was signed out\. It needs a new code to sign in again\.$/, (m, translate) => `${translate(m[1]) || m[1]} cyasohowe. Kizasaba kode nshya kugira ngo cyongere kwinjira.`],
   // One phone number, many accounts; hosts.
   [/^(RWF [\d,]+) is waiting for the restaurant: it pays you from its KitchenLink earnings, and you can withdraw it once it has\.$/, (m) => `${m[1]} bitegereje resitora: ikwishyura ivuye ku byo yinjiza kuri KitchenLink, kandi ushobora kubikuza imaze kwishyura.`],
   [/^·? ?(RWF [\d,]+) kept back for refunds$/, (m) => `· ${m[1]} yafashwe kubera amafaranga yasubijwe`],

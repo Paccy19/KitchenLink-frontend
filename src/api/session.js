@@ -1,14 +1,18 @@
 /**
  * Cross-role session bookkeeping.
  *
- * Only one role may be signed in at a time. Every role's sign-in wipes any
- * other lingering session, and every sign-out wipes all of them so the
- * marketplace always returns to a clean guest state.
+ * Signing in to one role from its sign-in form signs every other role out,
+ * and signing out signs out all of them, so the marketplace always returns to
+ * a clean guest state. (Switching between one's own accounts keeps both.)
+ *
+ * Tokens live in memory and an HttpOnly cookie per role (api/authSession.js).
+ * Older versions kept tokens in localStorage: those are signed out too.
  *
  * @module api/session
  */
 
 import { buildUrl } from './client';
+import { ROLES, clearToken, getToken, hasHint, signOutDevice } from './authSession';
 
 export const SESSION_KEYS = [
   'ofk_access_token',
@@ -21,7 +25,10 @@ export const SESSION_KEYS = [
 ];
 
 /** Removes every stored credential/user snapshot without touching React state. */
-export const clearStoredSession = () => {
+export const clearStoredSession = ({ keep = null } = {}) => {
+  Object.keys(ROLES).forEach((role) => {
+    if (role !== keep) clearToken(role);
+  });
   SESSION_KEYS.forEach((key) => {
     try {
       localStorage.removeItem(key);
@@ -31,31 +38,25 @@ export const clearStoredSession = () => {
   });
 };
 
-// Where each stored token is signed out on the server.
-const LOGOUT_PATHS = {
-  ofk_access_token: '/auth/logout',
-  ofk_vendor_token: '/vendor/auth/logout',
-  ofk_driver_token: '/driver/auth/logout',
-  ofk_admin_token: '/admin/auth/logout',
-};
-
 /**
- * Tells the server to sign out every stored token, so a copy of it stops
- * working too. Fire-and-forget (keepalive survives a page change); a token
- * that already expired just gets a harmless 401.
+ * Tells the server to end every other role's session on this device: with
+ * its cookie (works even after the access token expired), and an older
+ * version's stored token with the bearer sign-out. Fire-and-forget.
  */
-const revokeStoredTokens = () => {
-  Object.entries(LOGOUT_PATHS).forEach(([key, path]) => {
-    let token = '';
+const revokeSessions = (keep) => {
+  Object.entries(ROLES).forEach(([role, { base, legacyKey }]) => {
+    if (role === keep) return;
+    if (getToken(role) || hasHint(role)) signOutDevice(role);
+    let legacy = '';
     try {
-      token = localStorage.getItem(key) || '';
+      legacy = localStorage.getItem(legacyKey) || '';
     } catch {
       /* storage may be unavailable (private mode) */
     }
-    if (!token) return;
-    fetch(buildUrl(path), {
+    if (!legacy) return;
+    fetch(buildUrl(`${base}/logout`), {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${legacy}` },
       keepalive: true,
     }).catch(() => {
       /* offline: the token still expires on its own */
@@ -64,13 +65,15 @@ const revokeStoredTokens = () => {
 };
 
 /**
- * Wipes all role sessions and notifies every context to reset its state.
+ * Signs out every role and notifies every context to reset its state.
  * Contexts listen for `ofk:sessions-cleared` and must not re-dispatch it.
- * Every sign-in calls this before saving its new token, so only old
- * sessions are signed out on the server.
+ *
+ * A sign-in calls this with `keep` (its own role) right after the server
+ * answered: that role's new session (already in the cookie) must stay, and
+ * the context saves its new token straight after.
  */
-export const clearAllSessions = () => {
-  revokeStoredTokens();
-  clearStoredSession();
+export const clearAllSessions = ({ keep = null } = {}) => {
+  revokeSessions(keep);
+  clearStoredSession({ keep });
   window.dispatchEvent(new Event('ofk:sessions-cleared'));
 };

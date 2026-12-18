@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { kitchenModulesApi } from '../api/moduleApi';
-import { getVendorToken } from '../api/vendorApi';
+import { sessionKey } from '../api/authSession';
 
 export const KITCHEN_MODULES_KEY = ['kitchen-modules'];
 
@@ -10,11 +10,12 @@ export const KITCHEN_MODULES_KEY = ['kitchen-modules'];
  * refuses it anyway (403 MODULE_DISABLED).
  */
 export function useKitchenModules() {
-  const token = getVendorToken();
+  // Per signed-in kitchen session (unchanged when its token is renewed).
+  const session = sessionKey('vendor');
   const query = useQuery({
-    queryKey: [...KITCHEN_MODULES_KEY, token ? token.slice(-12) : 'none'],
+    queryKey: [...KITCHEN_MODULES_KEY, session || 'none'],
     queryFn: () => kitchenModulesApi.modules(),
-    enabled: Boolean(token),
+    enabled: Boolean(session),
     staleTime: 60_000,
   });
   const active = query.data?.active || [];

@@ -1,22 +1,13 @@
 import { apiJson, apiRequestWithToken, buildUrl } from './client';
+import { authFetch, getToken, roleOfToken } from './authSession';
 
 /**
  * My Neighbour: people-to-people messages. Works with whichever role is
  * signed in (customer, kitchen or delivery worker); the server resolves it to
  * the person's one-number identity. Polled (no sockets).
  */
-export const neighbourToken = () => {
-  try {
-    return (
-      localStorage.getItem('ofk_access_token')
-      || localStorage.getItem('ofk_vendor_token')
-      || localStorage.getItem('ofk_driver_token')
-      || null
-    );
-  } catch {
-    return null;
-  }
-};
+// Tokens live in memory (authSession.js) and are renewed from each role's cookie.
+export const neighbourToken = () => getToken('customer') || getToken('vendor') || getToken('driver') || null;
 
 const get = (path, params) => apiRequestWithToken(path, neighbourToken(), params);
 const send = (method, path, body) => apiJson(method, path, body, {}, neighbourToken());
@@ -39,7 +30,8 @@ export const neighbourApi = {
   report: (body) => send('POST', '/neighbour/reports', body),
   /** A photo or PDF of a message, as a blob URL (the file needs the sign-in token). */
   async attachmentUrl(path) {
-    const response = await fetch(buildUrl(path), { headers: { Authorization: `Bearer ${neighbourToken()}` } });
+    const token = neighbourToken();
+    const response = await authFetch(roleOfToken(token), buildUrl(path), {}, { token });
     if (!response.ok) throw new Error('This file could not be opened.');
     return URL.createObjectURL(await response.blob());
   },
