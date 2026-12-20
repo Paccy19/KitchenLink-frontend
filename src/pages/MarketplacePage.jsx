@@ -49,7 +49,7 @@ export default function MarketplacePage() {
           tone="cream"
           question="Looking for something?"
           answer="Shop the marketplace"
-          intro="Products from kitchen stores: sauces, spices, baked goods, coffee, kitchen tools and more. Add to your cart and order like a meal."
+          intro="Products from shops and kitchen stores: clothes, phones, beauty and home products, sauces, coffee, kitchen tools and more. Add to your cart and order."
         >
           <SearchBar
             variant="hero"
@@ -68,7 +68,7 @@ export default function MarketplacePage() {
       </div>
 
       <div id="marketplace-products" className="mt-8 scroll-mt-24">
-        <p className="mb-3 font-extrabold text-lg text-[#2b1206]">{term.length >= 2 ? `Products matching "${term}"` : 'From kitchen stores'}</p>
+        <p className="mb-3 font-extrabold text-lg text-[#2b1206]">{term.length >= 2 ? `Products matching "${term}"` : 'From shops and kitchen stores'}</p>
         {list.isPending ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" aria-busy="true">
             {Array.from({ length: 10 }, (_, i) => <div key={i} className="h-64 rounded-2xl bg-stone-100 animate-pulse" />)}
@@ -78,7 +78,7 @@ export default function MarketplacePage() {
         ) : !products.length ? (
           <EmptyState
             title={term.length >= 2 ? 'Nothing matches your search' : 'No products yet'}
-            message={term.length >= 2 ? 'Try another word.' : 'Kitchens that open a store show their products here. Check back soon.'}
+            message={term.length >= 2 ? 'Try another word.' : 'Shops and kitchens with a store show their products here. Check back soon.'}
           />
         ) : (
           <>
@@ -94,6 +94,10 @@ export default function MarketplacePage() {
             )}
           </>
         )}
+        <p className="mt-8 text-center text-sm text-stone-600">
+          Do you sell products?{' '}
+          <Link to="/vendor-register?service=shop" className="font-bold text-[#542813] underline underline-offset-2">Open your shop on the Marketplace</Link>
+        </p>
       </div>
     </div>
   );
@@ -116,7 +120,8 @@ function ProductCard({ product: p, onChoose }) {
         </div>
       </Link>
       <div className="px-2.5 pb-2.5">
-        <QuickAdd product={p} vendor={{ id: p.kitchen.id, name: p.kitchen.name, service: 'food' }} onChoose={onChoose} />
+        {/* A shop's products go in its basket like a grocery shop's; a kitchen store's in the food cart. */}
+        <QuickAdd product={p} vendor={{ id: p.kitchen.id, name: p.kitchen.name, service: p.kitchen.service === 'grocery' ? 'grocery' : 'food' }} onChoose={onChoose} />
       </div>
     </div>
   );

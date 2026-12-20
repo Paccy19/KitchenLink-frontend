@@ -16,6 +16,7 @@ import {
   BadgeCheck,
   ArrowRight,
   ShieldCheck,
+  ShoppingBag,
 } from 'lucide-react';
 import { useVendor } from '../../context/VendorContext';
 import { useIdentity } from '../../context/IdentityContext';
@@ -57,6 +58,14 @@ const networkOf = (phone) => {
   return '';
 };
 
+// The third choice: a shop selling products in the Marketplace (the kitchen
+// store on its own). It runs like a grocery shop; no kitchen is needed.
+const SHOP_CHOICE = {
+  code: 'shop',
+  description: 'Clothes, phones, beauty, home products and more, sold in the Marketplace.',
+  icon: ShoppingBag,
+};
+
 const STEPS = [
   { id: 1, label: 'Business', icon: Store },
   { id: 2, label: 'Operations', icon: MapPin },
@@ -92,7 +101,8 @@ export default function VendorRegisterPage() {
   const [step, setStep] = useState(1);
   // /vendor-register?service=grocery opens on Groceries.
   const [searchParams] = useSearchParams();
-  const [form, setForm] = useState(() => ({ ...INITIAL, service: searchParams.get('service') === 'grocery' ? 'grocery' : 'food' }));
+  // ?service=shop opens on Products: a Marketplace shop, no kitchen needed.
+  const [form, setForm] = useState(() => ({ ...INITIAL, service: ['grocery', 'shop'].includes(searchParams.get('service')) ? searchParams.get('service') : 'food' }));
   // /vendor-register?add=1: a signed-in person adds another restaurant or shop
   // on their own phone (no new number, no new sign-in).
   const addMode = searchParams.get('add') === '1';
@@ -102,7 +112,9 @@ export default function VendorRegisterPage() {
   useEffect(() => {
     if (ownPhone) setForm((prev) => (prev.phone === ownPhone ? prev : { ...prev, phone: ownPhone, payoutMethod: networkOf(ownPhone) || prev.payoutMethod }));
   }, [ownPhone]);
-  const isGrocery = form.service === 'grocery';
+  const isShop = form.service === 'shop';
+  // A Marketplace shop runs like a grocery shop (products, not a menu).
+  const isGrocery = form.service === 'grocery' || isShop;
   const serviceTypes = typesForService(form.service);
   const [errors, setErrors] = useState({});
   const [created, setCreated] = useState(null);
@@ -141,7 +153,7 @@ export default function VendorRegisterPage() {
     const next = {};
     if (current === 1) {
       if (!form.name.trim()) next.name = 'Business name is required.';
-      if (!form.type) next.type = isGrocery ? 'Choose the type of grocery business you run.' : 'Choose the type of food business you run.';
+      if (!form.type) next.type = isShop ? 'Choose the type of shop you run.' : isGrocery ? 'Choose the type of grocery business you run.' : 'Choose the type of food business you run.';
       if (!form.ownerName.trim()) next.ownerName = 'Owner name is required.';
       if (!form.phone.trim()) next.phone = 'Phone number is required.';
       else if (!isValidRwandaPhone(form.phone)) next.phone = PHONE_ERROR;
@@ -279,10 +291,10 @@ export default function VendorRegisterPage() {
       <div className="text-center mb-8">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#faf6f2] text-[#3d1b0c] border border-[#ebd7c5] text-[11px] font-bold uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5" />
-          Turn your cooking into a business
+          {isShop ? 'Sell your products online' : 'Turn your cooking into a business'}
         </span>
         <h1 className="mt-3 text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
-          {addMode ? 'Add a business to your account' : isGrocery ? 'Register your grocery shop' : 'Become a Vendor'}
+          {addMode ? 'Add a business to your account' : isShop ? 'Open your shop on the Marketplace' : isGrocery ? 'Register your grocery shop' : 'Become a Vendor'}
         </h1>
         <p className="mt-1 text-sm text-stone-500 max-w-lg mx-auto">
           {addMode
@@ -343,8 +355,8 @@ export default function VendorRegisterPage() {
             {/* Food or Groceries first: they are separate services with their own customers. */}
             <div>
               <p className="text-xs font-bold text-stone-500 mb-1.5">What do you sell?</p>
-              <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="What you sell">
-                {SERVICES.filter((service) => service.code !== 'taxi').map(({ code, label, description, icon: Icon }) => {
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5" role="radiogroup" aria-label="What you sell">
+                {[...SERVICES.filter((service) => service.code !== 'taxi'), SHOP_CHOICE].map(({ code, description, icon: Icon }) => {
                   const selected = form.service === code;
                   return (
                     <button
@@ -359,7 +371,7 @@ export default function VendorRegisterPage() {
                     >
                       <span className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-[#fbeee0]"><Icon className="w-4 h-4 text-[#b5652b]" aria-hidden="true" /></span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-extrabold text-gray-900">{code === 'food' ? 'Food (a kitchen)' : 'Groceries (a shop)'}</span>
+                        <span className="block text-sm font-extrabold text-gray-900">{code === 'food' ? 'Food (a kitchen)' : code === 'shop' ? 'Products (a shop)' : 'Groceries (a shop)'}</span>
                         <span className="block text-[11px] text-stone-500 leading-snug mt-0.5">{description}</span>
                       </span>
                     </button>
@@ -373,14 +385,14 @@ export default function VendorRegisterPage() {
                 value={form.name}
                 maxLength={NAME_MAX_LENGTH}
                 onChange={(event) => update({ name: event.target.value })}
-                placeholder="e.g. Your Kitchen Name"
+                placeholder={isShop ? 'e.g. Your Shop Name' : 'e.g. Your Kitchen Name'}
                 className={inputClass(errors.name)}
               />
             </Field>
 
             {/* Kitchen type: required. Menu categories are not limited by it. */}
             <div>
-              <p className="text-xs font-bold text-stone-500 mb-1.5">{isGrocery ? 'What kind of grocery business are you?' : 'What kind of food business are you?'}</p>
+              <p className="text-xs font-bold text-stone-500 mb-1.5">{isShop ? 'What kind of shop are you?' : isGrocery ? 'What kind of grocery business are you?' : 'What kind of food business are you?'}</p>
               <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5" role="radiogroup" aria-label={isGrocery ? 'Shop type' : 'Kitchen type'}>
                 {serviceTypes.map((type) => {
                   const Icon = type.icon;
@@ -451,7 +463,7 @@ export default function VendorRegisterPage() {
               {errors.type ? (
                 <p className="text-[11px] text-red-500 font-semibold mt-1">{errors.type}</p>
               ) : (
-                <p className="text-[11px] text-stone-400 mt-1">You can sell any kind of food whatever type you choose.</p>
+                <p className="text-[11px] text-stone-400 mt-1">{isShop ? 'You can sell any kind of product whatever type you choose.' : 'You can sell any kind of food whatever type you choose.'}</p>
               )}
             </div>
 
@@ -503,7 +515,7 @@ export default function VendorRegisterPage() {
                 value={form.description}
                 onChange={(event) => update({ description: event.target.value })}
                 rows={3}
-                placeholder="Describe your food, story and what makes it special…"
+                placeholder={isShop ? 'Describe your shop and what you sell…' : 'Describe your food, story and what makes it special…'}
                 className={`${inputClass(errors.description)} resize-none`}
               />
             </Field>

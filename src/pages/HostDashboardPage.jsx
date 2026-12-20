@@ -15,7 +15,7 @@ import {
   generateHostReferral,
   proposeHostEvent,
   requestHostPartner,
-  searchHome,
+  searchHostBusinesses,
 } from '../api/endpoints';
 import { formatRwf } from '../api/normalize';
 import { useAuth } from '../context/AuthContext';
@@ -73,7 +73,7 @@ function timeLeft(expiresAt, now) {
 
 const TABS = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { key: 'restaurants', label: 'Restaurants', icon: Store },
+  { key: 'restaurants', label: 'Businesses', icon: Store },
   { key: 'codes', label: 'Codes', icon: Ticket },
   { key: 'events', label: 'Events', icon: CalendarDays },
   { key: 'money', label: 'Money', icon: Wallet },
@@ -124,7 +124,7 @@ function ApplyForm({ host, busy, error, onSubmit }) {
     <main className="max-w-2xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-black text-[#1c120b]">{rejected ? 'Apply again to be a host' : 'Become a KitchenLink host'}</h1>
       <p className="text-sm text-stone-600 mt-2">
-        Send people to restaurants and host events. You earn from every order they make with your code. An admin checks every application first.
+        Send people to restaurants and shops and host events. You earn from every order they make with your code. An admin checks every application first.
       </p>
       {rejected && host.rejection_reason && (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">Why it was not approved: {host.rejection_reason}</p>
@@ -317,7 +317,7 @@ export default function HostDashboardPage() {
     .slice(0, 3);
 
   const steps = [
-    { done: activePartners.length > 0, label: 'Partner with a restaurant', tab: 'restaurants' },
+    { done: activePartners.length > 0, label: 'Partner with a restaurant or shop', tab: 'restaurants' },
     { done: referrals.length > 0, label: 'Get a code', tab: 'restaurants' },
     { done: codeUses > 0, label: 'Share it: a customer orders with your code', tab: 'codes' },
     { done: withdrawals.length > 0, label: 'Withdraw what you earned', tab: 'money' },
@@ -332,9 +332,10 @@ export default function HostDashboardPage() {
   const searchPartners = (event) => {
     event.preventDefault();
     return run(async () => {
-      const result = await searchHome({ q: partnerSearch.trim() });
-      setVendorCandidates((result.vendors || []).filter((vendor) => !partnerVendorIds.has(String(vendor.id))));
-    }, 'Could not search restaurants.');
+      // Kitchens, grocery shops and Marketplace shops: hosts work with all of them.
+      const result = await searchHostBusinesses(partnerSearch.trim());
+      setVendorCandidates((result.businesses || []).filter((vendor) => !partnerVendorIds.has(String(vendor.id))));
+    }, 'Could not search restaurants and shops.');
   };
 
   const requestPartner = (vendor) => run(async () => {
@@ -580,7 +581,7 @@ export default function HostDashboardPage() {
         <div className="mt-4 space-y-4">
           {invitationsBox}
           <section className={card}>
-            <h2 className="font-black">My restaurants</h2>
+            <h2 className="font-black">My restaurants and shops</h2>
             <p className="text-xs text-stone-500 mt-1">Get a code for a restaurant and share it. A code works for 24 hours and for many customers.</p>
             <div className="mt-3 space-y-2">
               {activePartners.length === 0 && <p className="text-sm text-stone-500">No active restaurants yet. Find one below.</p>}
@@ -589,7 +590,7 @@ export default function HostDashboardPage() {
                 return (
                   <div key={partner.id} className="rounded-xl bg-stone-50 px-3 py-3 text-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate"><b data-no-translate>{partner.vendor_name || 'Restaurant'}</b> · {termsText(partner.terms)}</span>
+                      <span className="min-w-0 truncate"><b data-no-translate>{partner.vendor_name || 'Restaurant'}</b> · {partner.vendor_kind || 'Kitchen'} · {termsText(partner.terms)}</span>
                       <button type="button" disabled={busy} onClick={() => generateCode(partner)} className="shrink-0 font-bold text-[#542813]">Get a code</button>
                     </div>
                     <p className="mt-1 text-xs text-stone-500">
@@ -608,10 +609,10 @@ export default function HostDashboardPage() {
             </div>
           </section>
           <section className={card}>
-            <h2 className="font-black">Find a restaurant</h2>
-            <p className="text-xs text-stone-500 mt-1">Ask a restaurant to work with you. It sees the share you ask for and accepts or declines.</p>
+            <h2 className="font-black">Find a restaurant or shop</h2>
+            <p className="text-xs text-stone-500 mt-1">Ask a restaurant or shop to work with you. It sees the share you ask for and accepts or declines.</p>
             <form onSubmit={searchPartners} className="mt-3 flex gap-2">
-              <input value={partnerSearch} onChange={(event) => setPartnerSearch(event.target.value)} minLength="2" required placeholder="Find a restaurant" className={`min-w-0 flex-1 ${input}`} />
+              <input value={partnerSearch} onChange={(event) => setPartnerSearch(event.target.value)} minLength="2" required placeholder="Find a restaurant or shop" className={`min-w-0 flex-1 ${input}`} />
               <button disabled={busy} className="rounded-xl border border-stone-300 px-3 py-2 text-sm font-bold">Search</button>
             </form>
             {vendorCandidates.length > 0 && (
@@ -622,7 +623,7 @@ export default function HostDashboardPage() {
                 <div className="mt-2 space-y-2">
                   {vendorCandidates.map((vendor) => (
                     <div key={vendor.id} className="flex items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2 text-sm">
-                      <span className="truncate" data-no-translate>{vendor.name}</span>
+                      <span className="min-w-0 truncate"><span data-no-translate>{vendor.name}</span> · {vendor.kind}</span>
                       <button type="button" disabled={busy} onClick={() => requestPartner(vendor)} className="shrink-0 font-bold text-[#542813]">Ask to partner</button>
                     </div>
                   ))}

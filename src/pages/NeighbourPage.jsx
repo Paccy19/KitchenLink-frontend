@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -82,6 +82,15 @@ export default function NeighbourPage() {
   const selected = params.get('c') || '';
   const signedIn = Boolean(neighbourToken());
   const [panel, setPanel] = useState(null); // 'find' | 'settings' | null
+  // The list on the left: your chats, or everyone on KitchenLink to pick from.
+  const [tab, setTab] = useState('chats');
+  const autoSwitched = useRef(false);
+  // No chats yet: show everyone straight away, so there is someone to pick.
+  const onInboxEmpty = useCallback(() => {
+    if (autoSwitched.current) return;
+    autoSwitched.current = true;
+    setTab('people');
+  }, []);
 
   const select = (id) => {
     const next = new URLSearchParams(params);
@@ -108,7 +117,18 @@ export default function NeighbourPage() {
     <div className="max-w-6xl mx-auto px-0 sm:px-4 py-0 sm:py-6">
       <div className="bg-white sm:rounded-3xl sm:border border-stone-200 overflow-hidden flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] sm:h-[calc(100dvh-210px)] lg:h-[calc(100dvh-140px)] min-h-[420px]">
         <aside className={`${selected || panel ? 'hidden md:flex' : 'flex'} w-full md:w-[360px] flex-col border-r border-stone-100 min-w-0`}>
-          <Inbox selected={selected} onSelect={select} onFind={() => setPanel('find')} onSettings={() => setPanel('settings')} />
+          <div className="flex gap-1 p-2 border-b border-stone-100" role="tablist" aria-label="My Neighbour">
+            {[['chats', 'Chats', MessageCircle], ['people', 'Everyone', Users]].map(([key, label, Icon]) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { autoSwitched.current = true; setTab(key); }} className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-bold ${tab === key ? 'bg-[#542813] text-white' : 'text-stone-600 hover:bg-stone-100'}`}>
+                <Icon className="w-4 h-4" /> {label}
+              </button>
+            ))}
+          </div>
+          {tab === 'people' ? (
+            <FindPeople embedded onOpened={select} />
+          ) : (
+            <Inbox selected={selected} onSelect={select} onFind={() => setTab('people')} onSettings={() => setPanel('settings')} onEmpty={onInboxEmpty} />
+          )}
         </aside>
         <section className={`${selected || panel ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0`}>
           {panel === 'find' ? (
@@ -117,6 +137,9 @@ export default function NeighbourPage() {
             <NeighbourSettings onClose={() => setPanel(null)} />
           ) : selected ? (
             <Conversation key={selected} id={selected} onBack={() => select('')} />
+          ) : tab === 'chats' ? (
+            // Wide screens: everyone on KitchenLink beside your chats.
+            <FindPeople embedded onOpened={select} />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
               <MessageCircle className="w-10 h-10 text-stone-300" />
@@ -133,7 +156,7 @@ export default function NeighbourPage() {
   );
 }
 
-function Inbox({ selected, onSelect, onFind, onSettings }) {
+function Inbox({ selected, onSelect, onFind, onSettings, onEmpty }) {
   const [filter, setFilter] = useState('all');
   const [category, setCategory] = useState('');
   const [q, setQ] = useState('');
@@ -144,6 +167,10 @@ function Inbox({ selected, onSelect, onFind, onSettings }) {
     refetchInterval: 10000,
   });
   const items = query.data?.conversations || [];
+  const noChatsAtAll = query.isSuccess && items.length === 0 && filter === 'all' && !category && !q.trim();
+  useEffect(() => {
+    if (noChatsAtAll) onEmpty?.();
+  }, [noChatsAtAll, onEmpty]);
 
   return (
     <>
@@ -188,8 +215,8 @@ function Inbox({ selected, onSelect, onFind, onSettings }) {
         ) : items.length === 0 ? (
           <div className="p-8 text-center">
             <p className="text-sm font-bold text-gray-900">No conversations yet</p>
-            <p className="text-xs text-stone-500 mt-1">Find people by their name or username.</p>
-            <button type="button" onClick={onFind} className="mt-3 text-sm font-bold text-[#542813] hover:underline">Find people</button>
+            <p className="text-xs text-stone-500 mt-1">Pick anyone on KitchenLink and say hello.</p>
+            <button type="button" onClick={onFind} className="mt-3 text-sm font-bold text-[#542813] hover:underline">See everyone</button>
           </div>
         ) : (
           <ul>
@@ -229,7 +256,7 @@ function Inbox({ selected, onSelect, onFind, onSettings }) {
   );
 }
 
-function FindPeople({ onClose, onOpened }) {
+function FindPeople({ onClose, onOpened, embedded = false }) {
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
@@ -243,9 +270,12 @@ function FindPeople({ onClose, onOpened }) {
   }, [q]);
   const query = useQuery({
     queryKey: ['neighbour', 'people', term, page],
-    queryFn: () => neighbourApi.searchPeople({ q: term, page }),
-    enabled: term.replace(/^@/, '').length >= 2,
+    // No name typed: everyone who can be found, most recently active first.
+    queryFn: () => neighbourApi.searchPeople({ q: term || undefined, page }),
+    enabled: term.replace(/^@/, '').length !== 1,
+    placeholderData: (previous) => previous,
   });
+  const everyone = term.replace(/^@/, '').length === 0;
   const open = useMutation({
     mutationFn: (handle) => neighbourApi.open(handle),
     onSuccess: (data) => onOpened(data.conversation.id),
@@ -254,27 +284,35 @@ function FindPeople({ onClose, onOpened }) {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="p-4 border-b border-stone-100 flex items-center gap-2">
-        <button type="button" onClick={onClose} aria-label="Back" className="p-2 -ml-2 rounded-xl hover:bg-stone-100"><ArrowLeft className="w-5 h-5" /></button>
-        <h2 className="font-black text-gray-900">Find people</h2>
-      </div>
+      {!embedded && (
+        <div className="p-4 border-b border-stone-100 flex items-center gap-2">
+          <button type="button" onClick={onClose} aria-label="Back" className="p-2 -ml-2 rounded-xl hover:bg-stone-100"><ArrowLeft className="w-5 h-5" /></button>
+          <h2 className="font-black text-gray-900">Find people</h2>
+        </div>
+      )}
       <div className="p-4 space-y-2">
+        {embedded && (
+          <div>
+            <h2 className="font-black text-gray-900">Everyone on KitchenLink</h2>
+            <p className="text-xs text-stone-500">Pick anyone and send a message. Recently active people first.</p>
+          </div>
+        )}
         <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 focus-within:border-[#542813]">
           <Search className="w-4 h-4 text-stone-400" />
-          <input autoFocus value={q} onChange={(event) => setQ(event.target.value.slice(0, 40))} placeholder="Name or @username" aria-label="Name or username" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
+          <input autoFocus={!embedded} value={q} onChange={(event) => setQ(event.target.value.slice(0, 40))} placeholder="Name or @username" aria-label="Name or username" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
         </label>
         <p className="text-[11px] text-stone-500 flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> Phone numbers and emails are never shown.</p>
         {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-4">
-        {term.replace(/^@/, '').length < 2 ? (
+        {term.replace(/^@/, '').length === 1 ? (
           <p className="px-3 text-sm text-stone-400">Type at least 2 letters of a name.</p>
         ) : query.isLoading ? (
           <p className="px-3 text-sm text-stone-400">Searching…</p>
         ) : query.error ? (
           <p className="px-3 text-sm text-red-600">{query.error.message}</p>
         ) : (query.data?.people || []).length === 0 ? (
-          <p className="px-3 text-sm text-stone-500">Nobody found.</p>
+          <p className="px-3 text-sm text-stone-500">{everyone ? 'Nobody else is here yet.' : 'Nobody found.'}</p>
         ) : (
           <>
             <ul>

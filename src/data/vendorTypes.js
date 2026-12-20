@@ -10,7 +10,12 @@ import {
   Milk,
   PartyPopper,
   Salad,
+  Shirt,
+  ShoppingBag,
   ShoppingBasket,
+  Smartphone,
+  Sofa,
+  Sparkles,
   ShoppingCart,
   Store,
   Truck,
@@ -30,12 +35,12 @@ export const SERVICES = [
 
 /**
  * The service tiles customers see: the three above, then MARKETPLACE, the
- * products kitchens sell in their stores (not a kind of seller, so it is not in
- * SERVICES, which sign-up uses).
+ * products of shops and of kitchens' stores (a shop runs as a grocery shop,
+ * so Marketplace is not in SERVICES; sign-up offers it as 'shop').
  */
 export const HOME_SERVICES = [
   ...SERVICES,
-  { code: 'marketplace', label: 'Marketplace', sellerLabel: 'Kitchen store', description: 'Products from kitchen stores, ordered like a meal.', icon: Store },
+  { code: 'marketplace', label: 'Marketplace', sellerLabel: 'Shop', description: 'Products from shops and kitchen stores.', icon: Store },
 ];
 export const serviceLabel = (code) => SERVICES.find((service) => service.code === code)?.label || 'Food';
 
@@ -88,14 +93,30 @@ export const GROCERY_TYPES = [
   { code: 'dairy_shop', label: 'Dairy Shop', description: 'Milk, yoghurt, cheese and eggs.', icon: Milk, badge: 'bg-blue-100 text-blue-800 border-blue-200' },
   { code: 'other_grocery', label: 'Other', title: 'Other grocery business', description: 'Any grocery business that does not fit the types above.', icon: ShoppingBasket, badge: 'bg-stone-100 text-stone-700 border-stone-200' },
 ];
+/**
+ * Marketplace shop types: the kitchen store on its own, no kitchen needed. A
+ * shop runs like a grocery shop (service 'grocery': products, stock, picking,
+ * the shop dashboard); its products are listed in the Marketplace.
+ */
+export const SHOP_TYPES = [
+  { code: 'general_shop', label: 'General Shop', description: 'A shop with all kinds of everyday products.', icon: ShoppingBag, badge: 'bg-amber-100 text-amber-900 border-amber-200' },
+  { code: 'electronics', label: 'Phones & Electronics', description: 'Phones, accessories, computers and electronics.', icon: Smartphone, badge: 'bg-sky-100 text-sky-800 border-sky-200' },
+  { code: 'fashion', label: 'Clothes & Shoes', description: 'Clothes, shoes, bags and accessories.', icon: Shirt, badge: 'bg-rose-100 text-rose-800 border-rose-200' },
+  { code: 'beauty', label: 'Beauty & Care', description: 'Cosmetics, hair and personal care products.', icon: Sparkles, badge: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200' },
+  { code: 'home_living', label: 'Home & Living', description: 'Furniture, decoration, kitchenware and home products.', icon: Sofa, badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  { code: 'other_shop', label: 'Other', title: 'Other shop', description: 'Any shop that does not fit the types above.', icon: Store, badge: 'bg-stone-100 text-stone-700 border-stone-200' },
+];
 VENDOR_TYPES.forEach((type) => { type.service = 'food'; });
 GROCERY_TYPES.forEach((type) => { type.service = 'grocery'; });
-/** Every seller type, food and grocery (admin lists). */
-export const ALL_SELLER_TYPES = [...VENDOR_TYPES, ...GROCERY_TYPES];
-/** The types of one service: VENDOR_TYPES are the food kitchens. */
-export const typesForService = (service) => (service === 'grocery' ? GROCERY_TYPES : VENDOR_TYPES);
-/** The service of a type code: 'food' or 'grocery'. */
-export const serviceOfType = (value) => (GROCERY_TYPES.some((type) => type.code === value) ? 'grocery' : 'food');
+SHOP_TYPES.forEach((type) => { type.service = 'grocery'; type.listing = 'marketplace'; });
+/** Every seller type, food, grocery and shop (admin lists). */
+export const ALL_SELLER_TYPES = [...VENDOR_TYPES, ...GROCERY_TYPES, ...SHOP_TYPES];
+/** The types of one service: VENDOR_TYPES are the food kitchens; 'shop' is the Marketplace shops. */
+export const typesForService = (service) => (service === 'shop' ? SHOP_TYPES : service === 'grocery' ? GROCERY_TYPES : VENDOR_TYPES);
+/** The service of a type code: 'food' or 'grocery' (shops run as grocery shops). */
+export const serviceOfType = (value) => ([...GROCERY_TYPES, ...SHOP_TYPES].some((type) => type.code === value) ? 'grocery' : 'food');
+/** True for a Marketplace shop type. */
+export const isShopType = (value) => SHOP_TYPES.some((type) => type.code === value);
 
 /** The name shown on sign-up / type-change cards ("Other food business" for Other). */
 export const vendorTypeTitle = (type) => type.title || type.label;
@@ -179,6 +200,16 @@ const GROCERY_PROFILES = {
   other_grocery: { strengths: ['Any grocery products'], lessSuited: [], note: 'Catch-all for grocery businesses — fully open.', features: ['immediate', 'scheduled', 'pickup'] },
 };
 GROCERY_TYPES.forEach((type) => Object.assign(type, GROCERY_PROFILES[type.code]));
+// Marketplace shops (same as the backend's PROFILES).
+const SHOP_PROFILES = {
+  general_shop: { strengths: ['Many kinds of products', 'Delivery & pick-up'], lessSuited: [], note: 'Your shop, online in the Marketplace.', features: ['immediate', 'scheduled', 'delivery', 'pickup'] },
+  electronics: { strengths: ['Phones', 'Accessories', 'Computers', 'Electronics'], lessSuited: [], note: 'Sell devices and accessories in the Marketplace.', features: ['immediate', 'scheduled', 'delivery', 'pickup'] },
+  fashion: { strengths: ['Clothes', 'Shoes', 'Bags', 'Sizes and colours as options'], lessSuited: [], note: 'Sell clothes and shoes in the Marketplace.', features: ['immediate', 'scheduled', 'delivery', 'pickup'] },
+  beauty: { strengths: ['Cosmetics', 'Hair care', 'Personal care'], lessSuited: [], note: 'Sell beauty products in the Marketplace.', features: ['immediate', 'scheduled', 'delivery', 'pickup'] },
+  home_living: { strengths: ['Furniture', 'Decoration', 'Kitchenware'], lessSuited: [], note: 'Sell home products in the Marketplace.', features: ['immediate', 'scheduled', 'delivery', 'pickup'] },
+  other_shop: { strengths: ['Any products'], lessSuited: [], note: 'Catch-all for shops — fully open.', features: ['immediate', 'scheduled', 'delivery', 'pickup'] },
+};
+SHOP_TYPES.forEach((type) => Object.assign(type, SHOP_PROFILES[type.code]));
 
 /** Dashboard tips: what each recommended feature is and where to set it up. */
 export const TYPE_FEATURES = {
@@ -278,8 +309,8 @@ const RULES = {
   juice_drinks: { orderNow: true, minLeadMinutes: 30, maxDaysAhead: 2, dailyOrderLimit: null, limitRange: null, minOrderRwf: 0, minOrderRange: [0, 10000], maxItemsPerOrder: null },
   other: { orderNow: true, minLeadMinutes: 45, maxDaysAhead: 7, dailyOrderLimit: null, limitRange: null, minOrderRwf: 0, minOrderRange: [0, 50000], maxItemsPerOrder: null },
 };
-// Grocery shops: order now or for later (up to a week).
-GROCERY_TYPES.forEach((type) => {
+// Grocery shops and Marketplace shops: order now or for later (up to a week).
+[...GROCERY_TYPES, ...SHOP_TYPES].forEach((type) => {
   RULES[type.code] = { orderNow: true, minLeadMinutes: 30, maxDaysAhead: 7, dailyOrderLimit: null, limitRange: null, minOrderRwf: 0, minOrderRange: [0, 50000], maxItemsPerOrder: null };
 });
 

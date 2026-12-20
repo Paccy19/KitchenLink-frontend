@@ -5,7 +5,7 @@
  * simpler rules; state lives with the rest of the demo data in the browser.
  */
 import { WEIGHT_OR_VOLUME, groceryItemFields, quantityLabel, unitFields, unitPrice } from './units';
-import { serviceOfType } from '../data/vendorTypes';
+import { isShopType, serviceOfType } from '../data/vendorTypes';
 
 const MODULES = [
   { key: 'store', label: 'Product store', description: 'Sell things next to your food (coffee machines, beans, cakes…), with stock and a shop page.', requires: [], default_on: false, areas: ['Products & categories', 'Variants & stock', 'Storefront & cart', 'Store orders & fulfilment'] },
@@ -411,11 +411,11 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
         products: list.map((x) => productView(x)),
       };
     }],
-    // MARKETPLACE: every kitchen store's published products (grocery shops have Groceries).
+    // MARKETPLACE: Marketplace shops and every kitchen store's published products (grocery shops have Groceries).
     ['GET', '/marketplace/products', (r) => {
       const q = Object.fromEntries(r.query || []);
       const term = String(q.q || '').trim().toLowerCase();
-      const kitchens = new Map((getState().vendors || []).filter((v) => v.status === 'approved' && serviceOfType(v.vendor_type) !== 'grocery' && resolve(v.id).store?.active).map((v) => [v.id, v]));
+      const kitchens = new Map((getState().vendors || []).filter((v) => v.status === 'approved' && (isShopType(v.vendor_type) || (serviceOfType(v.vendor_type) !== 'grocery' && resolve(v.id).store?.active))).map((v) => [v.id, v]));
       let list = db().products.filter((x) => kitchens.has(x.vendor_id) && x.status === 'published');
       if (term.length >= 2) list = list.filter((x) => `${x.name} ${x.brand} ${x.description || ''}`.toLowerCase().includes(term));
       const limit = Math.min(60, Number(q.limit) || 24);
@@ -423,7 +423,7 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       return {
         products: list.slice((page - 1) * limit, page * limit).map((x) => {
           const k = kitchens.get(x.vendor_id);
-          return { ...productView(x), kitchen: { id: k.id, name: k.name, is_open: k.is_open !== false, service: 'food' } };
+          return { ...productView(x), kitchen: { id: k.id, name: k.name, is_open: k.is_open !== false, service: serviceOfType(k.vendor_type), is_shop: isShopType(k.vendor_type) } };
         }),
         meta: { page, limit, total: list.length },
       };

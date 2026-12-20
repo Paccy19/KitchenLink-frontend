@@ -12,7 +12,7 @@
  */
 
 import { DEMO_IDS, DEMO_OTP, createSeed } from './seed';
-import { ALL_SELLER_TYPES, HOME_SERVICES, SERVICES, VENDOR_TYPES, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
+import { ALL_SELLER_TYPES, HOME_SERVICES, SERVICES, VENDOR_TYPES, isShopType, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
 import { groceryItemFields, quantityLabel, unitPrice } from './units';
 import { kitchenOpsRoutes } from './kitchenOps';
 import { identityAndHostRoutes } from './hosts';
@@ -427,9 +427,10 @@ function filterVendors(list, query) {
   const browse = browseParam(query);
   const types = (query.get('vendor_type') || '').split(',').filter(Boolean);
   // One service per list: kitchens unless ?service=grocery.
-  const service = query.get('service') ? serviceParam(query) : types.length ? serviceOfType(types[0]) : 'food';
+  const service = query.get('service') === 'shop' ? 'shop' : query.get('service') ? serviceParam(query) : types.length ? serviceOfType(types[0]) : 'food';
   return list.filter(
-    (v) => serviceOfVendor(v) === service && (!category || v.categories.includes(category)) && (!types.length || types.includes(v.vendor_type)),
+    // ?service=shop: Marketplace shops; Groceries lists grocery shops only.
+    (v) => (service === 'shop' ? isShopType(v.vendor_type) : serviceOfVendor(v) === service && (types.length || !isShopType(v.vendor_type))) && (!category || v.categories.includes(category)) && (!types.length || types.includes(v.vendor_type)),
   ).filter((v) => !browse || demoOfferings(v).includes(browse));
 }
 
@@ -3954,10 +3955,11 @@ const neighbourRoutes = [
   ['GET', '/neighbour/people', (r) => {
     nbMe(r);
     const q = String(r.query.q || '').trim().toLowerCase().replace(/^@/, '');
-    if (q.length < 2) fail(400, 'Type at least 2 letters of a name.');
+    // No name typed: everyone who can be found.
+    if (q.length === 1) fail(400, 'Type at least 2 letters of a name.');
     const people = nb().people.filter((p) => p.discoverable && !nbBlocked(p.key)
-      && (p.display_name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.display_name.toLowerCase().startsWith(q) || (p.username || '').startsWith(q)));
-    return { people: people.map(nbPublic), meta: { page: 1, limit: 20, has_more: false } };
+      && (!q || p.display_name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.display_name.toLowerCase().startsWith(q) || (p.username || '').startsWith(q)));
+    return { people: people.map(nbPublic), meta: { page: 1, limit: 20, has_more: false, everyone: !q } };
   }],
   ['GET', '/neighbour/unread-count', (r) => {
     nbMe(r);

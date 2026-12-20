@@ -5176,3 +5176,80 @@ New phrases, not yet checked by a native speaker.
 | Code AB12CD working | Kode AB12CD irakora |  |
 | 4 of 10 guests came | Abashyitsi 4 kuri 10 baje |  |
 | 10 guests expected | Abashyitsi 10 bategerejwe |  |
+
+## Marketplace shops, hosts with shops, everyone in My Neighbour (December 2026)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Products (a shop) | Ibicuruzwa (iduka) |  |
+| Clothes, phones, beauty, home products and more, sold in the Marketplace. | Imyenda, telefoni, ibyo kwisiga, ibikoresho byo mu rugo n’ibindi, bigurishirizwa ku Isoko. |  |
+| Open your shop on the Marketplace | Fungura iduka ryawe ku Isoko |  |
+| What kind of shop are you? | Iduka ryawe ni irihe? |  |
+| Choose the type of shop you run. | Hitamo ubwoko bw’iduka ufite. |  |
+| General Shop | Iduka rusange |  |
+| A shop with all kinds of everyday products. | Iduka rifite ibicuruzwa by’ubwoko bwose bikoreshwa buri munsi. |  |
+| Phones & Electronics | Telefoni n’ibikoresho by’ikoranabuhanga |  |
+| Phones, accessories, computers and electronics. | Telefoni, ibikoresho byazo, mudasobwa n’ibikoresho by’ikoranabuhanga. |  |
+| Clothes & Shoes | Imyenda n’inkweto |  |
+| Clothes, shoes, bags and accessories. | Imyenda, inkweto, amasakoshi n’imitako. |  |
+| Beauty & Care | Ubwiza no kwita ku mubiri |  |
+| Cosmetics, hair and personal care products. | Ibyo kwisiga, iby’umusatsi n’ibyo kwita ku mubiri. |  |
+| Home & Living | Iby’urugo |  |
+| Furniture, decoration, kitchenware and home products. | Intebe n’ameza, imitako, ibikoresho byo mu gikoni n’iby’urugo. |  |
+| Other shop | Irindi duka |  |
+| Any shop that does not fit the types above. | Iduka iryo ari ryo ryose ritari mu bwoko buri hejuru. |  |
+| Many kinds of products | Ibicuruzwa by’ubwoko bwinshi |  |
+| Your shop, online in the Marketplace. | Iduka ryawe, kuri internet ku Isoko. |  |
+| Phones | Telefoni |  |
+| Accessories | Ibikoresho byongerwaho |  |
+| Computers | Mudasobwa |  |
+| Electronics | Ibikoresho by’ikoranabuhanga |  |
+| Sell devices and accessories in the Marketplace. | Gurisha ibikoresho n’ibyongerwaho ku Isoko. |  |
+| Clothes | Imyenda |  |
+| Shoes | Inkweto |  |
+| Bags | Amasakoshi |  |
+| Sizes and colours as options | Ingano n’amabara nk’amahitamo |  |
+| Sell clothes and shoes in the Marketplace. | Gurisha imyenda n’inkweto ku Isoko. |  |
+| Cosmetics | Ibyo kwisiga |  |
+| Hair care | Kwita ku musatsi |  |
+| Personal care | Kwita ku mubiri |  |
+| Sell beauty products in the Marketplace. | Gurisha ibyo kwisiga ku Isoko. |  |
+| Furniture | Intebe n’ameza |  |
+| Decoration | Imitako |  |
+| Kitchenware | Ibikoresho byo mu gikoni |  |
+| Sell home products in the Marketplace. | Gurisha iby’urugo ku Isoko. |  |
+| Any products | Ibicuruzwa ibyo ari byo byose |  |
+| Catch-all for shops — fully open. | Ku maduka yose — nta mbibi. |  |
+| General Goods | Ibicuruzwa rusange |  |
+| Household Essentials | Ibikenerwa mu rugo |  |
+| Phones & Accessories | Telefoni n’ibikoresho byazo |  |
+| Shoes & Bags | Inkweto n’amasakoshi |  |
+| Beauty & Personal Care | Ubwiza no kwita ku mubiri |  |
+| Home & Kitchen | Urugo n’igikoni |  |
+| Other Products | Ibindi bicuruzwa |  |
+| Shop on the Marketplace | Iduka ku Isoko |  |
+| Sell clothes, phones, beauty or home products in the Marketplace. No kitchen needed. | Gurisha imyenda, telefoni, ibyo kwisiga cyangwa iby’urugo ku Isoko. Ntukeneye igikoni. |  |
+| Bring customers or events to restaurants and shops and earn a share of what they spend. | Zana abakiriya cyangwa ibikorwa muri resitora no mu maduka, ubone umugabane ku byo bakoresha. |  |
+| Products from shops and kitchen stores: clothes, phones, beauty and home products, sauces, coffee, kitchen tools and more. Add to your cart and order. | Ibicuruzwa by’amaduka n’amaduka y’ibikoni: imyenda, telefoni, ibyo kwisiga n’iby’urugo, isosi, ikawa, ibikoresho byo mu gikoni n’ibindi. Shyira mu gitebo maze utumize. |  |
+| From shops and kitchen stores | Biva mu maduka no mu maduka y’ibikoni |  |
+| Shops and kitchens with a store show their products here. Check back soon. | Amaduka n’ibikoni bifite iduka bigaragaza ibicuruzwa byabyo hano. Garuka vuba. |  |
+| Do you sell products? | Ugurisha ibicuruzwa? |  |
+| Businesses | Ubucuruzi |  |
+| My restaurants and shops | Resitora n’amaduka byanjye |  |
+| Find a restaurant or shop | Shaka resitora cyangwa iduka |  |
+| Ask a restaurant or shop to work with you. It sees the share you ask for and accepts or declines. | Saba resitora cyangwa iduka gukorana nawe. Ribona umugabane usaba rikemera cyangwa rikanga. |  |
+| Partner with a restaurant or shop | Korana na resitora cyangwa iduka |  |
+| Could not search restaurants and shops. | Ntibyashobotse gushaka resitora n’amaduka. |  |
+| Send people to restaurants and shops and host events. You earn from every order they make with your code. An admin checks every application first. | Ohereza abantu muri resitora no mu maduka kandi uyobore ibikorwa. Ubona amafaranga kuri buri komande bakoze bakoresheje kode yawe. Umuyobozi abanza kugenzura buri busabe. |  |
+| Grocery shop | Iduka ry’ibiribwa |  |
+| Chats | Ibiganiro |  |
+| Everyone on KitchenLink | Abantu bose bari kuri KitchenLink |  |
+| Pick anyone and send a message. Recently active people first. | Hitamo uwo ari we wese umwandikire. Abaheruka gukoresha mbere. |  |
+| Pick anyone on KitchenLink and say hello. | Hitamo umuntu uwo ari we wese kuri KitchenLink umusuhuze. |  |
+| See everyone | Reba bose |  |
+| Nobody else is here yet. | Nta wundi uraza hano. |  |
+| Products from shops and kitchen stores. | Ibicuruzwa by’amaduka n’amaduka y’ibikoni. |  |
+| Sell your products online | Gurisha ibicuruzwa byawe kuri internet |  |
+| e.g. Your Shop Name | urugero: Izina ry’iduka ryawe |  |
+| You can sell any kind of product whatever type you choose. | Ushobora kugurisha igicuruzwa icyo ari cyo cyose, uko ubwoko wahisemo bwaba buri kose. |  |
+| Describe your shop and what you sell… | Sobanura iduka ryawe n’ibyo ugurisha… |  |
