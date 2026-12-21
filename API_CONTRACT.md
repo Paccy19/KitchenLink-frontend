@@ -476,6 +476,16 @@ Called from `src/api/vendorApi.js` (45 endpoints). The function names are in tha
 | POST | `/vendor/chats/:id/read` | Kitchen | `` |  |
 | GET | `/vendor/chats/unread-count` | Kitchen | `markAllNotificationsRead` |  |
 
+### /vendor/consent-requests
+
+A kitchen's vendor type and its nationwide events change only with its agreement: an administrator proposes, the kitchen accepts or rejects, and nothing changes before an acceptance. A request: `{ id, vendor_id, kind: 'vendor_type' | 'nationwide', origin: 'admin' | 'vendor', current_value, current_label, proposed_value, proposed_label, reason, requested_by: { type, name }, created_at, expires_at, status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'expired', closed_reason: null | 'cancelled' | 'time_limit' | 'outdated' | 'consent_withdrawn', responded_at, responded_by, response_note, result: { from, to } | null, events: [{ action, at, by, note }] }`. The kitchen comes from the session only.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/vendor/consent-requests` | Kitchen (`settings.kitchen_settings` or `settings.view_profile`) | `consentRequests` | `?kind=vendor_type\|nationwide` → `{ pending, history }` (newest first, at most 50). |
+| POST | `/vendor/consent-requests/:id/accept` | Kitchen (`settings.kitchen_settings`) | `acceptConsentRequest` | `{ note? }` → `{ request, vendor_type, nationwide }`. Answered once: `409 CONSENT_REQUEST_CLOSED`, `CONSENT_REQUEST_EXPIRED` or `CONSENT_REQUEST_OUTDATED` (the type changed since); another kitchen's request is `404 CONSENT_REQUEST_NOT_FOUND`. |
+| POST | `/vendor/consent-requests/:id/reject` | Kitchen (`settings.kitchen_settings`) | `rejectConsentRequest` | `{ note? }` → same shape; nothing changes (rejecting a confirmation of a kitchen flagged for review turns nationwide off). |
+
 ### /vendor/dashboard
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -504,8 +514,9 @@ Called from `src/api/vendorApi.js` (45 endpoints). The function names are in tha
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/vendor/nationwide` | Kitchen | `nationwide` | Nationwide events: status, platform delivery range and the kitchen's travel fee. |
-| PUT | `/vendor/nationwide` | Kitchen (approved) | `saveNationwide` |  |
+| GET | `/vendor/nationwide` | Kitchen | `nationwide` | Nationwide events: status, platform delivery range and the kitchen's travel fee. `nationwide: { enabled, source: 'vendor' \| 'admin' \| 'type' \| 'none', by_type, consent: { status: 'opted_in' \| 'opted_out' \| 'not_given' \| 'legacy_unconfirmed', needs_review, at, by, request_id }, … }`. `enabled` is true only for `opted_in`, or `legacy_unconfirmed` (on before consent existed, flagged for review). The same object is in the admin vendor detail. |
+| PUT | `/vendor/nationwide` | Kitchen (approved) | `saveNationwide` | Travel fees only; taking part changes through consent. |
+| POST | `/vendor/nationwide/withdraw` | Kitchen (`settings.kitchen_settings`) | `withdrawNationwide` | `{ note? }` → `{ request, nationwide }`: the kitchen stops taking nationwide orders (existing orders stay). `409 NOT_PARTICIPATING` if it isn't taking part. |
 
 ### /vendor/notifications
 
@@ -922,6 +933,13 @@ Only what someone reported (a copy of that one message), never the whole chat. D
 | GET | `/admin/complaints/:id` | Admin | `getComplaint` |  |
 | PATCH | `/admin/complaints/:id` | Admin | `updateComplaint` |  |
 
+### /admin/consent-requests
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/admin/consent-requests` | Admin (`vendors:read`) | `consentRequests` | `?status&kind&vendor_id&page&limit` → `{ requests (with vendor_name), needs_review: [{ vendor_id, name, vendor_type, source }], meta }`. `needs_review` lists kitchens taking nationwide orders without recorded consent. |
+| POST | `/admin/consent-requests/:id/withdraw` | Admin (`vendors:write`) | `withdrawConsentRequest` | `{ note? }` → `{ request }`. Only a pending request (`409 CONSENT_REQUEST_CLOSED`). |
+
 ### /admin/dashboard
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -1085,9 +1103,11 @@ Grocery shops themselves are managed with the other sellers: `GET /admin/vendors
 | GET | `/admin/vendors` | Admin | `listVendors` |  |
 | GET | `/admin/vendors/:id` | Admin | `getVendor` |  |
 | POST | `/admin/vendors/:id/documents/review` | Admin | `reviewVendorDocuments` |  |
-| PATCH | `/admin/vendors/:id/nationwide` | Admin | `setVendorNationwide` | Nationwide events: true / false, or null for the type default (Caterers on). |
+| GET | `/admin/vendors/:id/consent-requests` | Admin (`vendors:read`) | `vendorConsentRequests` | Same shape as `GET /admin/consent-requests`, for one kitchen. |
+| POST | `/admin/vendors/:id/consent-requests` | Admin (`vendors:write`) | `proposeVendorChange` | `{ kind: 'vendor_type', proposed_value: '<type>', reason?, expires_in_days? (1–30, default 14) }` or `{ kind: 'nationwide', proposed_value: true, … }` → `201 { request }`. Nothing changes until the kitchen accepts. `409 CONSENT_REQUEST_PENDING` (one open request per kitchen and setting), `TYPE_REQUEST_PENDING` (the kitchen asked for a type itself), `ALREADY_OPTED_IN`. |
+| PATCH | `/admin/vendors/:id/nationwide` | Admin | — | Always `403 CONSENT_REQUIRED`: send an invitation instead. |
 | PATCH | `/admin/vendors/:id/status` | Admin | `setVendorStatus` |  |
-| PATCH | `/admin/vendors/:id/type` | Admin | `setVendorType` | { vendor_type } to set it directly, or { decision: 'approve' \| 'reject' } for the vendor's request. |
+| PATCH | `/admin/vendors/:id/type` | Admin | `setVendorType` | `{ decision: 'approve' \| 'reject' }` for the kitchen's own request only. Anything else is `403 CONSENT_REQUIRED` (propose the type to the kitchen instead). |
 | GET | `/admin/vendors/counts` | Admin | `vendorCounts` |  |
 
 ## Optional kitchen modules

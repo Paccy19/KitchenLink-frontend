@@ -115,7 +115,7 @@ export default function DeliveryRulesCard() {
             </p>
             <p className="mt-2 rounded-2xl bg-stone-50 border border-stone-100 p-3 text-sm text-stone-700">
               Customers more than <strong>{form.platform_delivery_max_km || '…'} km</strong> from a kitchen can't get delivery workers. Nationwide
-              kitchens (Caterers, and any kitchen you switch on in Vendors) bring those orders themselves for their own travel fee; other
+              kitchens (those that accepted an invitation) bring those orders themselves for their own travel fee; other
               kitchens offer pickup only.
             </p>
           </div>

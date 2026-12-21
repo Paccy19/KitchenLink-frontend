@@ -17,6 +17,7 @@ import { useVendor } from '../../context/VendorContext';
 import VendorTypeBadge from '../../components/common/VendorTypeBadge';
 import KitchenLocationCard from '../../components/vendor-dashboard/KitchenLocationCard';
 import VendorTypeCard from '../../components/vendor-dashboard/VendorTypeCard';
+import ConsentRequestsCard from '../../components/vendor-dashboard/ConsentRequestsCard';
 import OrderingRulesCard from '../../components/vendor-dashboard/OrderingRulesCard';
 import FadeImage from '../../components/common/FadeImage';
 import { VENDOR_SETTINGS_BASE, VENDOR_SETTINGS_SECTIONS, settingsLabel } from '../../data/vendorSettings';
@@ -252,6 +253,7 @@ export default function VendorProfilePage() {
       </form>
       )}
 
+      {section === 'type' && <ConsentRequestsCard kind="vendor_type" intro="KitchenLink suggests listing your kitchen under another type. Your type only changes if you accept." />}
       {section === 'type' && <VendorTypeCard />}
       {section === 'orders' && <OrderingRulesCard />}
       {section === 'location' && <KitchenLocationCard />}

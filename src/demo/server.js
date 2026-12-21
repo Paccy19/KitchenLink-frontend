@@ -2168,7 +2168,7 @@ function adminVendor(vendor) {
     rating: vendor.rating,
     total_sales_rwf: vendorTotals(vendor).sales,
     commission_percent: COMMISSION_PERCENT,
-    nationwide: { enabled: Boolean(state.nationwide[vendor.id]?.enabled ?? vendor.vendor_type === 'caterer'), default: vendor.vendor_type === 'caterer' },
+    nationwide: nationwideInfo(vendor),
     verification_documents: [],
     documents_reviewed_at: vendor.status === 'approved' ? vendor.created_at : null,
     created_at: vendor.created_at,
@@ -2332,13 +2332,15 @@ const adminRoutes = [
     admin(r);
     const vendor = findVendor(p.id) || fail(404, 'Vendor not found.');
     const decision = r.body.decision === 'approve' || r.body.decision === 'reject' ? r.body.decision : null;
-    if (decision && !vendor.vendor_type_request) fail(409, 'This vendor has no pending type change request.', 'NO_TYPE_REQUEST');
-    if (!decision && vendorTypeLocked(vendor)) {
-      fail(409, 'This kitchen is approved, so its type can only change when the vendor asks for it from their profile.', 'VENDOR_TYPE_LOCKED');
+    // Like the backend: an administrator only answers the kitchen's own request; any other
+    // change is proposed to the kitchen (POST /admin/vendors/:id/consent-requests).
+    if (!decision) fail(403, "A kitchen's type changes only with its agreement. Send the kitchen a request instead.", 'CONSENT_REQUIRED');
+    if (!vendor.vendor_type_request) fail(409, 'This vendor has no pending type change request.', 'NO_TYPE_REQUEST');
+    if (decision === 'approve') {
+      vendor.vendor_type = vendor.vendor_type_request.vendor_type;
+      closeOutdatedConsent(vendor.id, 'vendor_type', 'The kitchen type changed at its own request.');
     }
-    if (decision === 'approve') vendor.vendor_type = vendor.vendor_type_request.vendor_type;
-    if (r.body.vendor_type) vendor.vendor_type = r.body.vendor_type;
-    if (r.body.decision || r.body.vendor_type) vendor.vendor_type_request = null;
+    vendor.vendor_type_request = null;
     return { vendor: adminVendor(vendor) };
   }],
   ['POST', '/admin/vendors/:id/documents/review', (r, p) => {
@@ -2663,7 +2665,7 @@ function eventVendors(query, from) {
       if (!packages.length) return null;
       return {
         ...publicVendor(vendor, from),
-        nationwide: Boolean(state.nationwide[vendor.id]?.enabled),
+        nationwide: nationwideInfo(vendor).enabled,
         event: { packages, delivery_fee_ranges: offer.delivery_fee_ranges, delivery_details: offer.delivery_details },
       };
     })
@@ -2793,11 +2795,188 @@ function savedEventPackage(vendorId) {
   return { event_package: offer, options: eventPackageOptions };
 }
 
+/* ------------------------------ kitchen consent ----------------------------- */
+// Mirror of the backend's vendorConsentService: an administrator proposes a type or
+// invites to nationwide events, the kitchen accepts or rejects; nothing changes before.
+
+const CONSENT_EXPIRY_DAYS = 14;
+const consentRequests = () => (state.consentRequests ||= []);
+
+/** Like the backend's nationwideFor: on only with the kitchen's consent, or flagged legacy. */
+function nationwideInfo(vendor) {
+  const saved = state.nationwide[vendor.id] || {};
+  const byType = vendor.vendor_type === 'caterer';
+  const legacyOn = saved.enabled ?? byType;
+  const status = saved.consent?.status || (legacyOn ? 'legacy_unconfirmed' : 'not_given');
+  const source = status === 'opted_in' || status === 'opted_out' ? 'vendor' : status === 'legacy_unconfirmed' ? (saved.enabled != null ? 'admin' : 'type') : 'none';
+  return {
+    enabled: status === 'opted_in' || status === 'legacy_unconfirmed',
+    source,
+    by_type: byType,
+    consent: {
+      status,
+      needs_review: status === 'legacy_unconfirmed',
+      at: saved.consent?.at || null,
+      by: saved.consent?.by || null,
+      request_id: saved.consent?.request_id || null,
+    },
+  };
+}
+
+function setNationwideConsent(vendor, status, by, requestId = null) {
+  const current = state.nationwide[vendor.id] || {};
+  state.nationwide[vendor.id] = { ...current, consent: { status, at: nowIso(), by: by ? { type: by.type, name: by.name } : null, request_id: requestId } };
+}
+
+const consentLabel = (kind, value) => (kind === 'vendor_type' ? vendorTypeLabel(value) : value ? 'Taking part' : 'Not taking part');
+const consentEvent = (action, by, note = '') => ({ action, at: nowIso(), by, note });
+
+function expireConsentRequests() {
+  const now = Date.now();
+  consentRequests().forEach((req) => {
+    if (req.status === 'pending' && req.expires_at && new Date(req.expires_at).getTime() <= now) {
+      Object.assign(req, { status: 'expired', closed_reason: 'time_limit', result: { from: null, to: null } });
+      req.events.push(consentEvent('expired', { type: 'system', name: 'KitchenLink' }));
+    }
+  });
+}
+
+function closeOutdatedConsent(vendorId, kind, note) {
+  consentRequests()
+    .filter((req) => req.vendor_id === vendorId && req.kind === kind && req.status === 'pending')
+    .forEach((req) => {
+      Object.assign(req, { status: 'expired', closed_reason: 'outdated', result: { from: null, to: null } });
+      req.events.push(consentEvent('outdated', { type: 'system', name: 'KitchenLink' }, note));
+    });
+}
+
+function consentView(req, { forAdmin = false } = {}) {
+  return {
+    ...req,
+    ...(forAdmin ? { vendor_name: findVendor(req.vendor_id)?.name || '' } : {}),
+    current_label: consentLabel(req.kind, req.current_value),
+    proposed_label: consentLabel(req.kind, req.proposed_value),
+    result: req.status === 'pending' ? null : req.result,
+  };
+}
+
+const kitchenActor = (vendor) => ({ type: 'vendor', name: vendor.owner_name || vendor.name || 'Kitchen' });
+
+function adminConsentList(query) {
+  expireConsentRequests();
+  let rows = consentRequests();
+  const status = query.get('status');
+  const kind = query.get('kind');
+  const vendorId = query.get('vendor_id');
+  if (status) rows = rows.filter((req) => req.status === status);
+  if (kind) rows = rows.filter((req) => req.kind === kind);
+  if (vendorId) rows = rows.filter((req) => req.vendor_id === vendorId);
+  rows = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const { page, limit, total, slice } = paginate(rows, query, 30);
+  const needsReview = state.vendors
+    .filter((v) => nationwideInfo(v).consent.needs_review)
+    .map((v) => ({ vendor_id: v.id, name: v.name, vendor_type: v.vendor_type, source: nationwideInfo(v).source }));
+  return { requests: slice.map((req) => consentView(req, { forAdmin: true })), needs_review: needsReview, meta: { page, limit, total } };
+}
+
+function proposeConsent(r, vendor) {
+  const who = admin(r);
+  const kind = r.body.kind;
+  if (kind !== 'vendor_type' && kind !== 'nationwide') fail(400, 'kind must be vendor_type or nationwide.', 'VALIDATION_ERROR', { kind: 'expected one of: vendor_type, nationwide' });
+  const reason = String(r.body.reason || '').trim();
+  if (reason.length > 300) fail(400, 'The reason is too long.', 'VALIDATION_ERROR', { reason: 'at most 300 characters' });
+  const days = r.body.expires_in_days == null ? CONSENT_EXPIRY_DAYS : Number(r.body.expires_in_days);
+  if (!Number.isInteger(days) || days < 1 || days > 30) fail(400, 'Choose between 1 and 30 days.', 'VALIDATION_ERROR', { expires_in_days: 'between 1 and 30' });
+  expireConsentRequests();
+  let current;
+  let proposed;
+  if (kind === 'vendor_type') {
+    proposed = r.body.proposed_value;
+    if (!ALL_SELLER_TYPES.some((t) => t.code === proposed)) fail(400, 'Choose a vendor type.', 'VALIDATION_ERROR', { proposed_value: 'unknown vendor type' });
+    if (proposed === vendor.vendor_type) fail(400, 'The kitchen already has this type.', 'VALIDATION_ERROR', { proposed_value: 'same as the current type' });
+    if (serviceOfType(proposed) !== serviceOfVendor(vendor)) fail(400, 'A kitchen and a shop cannot switch into each other.', 'VALIDATION_ERROR', { proposed_value: 'different service' });
+    if (vendor.vendor_type_request) fail(409, 'The kitchen has asked for a type change itself. Approve or decline it first.', 'TYPE_REQUEST_PENDING');
+    current = vendor.vendor_type;
+  } else {
+    if (r.body.proposed_value !== true) fail(400, 'An invitation can only ask the kitchen to take part.', 'VALIDATION_ERROR', { proposed_value: 'must be true' });
+    const info = nationwideInfo(vendor);
+    if (info.consent.status === 'opted_in') fail(409, 'This kitchen already takes part in nationwide events.', 'ALREADY_OPTED_IN');
+    current = info.enabled;
+    proposed = true;
+  }
+  if (consentRequests().some((req) => req.vendor_id === vendor.id && req.kind === kind && req.status === 'pending')) {
+    fail(409, 'A request is already waiting for this kitchen. Withdraw it first.', 'CONSENT_REQUEST_PENDING');
+  }
+  const by = { type: 'admin', id: who.id || '', name: who.name || 'KitchenLink' };
+  const req = {
+    id: nextId('consent'),
+    vendor_id: vendor.id,
+    kind,
+    origin: 'admin',
+    current_value: current,
+    proposed_value: proposed,
+    reason,
+    requested_by: by,
+    created_at: nowIso(),
+    expires_at: new Date(Date.now() + days * 86400000).toISOString(),
+    status: 'pending',
+    closed_reason: null,
+    responded_at: null,
+    responded_by: null,
+    response_note: '',
+    result: null,
+    events: [consentEvent('created', by, reason)],
+  };
+  consentRequests().unshift(req);
+  notify(
+    `vendor:${vendor.id}`,
+    'account_update',
+    kind === 'vendor_type' ? 'KitchenLink suggests a new vendor type' : 'Invitation to nationwide events',
+    kind === 'vendor_type' ? `Change to ${vendorTypeLabel(proposed)}? Nothing changes unless you accept.` : 'Taking part is optional. Nothing changes unless you accept.',
+  );
+  return { request: consentView(req, { forAdmin: true }) };
+}
+
+function respondConsent(r, p, decision) {
+  const vendor = me.vendor(r);
+  expireConsentRequests();
+  const req = consentRequests().find((x) => x.id === p.id && x.vendor_id === vendor.id) || fail(404, 'This request was not found.', 'CONSENT_REQUEST_NOT_FOUND');
+  if (req.status !== 'pending') {
+    if (req.closed_reason === 'outdated') fail(409, 'This request no longer matches your kitchen and was closed.', 'CONSENT_REQUEST_OUTDATED');
+    if (req.status === 'expired') fail(409, 'This request has expired.', 'CONSENT_REQUEST_EXPIRED');
+    fail(409, 'This request has already been answered or withdrawn.', 'CONSENT_REQUEST_CLOSED');
+  }
+  if (req.kind === 'vendor_type' && decision === 'accept' && vendor.vendor_type !== req.current_value) {
+    closeOutdatedConsent(vendor.id, 'vendor_type', 'The kitchen type changed since the request.');
+    fail(409, 'This request no longer matches your kitchen and was closed.', 'CONSENT_REQUEST_OUTDATED');
+  }
+  const note = String(r.body.note || '').trim().slice(0, 300);
+  const by = kitchenActor(vendor);
+  const accepted = decision === 'accept';
+  Object.assign(req, {
+    status: accepted ? 'accepted' : 'rejected',
+    responded_at: nowIso(),
+    responded_by: by,
+    response_note: note,
+    result: accepted ? { from: req.current_value, to: req.proposed_value } : { from: req.current_value, to: req.current_value },
+  });
+  req.events.push(consentEvent(accepted ? 'accepted' : 'rejected', by, note));
+  if (req.kind === 'vendor_type' && accepted) vendor.vendor_type = req.proposed_value;
+  if (req.kind === 'nationwide') {
+    const wasLegacy = nationwideInfo(vendor).consent.status === 'legacy_unconfirmed';
+    if (accepted) setNationwideConsent(vendor, 'opted_in', by, req.id);
+    else if (wasLegacy) setNationwideConsent(vendor, 'opted_out', by, req.id);
+  }
+  notify('admin', 'vendor_consent', accepted ? `${vendor.name} accepted a request` : `${vendor.name} rejected a request`, `${consentLabel(req.kind, req.current_value)} → ${consentLabel(req.kind, req.proposed_value)}`);
+  return { request: consentView(req), vendor_type: vendor.vendor_type, nationwide: nationwideInfo(vendor) };
+}
+
 function nationwideView(vendor) {
   const saved = state.nationwide[vendor.id] || {};
+  const info = nationwideInfo(vendor);
   return {
     nationwide: {
-      enabled: saved.enabled ?? vendor.vendor_type === 'caterer',
+      ...info,
       platform_delivery_max_km: state.settings.dispatch.platform_delivery_max_km,
       travel_base_fee_rwf: saved.travel_base_fee_rwf ?? 0,
       travel_per_km_rwf: saved.travel_per_km_rwf ?? 0,
@@ -2941,9 +3120,40 @@ const extraVendorRoutes = [
     return savedEventPackage(vendor.id);
   }],
   ['GET', '/vendor/nationwide', (r) => nationwideView(me.vendor(r))],
+  ['POST', '/vendor/nationwide/withdraw', (r) => {
+    const vendor = me.vendor(r);
+    if (!nationwideInfo(vendor).enabled) fail(409, 'Your kitchen is not taking part in nationwide events.', 'NOT_PARTICIPATING');
+    const by = kitchenActor(vendor);
+    const note = String(r.body.note || '').trim().slice(0, 300);
+    const record = {
+      id: nextId('consent'), vendor_id: vendor.id, kind: 'nationwide', origin: 'vendor',
+      current_value: true, proposed_value: false, reason: note, requested_by: by,
+      created_at: nowIso(), expires_at: null, status: 'withdrawn', closed_reason: 'consent_withdrawn',
+      responded_at: nowIso(), responded_by: by, response_note: note, result: { from: true, to: false },
+      events: [consentEvent('consent_withdrawn', by, note)],
+    };
+    consentRequests().unshift(record);
+    setNationwideConsent(vendor, 'opted_out', by, record.id);
+    closeOutdatedConsent(vendor.id, 'nationwide', 'The kitchen stopped taking part.');
+    notify('admin', 'vendor_consent', `${vendor.name} stopped taking nationwide orders`, 'Existing orders are kept.');
+    return { request: consentView(record), nationwide: nationwideInfo(vendor) };
+  }],
+  ['GET', '/vendor/consent-requests', (r) => {
+    const vendor = me.vendor(r);
+    expireConsentRequests();
+    const kind = r.query.get('kind');
+    const items = consentRequests()
+      .filter((req) => req.vendor_id === vendor.id && (!kind || req.kind === kind))
+      .slice(0, 50)
+      .map((req) => consentView(req));
+    return { pending: items.filter((req) => req.status === 'pending'), history: items.filter((req) => req.status !== 'pending') };
+  }],
+  ['POST', '/vendor/consent-requests/:id/accept', (r, p) => respondConsent(r, p, 'accept')],
+  ['POST', '/vendor/consent-requests/:id/reject', (r, p) => respondConsent(r, p, 'reject')],
   ['PUT', '/vendor/nationwide', (r) => {
     const vendor = me.vendor(r);
-    const current = state.nationwide[vendor.id] || { enabled: vendor.vendor_type === 'caterer' };
+    // Only the travel fees: taking part changes through consent (accept, or withdraw below).
+    const current = state.nationwide[vendor.id] || {};
     state.nationwide[vendor.id] = {
       ...current,
       travel_base_fee_rwf: Number(r.body.travel_base_fee_rwf) || 0,
@@ -3868,10 +4078,34 @@ const extraAdminRoutes = [
   }],
   ['PATCH', '/admin/vendors/:id/nationwide', (r, p) => {
     admin(r);
+    findVendor(p.id) || fail(404, 'Vendor not found.');
+    fail(403, 'Taking part in nationwide events is up to the kitchen. Send it an invitation instead.', 'CONSENT_REQUIRED');
+  }],
+  ['GET', '/admin/consent-requests', (r) => {
+    admin(r);
+    return adminConsentList(r.query);
+  }],
+  ['POST', '/admin/consent-requests/:id/withdraw', (r, p) => {
+    const who = admin(r);
+    expireConsentRequests();
+    const req = consentRequests().find((x) => x.id === p.id) || fail(404, 'This request was not found.', 'CONSENT_REQUEST_NOT_FOUND');
+    if (req.status !== 'pending') fail(409, 'This request has already been answered or closed.', 'CONSENT_REQUEST_CLOSED');
+    const by = { type: 'admin', id: who.id || '', name: who.name || 'KitchenLink' };
+    Object.assign(req, { status: 'withdrawn', closed_reason: 'cancelled', result: { from: null, to: null } });
+    req.events.push(consentEvent('withdrawn', by, String(r.body.note || '').trim().slice(0, 300)));
+    notify(`vendor:${req.vendor_id}`, 'account_update', 'A request was withdrawn', 'KitchenLink withdrew its request. Nothing changed.');
+    return { request: consentView(req, { forAdmin: true }) };
+  }],
+  ['GET', '/admin/vendors/:id/consent-requests', (r, p) => {
+    admin(r);
+    findVendor(p.id) || fail(404, 'Vendor not found.');
+    const query = new URLSearchParams(r.query);
+    query.set('vendor_id', p.id);
+    return adminConsentList(query);
+  }],
+  ['POST', '/admin/vendors/:id/consent-requests', (r, p) => {
     const vendor = findVendor(p.id) || fail(404, 'Vendor not found.');
-    const current = state.nationwide[vendor.id] || {};
-    state.nationwide[vendor.id] = { ...current, enabled: r.body.enabled ?? vendor.vendor_type === 'caterer' };
-    return { vendor: adminVendor(vendor) };
+    return proposeConsent(r, vendor);
   }],
 ];
 

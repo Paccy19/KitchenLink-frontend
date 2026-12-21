@@ -23,6 +23,7 @@ import NotificationPopups from '../common/NotificationPopups';
 const TYPE_META = {
   vendor_application: { icon: Store, tone: 'bg-amber-50 text-amber-600' },
   vendor_type_request: { icon: Shapes, tone: 'bg-orange-50 text-orange-600' },
+  vendor_consent: { icon: Shapes, tone: 'bg-violet-50 text-violet-600' },
   category_added: { icon: Shapes, tone: 'bg-amber-50 text-amber-600' },
   driver_application: { icon: Bike, tone: 'bg-sky-50 text-sky-600' },
   complaint_opened: { icon: MessageSquareWarning, tone: 'bg-rose-50 text-rose-600' },
@@ -39,6 +40,7 @@ const TYPE_META = {
 const FALLBACK_LINK = {
   vendor_application: '/admin-dashboard/vendors',
   vendor_type_request: '/admin-dashboard/vendors',
+  vendor_consent: '/admin-dashboard/vendors',
   category_added: '/admin-dashboard/categories',
   driver_application: '/admin-dashboard/drivers',
   complaint_opened: '/admin-dashboard/complaints',

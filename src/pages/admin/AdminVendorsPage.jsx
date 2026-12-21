@@ -37,6 +37,7 @@ import VendorTypeBadge from '../../components/common/VendorTypeBadge';
 import VendorTypeFilter from '../../components/common/VendorTypeFilter';
 import FadeImage from '../../components/common/FadeImage';
 import { ALL_SELLER_TYPES as VENDOR_TYPES, getVendorType } from '../../data/vendorTypes';
+import { ConsentHistoryAdmin, ConsentReviewList, NationwideAdmin, VendorTypeAdmin, useVendorConsent } from '../../components/admin-dashboard/VendorConsentAdmin';
 
 const EMPTY = { items: [], total: 0, page: 1, limit: 20 };
 
@@ -46,7 +47,6 @@ export default function AdminVendorsPage() {
   // Vendor type filter (codes) and whether the table is grouped by type.
   const [vendorTypes, setVendorTypes] = useState([]);
   const [groupByType, setGroupByType] = useState(false);
-  const [newType, setNewType] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState(null);
@@ -98,30 +98,17 @@ export default function AdminVendorsPage() {
     },
   });
 
+  // The vendor's own type request: approve or decline (a type is never set directly).
   const typeMutation = useMutation({
     mutationFn: (body) => adminApi.setVendorType(detailId, body),
     onSuccess: (_result, body) => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'vendors'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'vendor'] });
-      setNewType('');
-      setToast(
-        body.decision === 'reject'
-          ? 'Type change request declined.'
-          : body.decision === 'approve'
-            ? 'Type change approved.'
-            : 'Vendor type updated.',
-      );
+      setToast(body.decision === 'reject' ? 'Type change request declined.' : 'Type change approved.');
     },
   });
-
-  const nationwideMutation = useMutation({
-    mutationFn: (enabled) => adminApi.setVendorNationwide(detailId, enabled),
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'vendors'] });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'vendor'] });
-      setToast(result.vendor?.nationwide?.enabled ? 'Nationwide orders switched on.' : 'Nationwide orders switched off.');
-    },
-  });
+  // Changes that need the kitchen's consent (type proposals, nationwide invitations).
+  const consentQuery = useVendorConsent(detailId);
 
   const reviewMutation = useMutation({
     mutationFn: () => adminApi.reviewVendorDocuments(detailId),
@@ -195,6 +182,8 @@ export default function AdminVendorsPage() {
           {toast}
         </div>
       )}
+
+      <ConsentReviewList onOpen={setDetailId} />
 
       {counts && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -294,6 +283,7 @@ export default function AdminVendorsPage() {
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       <VendorTypeBadge type={vendor.vendor_type} size="xs" />
                       {vendor.nationwide?.enabled && <Badge tone="violet">Nationwide</Badge>}
+                      {vendor.nationwide?.consent?.needs_review && <Badge tone="amber">Consent to review</Badge>}
                       {vendor.vendor_type_request && (
                         <Badge tone="amber">Wants {vendor.vendor_type_request.vendor_type_label}</Badge>
                       )}
@@ -372,14 +362,11 @@ export default function AdminVendorsPage() {
               <Info label="Phone" value={detailQuery.data.vendor.phone || '—'} />
             </div>
 
-            <VendorTypeAdmin
-              vendor={detailQuery.data.vendor}
-              newType={newType}
-              setNewType={setNewType}
-              mutation={typeMutation}
-            />
+            <VendorTypeAdmin vendor={detailQuery.data.vendor} typeMutation={typeMutation} consent={consentQuery} onDone={setToast} />
 
-            <NationwideAdmin vendor={detailQuery.data.vendor} mutation={nationwideMutation} />
+            <NationwideAdmin vendor={detailQuery.data.vendor} consent={consentQuery} onDone={setToast} />
+
+            <ConsentHistoryAdmin consent={consentQuery} />
 
             <KitchenLocation vendor={detailQuery.data.vendor} />
 
@@ -565,115 +552,6 @@ function KitchenLocation({ vendor }) {
       {hasCoords && (
         <LiveRouteMap kitchen={{ lat, lng, label: vendor.name }} className="h-56 !rounded-none" />
       )}
-    </div>
-  );
-}
-
-/**
- * Vendor type in the detail view: answer the vendor's change request, or set
- * the type directly while the application is still being reviewed. Once the
- * kitchen is approved (`vendor_type_locked`), the type only changes through
- * the vendor's own request. The vendor is told either way.
- */
-function VendorTypeAdmin({ vendor, newType, setNewType, mutation }) {
-  const request = vendor.vendor_type_request;
-  const locked = Boolean(vendor.vendor_type_locked);
-  return (
-    <div className="rounded-2xl border border-stone-200 px-4 py-3 space-y-3">
-      <p className="text-xs font-black uppercase tracking-wider text-stone-400">Vendor type</p>
-      {request && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 space-y-2">
-          <p className="text-xs font-semibold text-amber-900 flex flex-wrap items-center gap-1.5">
-            Asked to change from <VendorTypeBadge type={vendor.vendor_type} size="xs" /> to{' '}
-            <VendorTypeBadge type={request.vendor_type} size="xs" />
-            {request.requested_at ? <span className="text-amber-800">· {formatDate(request.requested_at)}</span> : null}
-          </p>
-          {request.reason && <p className="text-xs text-amber-800">“{request.reason}”</p>}
-          <Can permission="vendors:write">
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={mutation.isPending} onClick={() => mutation.mutate({ decision: 'approve' })}>
-                Approve change
-              </Button>
-              <Button size="sm" variant="secondary" disabled={mutation.isPending} onClick={() => mutation.mutate({ decision: 'reject' })}>
-                Decline
-              </Button>
-            </div>
-          </Can>
-        </div>
-      )}
-      {locked && !request && (
-        <p className="text-xs text-stone-500 flex flex-wrap items-center gap-1.5">
-          <VendorTypeBadge type={vendor.vendor_type} size="xs" />
-          This kitchen is approved, so its type only changes when the vendor asks for it from their profile.
-        </p>
-      )}
-      {!locked && (
-      <Can permission="vendors:write">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={newType} onChange={(event) => setNewType(event.target.value)} className="max-w-xs">
-            <option value="">Change type to…</option>
-            {VENDOR_TYPES.filter((type) => type.code !== getVendorType(vendor.vendor_type).code).map((type) => (
-              <option key={type.code} value={type.code}>
-                {type.label}
-              </option>
-            ))}
-          </Select>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!newType || mutation.isPending}
-            onClick={() => mutation.mutate({ vendor_type: newType })}
-          >
-            {mutation.isPending ? 'Saving…' : 'Save type'}
-          </Button>
-        </div>
-      </Can>
-      )}
-      {mutation.isError && <ErrorNote error={mutation.error} />}
-    </div>
-  );
-}
-
-/**
- * Nationwide events: the kitchen takes orders anywhere in Rwanda and brings
- * orders beyond the delivery workers' range itself. Caterers are on by type;
- * the admin can switch any kitchen on or off, or go back to the type default.
- */
-function NationwideAdmin({ vendor, mutation }) {
-  const nationwide = vendor.nationwide || {};
-  const choice = nationwide.source === 'admin' ? (nationwide.enabled ? 'on' : 'off') : 'default';
-  const options = [
-    { value: 'default', label: `Type default (${nationwide.by_type ? 'on' : 'off'})`, enabled: null },
-    { value: 'on', label: 'On', enabled: true },
-    { value: 'off', label: 'Off', enabled: false },
-  ];
-  return (
-    <div className="rounded-2xl border border-stone-200 px-4 py-3 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-black uppercase tracking-wider text-stone-400">Nationwide events</p>
-        <Badge tone={nationwide.enabled ? 'violet' : 'slate'}>{nationwide.enabled ? 'On' : 'Off'}</Badge>
-      </div>
-      <p className="text-xs text-stone-500">
-        Takes orders anywhere in Rwanda. Orders beyond the delivery workers' range are brought by the kitchen itself, for its travel fee
-        ({Number(nationwide.travel_base_fee_rwf || 0).toLocaleString()} RWF + {Number(nationwide.travel_per_km_rwf || 0).toLocaleString()} RWF/km).
-        Caterers are on by default.
-      </p>
-      <Can permission="vendors:write">
-        <div className="flex flex-wrap gap-2">
-          {options.map((option) => (
-            <Button
-              key={option.value}
-              size="sm"
-              variant={choice === option.value ? 'primary' : 'secondary'}
-              disabled={mutation.isPending || choice === option.value}
-              onClick={() => mutation.mutate(option.enabled)}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
-      </Can>
-      {mutation.isError && <ErrorNote error={mutation.error} />}
     </div>
   );
 }
