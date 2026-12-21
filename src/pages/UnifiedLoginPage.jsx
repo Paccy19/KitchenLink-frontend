@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useVendor } from '../context/VendorContext';
 import { useDriver } from '../context/DriverContext';
 import { useAdmin } from '../context/AdminContext';
+import { ForgotPasswordForm, PasswordLoginForm, RecoveryCodeNotice } from '../components/auth/PasswordSignIn';
 import { IDENTIFIER_ERROR, IDENTIFIER_MAX_LENGTH, IDENTIFIER_PLACEHOLDER, isValidIdentifier, looksLikeEmail, sanitizeIdentifierInput } from '../utils/validation';
 
 const ROLE_OPTIONS = [
@@ -35,13 +36,28 @@ export default function UnifiedLoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // 'staff': a kitchen employee with the username and password their kitchen gave them.
+  // 'password': a customer's username (or phone) and password; 'forgot': the ways back in.
   const [mode, setMode] = useState('code');
+  // A recovery code to show once before going on (after a recovery or a first reset).
+  const [recoveryCode, setRecoveryCode] = useState('');
   // A number we don't know yet: this page creates the customer account (no separate sign-up page).
   const [isNew, setIsNew] = useState(false);
   const [name, setName] = useState('');
-  const afterCustomerSignIn = () => {
+  const afterCustomerSignIn = (result) => {
     const from = location.state?.from?.pathname;
-    navigate(from && from !== '/login' && from !== '/signup' ? from : '/', { replace: true });
+    // My Neighbour accounts start in My Neighbour.
+    const home = result?.customer?.home_app === 'neighbour' ? '/neighbour' : '/';
+    navigate(from && from !== '/login' && from !== '/signup' ? from : home, { replace: true });
+  };
+  const [signedInResult, setSignedInResult] = useState(null);
+  const acceptPasswordSession = (result) => {
+    acceptUnifiedCustomerSession(result);
+    if (result.recovery_code) {
+      setSignedInResult(result);
+      setRecoveryCode(result.recovery_code);
+      return;
+    }
+    afterCustomerSignIn(result);
   };
 
   useEffect(() => {
@@ -155,8 +171,9 @@ export default function UnifiedLoginPage() {
     setError('');
     try {
       if (isNew) {
-        acceptUnifiedCustomerSession(await verifyNewCustomerOtp(pendingIdentifier, code, name.trim()));
-        afterCustomerSignIn();
+        const created = await verifyNewCustomerOtp(pendingIdentifier, code, name.trim());
+        acceptUnifiedCustomerSession(created);
+        afterCustomerSignIn(created);
         return;
       }
       const result = await verifyUnifiedLoginOtp(pendingIdentifier, code, role);
@@ -172,7 +189,7 @@ export default function UnifiedLoginPage() {
 
       if (result.role === 'customer') {
         acceptUnifiedCustomerSession(result);
-        afterCustomerSignIn();
+        afterCustomerSignIn(result);
       } else if (result.role === 'vendor') {
         acceptVendorSession(result);
         navigate('/vendor-dashboard', { replace: true });
@@ -221,7 +238,13 @@ export default function UnifiedLoginPage() {
           </p>
         </div>
 
-        {mode === 'staff' ? (
+        {recoveryCode ? (
+          <RecoveryCodeNotice code={recoveryCode} onDone={() => afterCustomerSignIn(signedInResult)} />
+        ) : mode === 'password' ? (
+          <PasswordLoginForm onSignedIn={acceptPasswordSession} onForgot={() => { setMode('forgot'); setError(''); }} />
+        ) : mode === 'forgot' ? (
+          <ForgotPasswordForm onSignedIn={acceptPasswordSession} onBack={() => setMode('password')} />
+        ) : mode === 'staff' ? (
           <StaffLoginForm
             onSignedIn={(result) => {
               acceptVendorSession(result);
@@ -398,20 +421,36 @@ export default function UnifiedLoginPage() {
         </form>
         )}
 
-        <div className="mt-4 text-center">
-          <button
-            type="button"
-            onClick={() => {
-              setMode((m) => (m === 'staff' ? 'code' : 'staff'));
-              setError('');
-            }}
-            className="text-xs font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2"
-          >
-            {mode === 'staff' ? 'Sign in with a phone number or email instead' : 'Kitchen team member? Sign in with your username'}
-          </button>
-        </div>
+        {!recoveryCode && (
+          <div className="mt-4 flex flex-col items-center gap-2 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setMode((m) => (m === 'password' || m === 'forgot' ? 'code' : 'password'));
+                setError('');
+              }}
+              className="text-xs font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2"
+            >
+              {mode === 'password' || mode === 'forgot' ? 'Sign in with a code instead' : 'Sign in with your username and password'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode((m) => (m === 'staff' ? 'code' : 'staff'));
+                setError('');
+              }}
+              className="text-xs font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2"
+            >
+              {mode === 'staff' ? 'Sign in with a phone number or email instead' : 'Kitchen team member? Sign in with your username'}
+            </button>
+          </div>
+        )}
 
         <p className="mt-5 text-center text-xs text-stone-500">
+          Can you offer a service like plumbing or repairs?{' '}
+          <Link to="/neighbour/join" className="font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2">Create a My Neighbour account</Link>
+        </p>
+        <p className="mt-3 text-center text-xs text-stone-500">
           <Link to="/join" className="font-bold text-[#542813] hover:text-[#2b1206] underline underline-offset-2">Join KitchenLink</Link>
         </p>
       </div>

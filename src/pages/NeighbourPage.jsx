@@ -11,7 +11,11 @@ import {
   ExternalLink,
   FileText,
   Flag,
+  ImagePlus,
+  Info,
+  LogOut,
   Loader2,
+  Megaphone,
   MessageCircle,
   MoreVertical,
   Paperclip,
@@ -19,8 +23,11 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  Trash2,
+  UserMinus,
   UserPlus,
   Users,
+  Wrench,
   X,
 } from 'lucide-react';
 import { neighbourApi, neighbourToken } from '../api/neighbourApi';
@@ -34,16 +41,20 @@ import { useLanguage } from '../i18n/LanguageContext';
  */
 const MAX_LENGTH = 1000;
 const MAX_FILE_MB = 10;
-const FILE_TYPES = 'image/jpeg,image/png,image/webp,application/pdf';
+const MAX_VIDEO_MB = 25;
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', ...VIDEO_TYPES].join(',');
+const POST_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', ...VIDEO_TYPES].join(',');
 const CATEGORIES = [
   { key: '', label: 'All' },
   { key: 'direct', label: 'People' },
+  { key: 'group', label: 'Groups' },
   { key: 'order', label: 'Kitchens' },
   { key: 'event', label: 'Big events' },
   { key: 'taxi', label: 'Taxi' },
   { key: 'support', label: 'Support' },
 ];
-const CATEGORY_LABEL = { direct: 'Person', order: 'Kitchen', event: 'Big event', taxi: 'Taxi', support: 'Support' };
+const CATEGORY_LABEL = { direct: 'Person', group: 'Group', order: 'Kitchen', event: 'Big event', taxi: 'Taxi', support: 'Support' };
 const REASONS = [
   { key: 'spam', label: 'Spam' },
   { key: 'harassment', label: 'Harassment or bullying' },
@@ -68,10 +79,20 @@ const timeLabel = (iso) => {
   return date.toLocaleDateString([], { day: 'numeric', month: 'short' });
 };
 
-function Avatar({ name, online, size = 'w-10 h-10' }) {
+/** A photo, video or PDF that needs the sign-in token: checks the size and type before upload. */
+const checkMedia = (file, t, { allowPdf = true } = {}) => {
+  const isVideo = VIDEO_TYPES.includes(file.type);
+  const allowed = (allowPdf ? FILE_TYPES : POST_MEDIA_TYPES).split(',');
+  if (!allowed.includes(file.type)) return allowPdf ? t('Send a photo (JPG, PNG, WebP), a short video (MP4, WebM, MOV) or a PDF.') : t('Add a photo (JPG, PNG, WebP) or a short video (MP4, WebM, MOV).');
+  if (isVideo && file.size > MAX_VIDEO_MB * 1024 * 1024) return t('Videos can be at most 25 MB.');
+  if (!isVideo && file.size > MAX_FILE_MB * 1024 * 1024) return t('Files can be at most 10 MB.');
+  return '';
+};
+
+function Avatar({ name, online, size = 'w-10 h-10', group = false }) {
   return (
-    <span className={`relative ${size} flex-shrink-0 rounded-full bg-[#542813] text-white text-xs font-black flex items-center justify-center`}>
-      {initials(name)}
+    <span className={`relative ${size} flex-shrink-0 rounded-full ${group ? 'bg-[#8a5332]' : 'bg-[#542813]'} text-white text-xs font-black flex items-center justify-center`}>
+      {group ? <Users className="w-4 h-4" /> : initials(name)}
       {online && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" aria-label="Online" />}
     </span>
   );
@@ -81,7 +102,7 @@ export default function NeighbourPage() {
   const [params, setParams] = useSearchParams();
   const selected = params.get('c') || '';
   const signedIn = Boolean(neighbourToken());
-  const [panel, setPanel] = useState(null); // 'find' | 'settings' | null
+  const [panel, setPanel] = useState(null); // 'find' | 'settings' | 'newgroup' | 'groupinfo' | null
   // The list on the left: your chats, or everyone on KitchenLink to pick from.
   const [tab, setTab] = useState('chats');
   const autoSwitched = useRef(false);
@@ -118,14 +139,18 @@ export default function NeighbourPage() {
       <div className="bg-white sm:rounded-3xl sm:border border-stone-200 overflow-hidden flex h-[calc(100dvh-128px-env(safe-area-inset-bottom))] sm:h-[calc(100dvh-210px)] lg:h-[calc(100dvh-140px)] min-h-[420px]">
         <aside className={`${selected || panel ? 'hidden md:flex' : 'flex'} w-full md:w-[360px] flex-col border-r border-stone-100 min-w-0`}>
           <div className="flex gap-1 p-2 border-b border-stone-100" role="tablist" aria-label="My Neighbour">
-            {[['chats', 'Chats', MessageCircle], ['people', 'Everyone', Users]].map(([key, label, Icon]) => (
-              <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { autoSwitched.current = true; setTab(key); }} className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-bold ${tab === key ? 'bg-[#542813] text-white' : 'text-stone-600 hover:bg-stone-100'}`}>
-                <Icon className="w-4 h-4" /> {label}
+            {[['chats', 'Chats', MessageCircle], ['people', 'Everyone', Users], ['groups', 'Groups', Users], ['posts', 'Posts', Megaphone]].map(([key, label, Icon]) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { autoSwitched.current = true; setTab(key); }} className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1 px-1 py-2 rounded-xl text-xs font-bold ${tab === key ? 'bg-[#542813] text-white' : 'text-stone-600 hover:bg-stone-100'}`}>
+                <Icon className="w-4 h-4 flex-shrink-0" /> <span className="truncate">{label}</span>
               </button>
             ))}
           </div>
           {tab === 'people' ? (
             <FindPeople embedded onOpened={select} />
+          ) : tab === 'groups' ? (
+            <GroupsList selected={selected} onSelect={select} onNew={() => setPanel('newgroup')} />
+          ) : tab === 'posts' ? (
+            <PostsFeed onOpened={select} />
           ) : (
             <Inbox selected={selected} onSelect={select} onFind={() => setTab('people')} onSettings={() => setPanel('settings')} onEmpty={onInboxEmpty} />
           )}
@@ -135,8 +160,24 @@ export default function NeighbourPage() {
             <FindPeople onClose={() => setPanel(null)} onOpened={select} />
           ) : panel === 'settings' ? (
             <NeighbourSettings onClose={() => setPanel(null)} />
+          ) : panel === 'newgroup' ? (
+            <NewGroup onClose={() => setPanel(null)} onCreated={(id) => { setTab('groups'); select(id); }} />
+          ) : panel === 'groupinfo' && selected ? (
+            <GroupInfo id={selected} onClose={() => setPanel(null)} onLeft={() => { setPanel(null); select(''); }} />
           ) : selected ? (
-            <Conversation key={selected} id={selected} onBack={() => select('')} />
+            <Conversation key={selected} id={selected} onBack={() => select('')} onGroupInfo={() => setPanel('groupinfo')} />
+          ) : tab === 'posts' ? (
+            // Wide screens: people offering a service beside the posts.
+            <FindPeople embedded providers onOpened={select} />
+          ) : tab === 'groups' ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+              <Users className="w-10 h-10 text-stone-300" />
+              <p className="mt-3 font-bold text-gray-900">Groups</p>
+              <p className="text-sm text-stone-500 mt-1">Make a group for your street, family or work and talk together.</p>
+              <button type="button" onClick={() => setPanel('newgroup')} className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#542813] text-white text-sm font-bold">
+                <UserPlus className="w-4 h-4" /> New group
+              </button>
+            </div>
           ) : tab === 'chats' ? (
             // Wide screens: everyone on KitchenLink beside your chats.
             <FindPeople embedded onOpened={select} />
@@ -161,13 +202,16 @@ function Inbox({ selected, onSelect, onFind, onSettings, onEmpty }) {
   const [category, setCategory] = useState('');
   const [q, setQ] = useState('');
   const navigate = useNavigate();
+  // "Other services" lists people offering a service instead of conversations.
+  const services = filter === 'services';
   const query = useQuery({
     queryKey: ['neighbour', 'inbox', filter, category, q],
     queryFn: () => neighbourApi.inbox({ filter, category: category || undefined, q: q.trim() || undefined }),
     refetchInterval: 10000,
+    enabled: !services,
   });
   const items = query.data?.conversations || [];
-  const noChatsAtAll = query.isSuccess && items.length === 0 && filter === 'all' && !category && !q.trim();
+  const noChatsAtAll = !services && query.isSuccess && items.length === 0 && filter === 'all' && !category && !q.trim();
   useEffect(() => {
     if (noChatsAtAll) onEmpty?.();
   }, [noChatsAtAll, onEmpty]);
@@ -189,24 +233,29 @@ function Inbox({ selected, onSelect, onFind, onSettings, onEmpty }) {
             </button>
           </div>
         </div>
-        <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 focus-within:border-[#542813]">
-          <Search className="w-4 h-4 text-stone-400" />
-          <input value={q} onChange={(event) => setQ(event.target.value.slice(0, 60))} placeholder="Search conversations" aria-label="Search conversations" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
-        </label>
+        {!services && (
+          <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 focus-within:border-[#542813]">
+            <Search className="w-4 h-4 text-stone-400" />
+            <input value={q} onChange={(event) => setQ(event.target.value.slice(0, 60))} placeholder="Search conversations" aria-label="Search conversations" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
+          </label>
+        )}
         <div className="flex flex-wrap gap-1.5">
-          {[['all', 'All'], ['unread', 'Unread'], ['archived', 'Archived']].map(([key, label]) => (
-            <button key={key} type="button" onClick={() => setFilter(key)} className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${filter === key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-600'}`}>
-              {label}
+          {[['all', 'All'], ['unread', 'Unread'], ['archived', 'Archived'], ['services', 'Other services']].map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setFilter(key)} className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${filter === key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-600'}`}>
+              {key === 'services' && <Wrench className="w-3 h-3" />}{label}
             </button>
           ))}
-          <span className="basis-full h-0" aria-hidden="true" />
-          {CATEGORIES.map((c) => (
+          {!services && <span className="basis-full h-0" aria-hidden="true" />}
+          {!services && CATEGORIES.map((c) => (
             <button key={c.key || 'all-cat'} type="button" onClick={() => setCategory(c.key)} className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${category === c.key ? 'bg-[#8a5332] text-white' : 'bg-stone-50 text-stone-500 border border-stone-200'}`}>
               {c.label}
             </button>
           ))}
         </div>
       </div>
+      {services ? (
+        <FindPeople embedded providers onOpened={onSelect} />
+      ) : (
       <div className="flex-1 overflow-y-auto">
         {query.isLoading ? (
           <p className="p-6 text-sm text-stone-400">Loading…</p>
@@ -227,7 +276,7 @@ function Inbox({ selected, onSelect, onFind, onSettings, onEmpty }) {
                   onClick={() => (item.read_only ? navigate(item.open_url) : onSelect(item.id))}
                   className={`w-full text-left px-4 py-3 flex items-center gap-3 border-b border-stone-50 hover:bg-stone-50 ${selected === item.id ? 'bg-[#fbf6ee]' : ''}`}
                 >
-                  <Avatar name={item.title} online={item.with?.online} />
+                  <Avatar name={item.title} online={item.with?.online} group={item.category === 'group'} />
                   <span className="flex-1 min-w-0">
                     <span className="flex items-center gap-2">
                       <span className={`truncate text-sm ${item.unread_count ? 'font-black text-gray-900' : 'font-bold text-gray-800'}`} data-no-translate>{item.title}</span>
@@ -252,11 +301,26 @@ function Inbox({ selected, onSelect, onFind, onSettings, onEmpty }) {
           </ul>
         )}
       </div>
+      )}
     </>
   );
 }
 
-function FindPeople({ onClose, onOpened, embedded = false }) {
+/** Services someone offers, as small tags. */
+function ServiceTags({ services }) {
+  if (!services?.length) return null;
+  return (
+    <span className="flex flex-wrap gap-1 mt-1">
+      {services.map((service) => (
+        <span key={service} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fbf3e8] text-[#8a5332] text-[10px] font-bold" data-no-translate>
+          <Wrench className="w-2.5 h-2.5" /> {service}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function FindPeople({ onClose, onOpened, embedded = false, providers = false }) {
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
@@ -269,9 +333,10 @@ function FindPeople({ onClose, onOpened, embedded = false }) {
     return () => clearTimeout(timer);
   }, [q]);
   const query = useQuery({
-    queryKey: ['neighbour', 'people', term, page],
+    queryKey: ['neighbour', 'people', providers ? 'providers' : 'all', term, page],
     // No name typed: everyone who can be found, most recently active first.
-    queryFn: () => neighbourApi.searchPeople({ q: term || undefined, page }),
+    // `providers`: only people offering a service ("Other services").
+    queryFn: () => neighbourApi.searchPeople({ q: term || undefined, page, provides: providers ? 1 : undefined }),
     enabled: term.replace(/^@/, '').length !== 1,
     placeholderData: (previous) => previous,
   });
@@ -291,15 +356,20 @@ function FindPeople({ onClose, onOpened, embedded = false }) {
         </div>
       )}
       <div className="p-4 space-y-2">
-        {embedded && (
+        {embedded && (providers ? (
+          <div>
+            <h2 className="font-black text-gray-900">Other services</h2>
+            <p className="text-xs text-stone-500">People who offer a service, like plumbing or repairs. Search by service or name.</p>
+          </div>
+        ) : (
           <div>
             <h2 className="font-black text-gray-900">Everyone on KitchenLink</h2>
             <p className="text-xs text-stone-500">Pick anyone and send a message. Recently active people first.</p>
           </div>
-        )}
+        ))}
         <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 focus-within:border-[#542813]">
           <Search className="w-4 h-4 text-stone-400" />
-          <input autoFocus={!embedded} value={q} onChange={(event) => setQ(event.target.value.slice(0, 40))} placeholder="Name or @username" aria-label="Name or username" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
+          <input autoFocus={!embedded} value={q} onChange={(event) => setQ(event.target.value.slice(0, 40))} placeholder={providers ? 'Service or name, e.g. plumber' : 'Name or @username'} aria-label={providers ? 'Service or name' : 'Name or username'} className="flex-1 bg-transparent outline-none text-sm min-w-0" />
         </label>
         <p className="text-[11px] text-stone-500 flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> Phone numbers and emails are never shown.</p>
         {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
@@ -312,7 +382,7 @@ function FindPeople({ onClose, onOpened, embedded = false }) {
         ) : query.error ? (
           <p className="px-3 text-sm text-red-600">{query.error.message}</p>
         ) : (query.data?.people || []).length === 0 ? (
-          <p className="px-3 text-sm text-stone-500">{everyone ? 'Nobody else is here yet.' : 'Nobody found.'}</p>
+          <p className="px-3 text-sm text-stone-500">{providers ? (everyone ? 'Nobody offers a service yet.' : 'Nobody offers this yet. Try a post: someone may help.') : everyone ? 'Nobody else is here yet.' : 'Nobody found.'}</p>
         ) : (
           <>
             <ul>
@@ -322,6 +392,7 @@ function FindPeople({ onClose, onOpened, embedded = false }) {
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-bold text-gray-900 truncate" data-no-translate>{person.display_name}</span>
                     {person.username && <span className="block text-xs text-stone-500 truncate" data-no-translate>@{person.username}</span>}
+                    <ServiceTags services={person.services} />
                   </span>
                   <button type="button" disabled={open.isPending} onClick={() => open.mutate(person.handle)} className="px-3 py-1.5 rounded-xl bg-[#542813] text-white text-xs font-bold disabled:opacity-50">
                     Message
@@ -344,8 +415,10 @@ function Attachment({ attachment, mine }) {
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);
   const isImage = attachment.type?.startsWith('image/');
+  const isVideo = attachment.type?.startsWith('video/');
+  const inline = isImage || isVideo;
   useEffect(() => {
-    if (!isImage) return undefined;
+    if (!inline) return undefined;
     let revoked = null;
     let live = true;
     neighbourApi.attachmentUrl(attachment.url).then((objectUrl) => {
@@ -356,7 +429,7 @@ function Attachment({ attachment, mine }) {
       live = false;
       if (revoked) URL.revokeObjectURL(revoked);
     };
-  }, [attachment.url, isImage]);
+  }, [attachment.url, inline]);
 
   const download = async () => {
     try {
@@ -371,6 +444,14 @@ function Attachment({ attachment, mine }) {
     }
   };
 
+  if (isVideo) {
+    if (failed) return <p className="text-xs">This video could not be opened.</p>;
+    return url ? (
+      <video src={url} controls playsInline preload="metadata" className="rounded-xl max-h-72 w-full max-w-xs mb-1 bg-black" />
+    ) : (
+      <div className="w-48 h-32 rounded-xl bg-stone-100 animate-pulse mb-1" />
+    );
+  }
   if (isImage) {
     if (failed) return <p className="text-xs">This photo could not be opened.</p>;
     return url ? (
@@ -388,7 +469,7 @@ function Attachment({ attachment, mine }) {
   );
 }
 
-function Conversation({ id, onBack }) {
+function Conversation({ id, onBack, onGroupInfo }) {
   const queryClient = useQueryClient();
   const { t } = useLanguage();
   const [draft, setDraft] = useState('');
@@ -461,12 +542,9 @@ function Conversation({ id, onBack }) {
     const chosen = event.target.files?.[0];
     event.target.value = '';
     if (!chosen) return;
-    if (!FILE_TYPES.split(',').includes(chosen.type)) {
-      setError(t('Send a photo (JPG, PNG, WebP) or a PDF.'));
-      return;
-    }
-    if (chosen.size > MAX_FILE_MB * 1024 * 1024) {
-      setError(t('Files can be at most 10 MB.'));
+    const problem = checkMedia(chosen, t);
+    if (problem) {
+      setError(problem);
       return;
     }
     setError('');
@@ -477,12 +555,14 @@ function Conversation({ id, onBack }) {
     mutationFn: (kind) => {
       const handle = conversation?.with?.handle;
       if (kind === 'archive') return neighbourApi.archive(id, !conversation.archived);
+      if (kind === 'leave') return neighbourApi.leaveGroup(id);
       if (kind === 'block') return neighbourApi.block(handle);
       return neighbourApi.unblock(handle);
     },
-    onSuccess: () => {
+    onSuccess: (_data, kind) => {
       setMenu(false);
       refresh();
+      if (kind === 'leave') onBack();
     },
     onError: (err) => setError(err.message),
   });
@@ -504,26 +584,51 @@ function Conversation({ id, onBack }) {
   }
 
   const other = conversation.with || {};
+  const isGroup = conversation.category === 'group';
   return (
     <>
       <header className="px-3 sm:px-4 py-3 border-b border-stone-100 flex items-center gap-3">
         <button type="button" onClick={onBack} aria-label="Back" className="md:hidden p-2 -ml-1 rounded-xl hover:bg-stone-100"><ArrowLeft className="w-5 h-5" /></button>
-        <Avatar name={conversation.title} online={other.online} />
-        <div className="flex-1 min-w-0">
-          <p className="font-black text-gray-900 truncate" data-no-translate>{conversation.title}</p>
-          <p className="text-xs text-stone-500 truncate">
-            {conversation.typing ? <span className="text-emerald-600 font-semibold">Typing…</span> : other.online ? 'Online' : other.username ? <span data-no-translate>@{other.username}</span> : ''}
-          </p>
-        </div>
+        {isGroup ? (
+          <button type="button" onClick={onGroupInfo} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+            <Avatar name={conversation.title} group />
+            <span className="flex-1 min-w-0">
+              <span className="block font-black text-gray-900 truncate" data-no-translate>{conversation.title}</span>
+              <span className="block text-xs text-stone-500 truncate">
+                {conversation.typing ? <span className="text-emerald-600 font-semibold"><span data-no-translate>{(conversation.typing_names || []).join(', ')}</span> {t('typing…')}</span> : `${conversation.group?.member_count || 0} ${t('people')} · ${t('Tap for group info')}`}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <>
+            <Avatar name={conversation.title} online={other.online} />
+            <div className="flex-1 min-w-0">
+              <p className="font-black text-gray-900 truncate" data-no-translate>{conversation.title}</p>
+              <p className="text-xs text-stone-500 truncate">
+                {conversation.typing ? <span className="text-emerald-600 font-semibold">Typing…</span> : other.online ? 'Online' : other.username ? <span data-no-translate>@{other.username}</span> : ''}
+              </p>
+            </div>
+          </>
+        )}
         <div className="relative">
           <button type="button" onClick={() => setMenu(!menu)} aria-label="More options" className="p-2 rounded-xl hover:bg-stone-100"><MoreVertical className="w-5 h-5" /></button>
           {menu && (
             <div className="absolute right-0 mt-1 w-56 bg-white rounded-2xl shadow-xl border border-stone-100 py-2 z-20">
+              {isGroup && (
+                <button type="button" onClick={() => { setMenu(false); onGroupInfo(); }} className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-stone-50">
+                  <Info className="w-4 h-4" /> Group info
+                </button>
+              )}
               <button type="button" onClick={() => action.mutate('archive')} className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-stone-50">
                 {conversation.archived ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
                 {conversation.archived ? 'Move back to inbox' : 'Archive'}
               </button>
-              {other.handle && (
+              {isGroup && (
+                <button type="button" onClick={() => { if (window.confirm(t('Leave this group?'))) action.mutate('leave'); }} className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                  <LogOut className="w-4 h-4" /> Leave group
+                </button>
+              )}
+              {!isGroup && other.handle && (
                 <>
                   <button type="button" onClick={() => action.mutate(conversation.blocked_by_me ? 'unblock' : 'block')} className="w-full flex items-center gap-2 px-4 py-2 text-sm hover:bg-stone-50">
                     <Ban className="w-4 h-4" /> {conversation.blocked_by_me ? 'Unblock' : 'Block'}
@@ -548,10 +653,12 @@ function Conversation({ id, onBack }) {
           Be kind. Never share passwords, payment codes or your PIN.
         </p>
         {messages.length === 0 && <p className="text-center text-sm text-stone-400 pt-6">Say hello 👋</p>}
-        {messages.map((message) => (
+        {messages.map((message) => message.system ? (
+          <p key={message.id} className="mx-auto max-w-sm text-center text-[11px] text-stone-500 bg-stone-100 rounded-full px-3 py-1" data-no-translate>{message.body}</p>
+        ) : (
           <div key={message.id} className={`group flex items-end gap-1 ${message.mine ? 'justify-end' : 'justify-start'}`}>
-            {!message.mine && other.handle && (
-              <button type="button" onClick={() => setReporting({ messageId: message.id })} aria-label="Report this message" title="Report this message" className="order-2 opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-stone-300 hover:text-red-500">
+            {!message.mine && (isGroup ? message.author?.handle : other.handle) && (
+              <button type="button" onClick={() => setReporting({ messageId: message.id, handle: isGroup ? message.author.handle : undefined, name: message.author?.display_name })} aria-label="Report this message" title="Report this message" className="order-2 opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-stone-300 hover:text-red-500">
                 <Flag className="w-3.5 h-3.5" />
               </button>
             )}
@@ -562,6 +669,9 @@ function Conversation({ id, onBack }) {
                   : 'bg-white border border-stone-200 text-gray-900 rounded-bl-md'
               }`}
             >
+              {isGroup && !message.mine && message.author && (
+                <span className="block text-[11px] font-black text-[#8a5332] mb-0.5" data-no-translate>{message.author.display_name}</span>
+              )}
               {message.attachment && <Attachment attachment={message.attachment} mine={message.mine} />}
               {message.body && <span data-no-translate>{message.body}</span>}
               <span className={`flex items-center justify-end gap-1 text-[10px] mt-0.5 ${message.mine ? 'text-white/70' : 'text-stone-400'}`}>
@@ -586,7 +696,7 @@ function Conversation({ id, onBack }) {
           )}
           <div className="flex items-end gap-2">
             <input ref={fileInput} type="file" accept={FILE_TYPES} className="hidden" onChange={pickFile} />
-            <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach a photo or PDF" title="Attach a photo or PDF" className="w-11 h-11 rounded-2xl border border-stone-200 flex items-center justify-center text-stone-600 hover:bg-stone-50 flex-shrink-0">
+            <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach a photo, video or PDF" title="Attach a photo, video or PDF" className="w-11 h-11 rounded-2xl border border-stone-200 flex items-center justify-center text-stone-600 hover:bg-stone-50 flex-shrink-0">
               <Paperclip className="w-4 h-4" />
             </button>
             <textarea
@@ -617,8 +727,8 @@ function Conversation({ id, onBack }) {
 
       {reporting && (
         <ReportDialog
-          handle={other.handle}
-          name={conversation.title}
+          handle={reporting.handle || other.handle}
+          name={reporting.name || conversation.title}
           conversationId={id}
           messageId={reporting.messageId}
           onClose={() => setReporting(null)}
@@ -632,13 +742,19 @@ function Conversation({ id, onBack }) {
   );
 }
 
-function ReportDialog({ handle, name, conversationId, messageId, onClose, onDone }) {
+function ReportDialog({ handle, name, conversationId, messageId, postId, onClose, onDone }) {
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [block, setBlock] = useState(true);
   const [sent, setSent] = useState(false);
   const mutation = useMutation({
-    mutationFn: () => neighbourApi.report({ handle, conversation_id: conversationId, message_id: messageId || undefined, reason, details: details.trim() || undefined, block }),
+    mutationFn: () => neighbourApi.report({
+      handle,
+      ...(postId ? { post_id: postId } : { conversation_id: conversationId, message_id: messageId || undefined }),
+      reason,
+      details: details.trim() || undefined,
+      block,
+    }),
     onSuccess: () => setSent(true),
   });
   return (
@@ -653,7 +769,7 @@ function ReportDialog({ handle, name, conversationId, messageId, onClose, onDone
         ) : (
           <>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black text-gray-900">{messageId ? 'Report this message' : 'Report'} <span data-no-translate>{messageId ? '' : name}</span></h3>
+              <h3 className="text-lg font-black text-gray-900">{postId ? 'Report this post' : messageId ? 'Report this message' : 'Report'} <span data-no-translate>{messageId || postId ? '' : name}</span></h3>
               <button type="button" onClick={onClose} aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-2">
@@ -688,11 +804,11 @@ function NeighbourSettings({ onClose }) {
   useEffect(() => {
     if (me.data && !form) {
       const p = me.data.profile;
-      setForm({ display_name: p.display_name || '', username: p.username || '', discoverable: p.discoverable, show_online: p.show_online });
+      setForm({ display_name: p.display_name || '', username: p.username || '', services: (p.services || []).join(', '), discoverable: p.discoverable, show_online: p.show_online });
     }
   }, [me.data, form]);
   const save = useMutation({
-    mutationFn: () => neighbourApi.updateMe(form),
+    mutationFn: () => neighbourApi.updateMe({ ...form, services: form.services.split(',').map((x) => x.trim()).filter(Boolean) }),
     onSuccess: (data) => {
       setSaved(true);
       queryClient.setQueryData(['neighbour', 'me'], data);
@@ -740,6 +856,11 @@ function NeighbourSettings({ onClose }) {
                 <input value={form.username} onChange={(event) => set({ username: event.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 20) })} placeholder="your_name" className="flex-1 py-2.5 pl-1 text-sm outline-none bg-transparent min-w-0" />
               </span>
             </label>
+            <label className="block">
+              <span className="text-xs font-bold text-stone-600">Services I offer (optional)</span>
+              <input value={form.services} onChange={(event) => set({ services: event.target.value.slice(0, 220) })} placeholder="e.g. Plumbing, Electrician" className="mt-1 w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm outline-none focus:border-[#542813]" />
+              <span className="block mt-1 text-[11px] text-stone-500">People find you under &quot;Other services&quot;. Separate several with commas (up to 5).</span>
+            </label>
             <label className="flex items-start gap-3">
               <input type="checkbox" className="mt-1" checked={form.discoverable} onChange={(event) => set({ discoverable: event.target.checked })} />
               <span>
@@ -781,5 +902,454 @@ function NeighbourSettings({ onClose }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/* --------------------------------- groups --------------------------------- */
+
+function GroupsList({ selected, onSelect, onNew }) {
+  const query = useQuery({
+    queryKey: ['neighbour', 'inbox', 'groups'],
+    queryFn: () => neighbourApi.inbox({ category: 'group' }),
+    refetchInterval: 10000,
+  });
+  const items = query.data?.conversations || [];
+  return (
+    <>
+      <div className="p-4 border-b border-stone-100 flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-black text-gray-900">Groups</h2>
+          <p className="text-xs text-stone-500">Talk with several people at once</p>
+        </div>
+        <button type="button" onClick={onNew} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#542813] text-white text-xs font-bold">
+          <UserPlus className="w-4 h-4" /> New group
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {query.isLoading ? (
+          <p className="p-6 text-sm text-stone-400">Loading…</p>
+        ) : query.error ? (
+          <p className="p-6 text-sm text-red-600">{query.error.message}</p>
+        ) : items.length === 0 ? (
+          <div className="p-8 text-center">
+            <p className="text-sm font-bold text-gray-900">No groups yet</p>
+            <p className="text-xs text-stone-500 mt-1">Make one and add people to it.</p>
+            <button type="button" onClick={onNew} className="mt-3 text-sm font-bold text-[#542813] hover:underline">New group</button>
+          </div>
+        ) : (
+          <ul>
+            {items.map((item) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => onSelect(item.id)} className={`w-full text-left px-4 py-3 flex items-center gap-3 border-b border-stone-50 hover:bg-stone-50 ${selected === item.id ? 'bg-[#fbf6ee]' : ''}`}>
+                  <Avatar name={item.title} group />
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className={`truncate text-sm ${item.unread_count ? 'font-black text-gray-900' : 'font-bold text-gray-800'}`} data-no-translate>{item.title}</span>
+                      <span className="ml-auto text-[10px] text-stone-400 flex-shrink-0">{timeLabel(item.last_message_at)}</span>
+                    </span>
+                    <span className="flex items-center gap-2 mt-0.5">
+                      <span className={`truncate text-xs ${item.unread_count ? 'text-gray-900 font-semibold' : 'text-stone-500'}`} data-no-translate>{item.last_message_preview}</span>
+                      {item.unread_count > 0 && (
+                        <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-[#542813] text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">{item.unread_count}</span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Choose people (everyone who can be found, or by name) for a group. */
+function PeoplePicker({ chosen, onToggle, exclude = [] }) {
+  const [q, setQ] = useState('');
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(q.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const query = useQuery({
+    queryKey: ['neighbour', 'people', 'pick', term],
+    queryFn: () => neighbourApi.searchPeople({ q: term || undefined }),
+    enabled: term.replace(/^@/, '').length !== 1,
+    placeholderData: (previous) => previous,
+  });
+  const people = (query.data?.people || []).filter((p) => !exclude.includes(p.handle));
+  const picked = new Set(chosen.map((p) => p.handle));
+  return (
+    <div className="space-y-2">
+      {chosen.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {chosen.map((p) => (
+            <button key={p.handle} type="button" onClick={() => onToggle(p)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#542813] text-white text-xs font-bold">
+              <span data-no-translate>{p.display_name}</span> <X className="w-3 h-3" />
+            </button>
+          ))}
+        </div>
+      )}
+      <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 focus-within:border-[#542813]">
+        <Search className="w-4 h-4 text-stone-400" />
+        <input value={q} onChange={(event) => setQ(event.target.value.slice(0, 40))} placeholder="Name or @username" aria-label="Name or username" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
+      </label>
+      <ul className="max-h-64 overflow-y-auto">
+        {query.isLoading ? (
+          <li className="px-3 py-2 text-sm text-stone-400">Searching…</li>
+        ) : people.length === 0 ? (
+          <li className="px-3 py-2 text-sm text-stone-500">Nobody found.</li>
+        ) : people.map((person) => (
+          <li key={person.handle}>
+            <label className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-stone-50 cursor-pointer">
+              <input type="checkbox" checked={picked.has(person.handle)} onChange={() => onToggle(person)} />
+              <Avatar name={person.display_name} online={person.online} size="w-8 h-8" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-bold text-gray-900 truncate" data-no-translate>{person.display_name}</span>
+                {person.username && <span className="block text-xs text-stone-500 truncate" data-no-translate>@{person.username}</span>}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const toggleIn = (list, person) => (list.some((p) => p.handle === person.handle) ? list.filter((p) => p.handle !== person.handle) : [...list, person]);
+
+function NewGroup({ onClose, onCreated }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState('');
+  const [chosen, setChosen] = useState([]);
+  const create = useMutation({
+    mutationFn: () => neighbourApi.createGroup({ name: name.trim(), handles: chosen.map((p) => p.handle) }),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['neighbour'] });
+      onCreated(data.conversation.id);
+    },
+  });
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="p-4 border-b border-stone-100 flex items-center gap-2">
+        <button type="button" onClick={onClose} aria-label="Back" className="p-2 -ml-2 rounded-xl hover:bg-stone-100"><ArrowLeft className="w-5 h-5" /></button>
+        <h2 className="font-black text-gray-900">New group</h2>
+      </div>
+      <form
+        className="flex-1 overflow-y-auto p-4 space-y-4 max-w-lg"
+        onSubmit={(event) => {
+          event.preventDefault();
+          create.mutate();
+        }}
+      >
+        <label className="block">
+          <span className="text-xs font-bold text-stone-600">Group name</span>
+          <input value={name} onChange={(event) => setName(event.target.value.slice(0, 60))} required autoFocus placeholder="e.g. Kimironko neighbours" className="mt-1 w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm outline-none focus:border-[#542813]" />
+        </label>
+        <div>
+          <p className="text-xs font-bold text-stone-600 mb-1">Add people</p>
+          <PeoplePicker chosen={chosen} onToggle={(p) => setChosen((list) => toggleIn(list, p))} />
+        </div>
+        {create.error && <p className="text-xs font-semibold text-red-600">{create.error.message}</p>}
+        <button type="submit" disabled={name.trim().length < 2 || create.isPending} className="w-full py-2.5 rounded-xl bg-[#542813] text-white text-sm font-bold disabled:opacity-40">
+          {create.isPending ? 'Creating…' : chosen.length ? `Create the group (${chosen.length + 1})` : 'Create the group'}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function GroupInfo({ id, onClose, onLeft }) {
+  const queryClient = useQueryClient();
+  const { t } = useLanguage();
+  const query = useQuery({ queryKey: ['neighbour', 'groupinfo', id], queryFn: () => neighbourApi.conversation(id, { limit: 1 }) });
+  const conversation = query.data?.conversation;
+  const [adding, setAdding] = useState(false);
+  const [chosen, setChosen] = useState([]);
+  const [name, setName] = useState(null);
+  const [error, setError] = useState('');
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['neighbour'] });
+  const run = useMutation({
+    mutationFn: (fn) => fn(),
+    onSuccess: () => {
+      setError('');
+      refresh();
+    },
+    onError: (err) => setError(err.message),
+  });
+  if (!conversation) {
+    return <div className="flex-1 flex items-center justify-center">{query.error ? <p className="text-sm text-red-600">{query.error.message}</p> : <Loader2 className="w-6 h-6 animate-spin text-stone-400" />}</div>;
+  }
+  const admin = conversation.group?.i_am_admin;
+  const members = conversation.members || [];
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="p-4 border-b border-stone-100 flex items-center gap-2">
+        <button type="button" onClick={onClose} aria-label="Back" className="p-2 -ml-2 rounded-xl hover:bg-stone-100"><ArrowLeft className="w-5 h-5" /></button>
+        <h2 className="font-black text-gray-900">Group info</h2>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 space-y-5 max-w-lg">
+        {admin && name !== null ? (
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              run.mutate(() => neighbourApi.updateGroup(id, { name: name.trim() }).then(() => setName(null)));
+            }}
+          >
+            <input value={name} onChange={(event) => setName(event.target.value.slice(0, 60))} autoFocus className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-stone-200 text-sm outline-none focus:border-[#542813]" aria-label="Group name" />
+            <button type="submit" className="px-3 py-2 rounded-xl bg-[#542813] text-white text-xs font-bold">Save</button>
+          </form>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Avatar name={conversation.title} group size="w-12 h-12" />
+            <div className="flex-1 min-w-0">
+              <p className="font-black text-gray-900 truncate" data-no-translate>{conversation.title}</p>
+              <p className="text-xs text-stone-500">{members.length} {t('people')}</p>
+            </div>
+            {admin && <button type="button" onClick={() => setName(conversation.title)} className="text-xs font-bold text-[#542813] hover:underline">Rename</button>}
+          </div>
+        )}
+        {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+
+        {admin && (adding ? (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-stone-600">Add people</p>
+            <PeoplePicker chosen={chosen} onToggle={(p) => setChosen((list) => toggleIn(list, p))} exclude={members.map((m) => m.handle)} />
+            <div className="flex gap-2">
+              <button type="button" disabled={!chosen.length || run.isPending} onClick={() => run.mutate(() => neighbourApi.addGroupMembers(id, chosen.map((p) => p.handle)).then(() => { setChosen([]); setAdding(false); }))} className="px-4 py-2 rounded-xl bg-[#542813] text-white text-xs font-bold disabled:opacity-40">Add</button>
+              <button type="button" onClick={() => { setAdding(false); setChosen([]); }} className="px-4 py-2 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold">Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-stone-200 text-sm font-bold text-gray-800 hover:bg-stone-50">
+            <UserPlus className="w-4 h-4" /> Add people
+          </button>
+        ))}
+
+        <ul className="space-y-1">
+          {members.map((member) => (
+            <li key={member.handle || member.display_name} className="flex items-center gap-3 py-1.5">
+              <Avatar name={member.display_name} online={member.online} size="w-9 h-9" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-bold text-gray-900 truncate"><span data-no-translate>{member.display_name}</span>{member.me ? ` (${t('you')})` : ''}</span>
+                {member.admin && <span className="text-[10px] font-bold uppercase tracking-wide text-[#8a5332]">Admin</span>}
+              </span>
+              {admin && !member.me && member.handle && (
+                <span className="flex items-center gap-1">
+                  <button type="button" onClick={() => run.mutate(() => neighbourApi.setGroupAdmin(id, member.handle, !member.admin))} className="text-[11px] font-bold text-[#542813] hover:underline px-1">
+                    {member.admin ? 'Remove admin' : 'Make admin'}
+                  </button>
+                  <button type="button" onClick={() => { if (window.confirm(t('Remove this person from the group?'))) run.mutate(() => neighbourApi.removeGroupMember(id, member.handle)); }} aria-label="Remove from the group" title="Remove from the group" className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50">
+                    <UserMinus className="w-4 h-4" />
+                  </button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        <button type="button" onClick={() => { if (window.confirm(t('Leave this group?'))) run.mutate(() => neighbourApi.leaveGroup(id).then(onLeft)); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-red-200 text-red-700 text-sm font-bold hover:bg-red-50">
+          <LogOut className="w-4 h-4" /> Leave group
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------- posts --------------------------------- */
+
+function PostComposer({ onPosted }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [body, setBody] = useState('');
+  const [service, setService] = useState('');
+  const [file, setFile] = useState(null);
+  const [error, setError] = useState('');
+  const fileInput = useRef(null);
+  const post = useMutation({
+    mutationFn: () => {
+      const form = new FormData();
+      form.append('body', body.trim());
+      if (service.trim()) form.append('service', service.trim());
+      if (file) form.append('media', file);
+      return neighbourApi.createPost(form);
+    },
+    onSuccess: () => {
+      setBody('');
+      setService('');
+      setFile(null);
+      setError('');
+      setOpen(false);
+      onPosted();
+    },
+    onError: (err) => setError(err.message),
+  });
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 text-left text-sm text-stone-500 hover:bg-stone-50">
+        <Megaphone className="w-4 h-4 text-[#8a5332]" /> What do you need help with?
+      </button>
+    );
+  }
+  return (
+    <form
+      className="space-y-2 rounded-2xl border border-stone-200 p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (body.trim().length >= 3) post.mutate();
+      }}
+    >
+      <textarea value={body} onChange={(event) => setBody(event.target.value.slice(0, 1000))} rows={3} autoFocus placeholder="e.g. I need a plumber in Remera today. Who can help?" aria-label="Your post" className="w-full resize-none px-3 py-2 text-sm rounded-xl border border-stone-200 outline-none focus:border-[#542813]" />
+      <input value={service} onChange={(event) => setService(event.target.value.slice(0, 40))} placeholder="Service (optional), e.g. Plumbing" aria-label="Service" className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 outline-none focus:border-[#542813]" />
+      {file && (
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100 text-xs max-w-full">
+          <FileText className="w-4 h-4 flex-shrink-0" />
+          <span className="truncate" data-no-translate>{file.name}</span>
+          <button type="button" onClick={() => setFile(null)} aria-label="Remove file"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
+      {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+      <div className="flex items-center gap-2">
+        <input
+          ref={fileInput}
+          type="file"
+          accept={POST_MEDIA_TYPES}
+          className="hidden"
+          onChange={(event) => {
+            const chosen = event.target.files?.[0];
+            event.target.value = '';
+            if (!chosen) return;
+            const problem = checkMedia(chosen, t, { allowPdf: false });
+            if (problem) setError(problem);
+            else {
+              setError('');
+              setFile(chosen);
+            }
+          }}
+        />
+        <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50">
+          <ImagePlus className="w-4 h-4" /> Photo or video
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="ml-auto px-3 py-2 rounded-xl text-xs font-bold text-stone-600">Cancel</button>
+        <button type="submit" disabled={body.trim().length < 3 || post.isPending} className="px-4 py-2 rounded-xl bg-[#542813] text-white text-xs font-bold disabled:opacity-40">
+          {post.isPending ? 'Posting…' : 'Post'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function PostCard({ post, onMessage, onChanged }) {
+  const { t } = useLanguage();
+  const [reporting, setReporting] = useState(false);
+  const remove = useMutation({ mutationFn: () => neighbourApi.deletePost(post.id), onSuccess: onChanged });
+  return (
+    <li className="px-4 py-3 border-b border-stone-100">
+      <div className="flex items-center gap-2">
+        <Avatar name={post.author.display_name} online={post.author.online} size="w-8 h-8" />
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-bold text-gray-900 truncate" data-no-translate>{post.author.display_name}</span>
+          <span className="block text-[10px] text-stone-400">{timeLabel(post.created_at)}</span>
+        </span>
+        {post.service && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fbf3e8] text-[#8a5332] text-[10px] font-bold max-w-[40%] truncate" data-no-translate>
+            <Wrench className="w-2.5 h-2.5 flex-shrink-0" /> {post.service}
+          </span>
+        )}
+      </div>
+      <p className="mt-2 text-sm text-gray-800 whitespace-pre-wrap break-words" data-no-translate>{post.body}</p>
+      {post.media && <div className="mt-2"><Attachment attachment={{ url: post.media.url, type: post.media.type, name: post.media.kind === 'video' ? 'Video' : 'Photo' }} /></div>}
+      <div className="mt-2 flex items-center gap-2">
+        {post.mine ? (
+          <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(t('Delete this post?'))) remove.mutate(); }} className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-red-600">
+            <Trash2 className="w-3.5 h-3.5" /> Delete
+          </button>
+        ) : (
+          <>
+            <button type="button" onClick={() => onMessage(post.author.handle)} disabled={!post.author.handle} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#542813] text-white text-xs font-bold disabled:opacity-40">
+              <MessageCircle className="w-3.5 h-3.5" /> Message
+            </button>
+            <button type="button" onClick={() => setReporting(true)} aria-label="Report this post" title="Report this post" className="ml-auto p-1.5 text-stone-300 hover:text-red-500">
+              <Flag className="w-3.5 h-3.5" />
+            </button>
+          </>
+        )}
+      </div>
+      {reporting && (
+        <ReportDialog handle={post.author.handle} name={post.author.display_name} postId={post.id} onClose={() => setReporting(false)} onDone={() => { setReporting(false); onChanged(); }} />
+      )}
+    </li>
+  );
+}
+
+function PostsFeed({ onOpened }) {
+  const queryClient = useQueryClient();
+  const [q, setQ] = useState('');
+  const [term, setTerm] = useState('');
+  const [mine, setMine] = useState(false);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(q.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const query = useQuery({
+    queryKey: ['neighbour', 'posts', term, mine, page],
+    queryFn: () => neighbourApi.posts({ q: term || undefined, mine: mine ? 1 : undefined, page }),
+    refetchInterval: 30000,
+    placeholderData: (previous) => previous,
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['neighbour', 'posts'] });
+  const open = useMutation({
+    mutationFn: (handle) => neighbourApi.open(handle),
+    onSuccess: (data) => onOpened(data.conversation.id),
+    onError: (err) => setError(err.message),
+  });
+  const posts = query.data?.posts || [];
+  const meta = query.data?.meta;
+  return (
+    <>
+      <div className="p-4 border-b border-stone-100 space-y-3">
+        <div>
+          <h2 className="text-xl font-black text-gray-900">Posts</h2>
+          <p className="text-xs text-stone-500">Ask for a service. Anyone who can help sends you a message.</p>
+        </div>
+        <PostComposer onPosted={() => { setMine(false); refresh(); }} />
+        <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 focus-within:border-[#542813]">
+          <Search className="w-4 h-4 text-stone-400" />
+          <input value={q} onChange={(event) => setQ(event.target.value.slice(0, 60))} placeholder="Search posts" aria-label="Search posts" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
+        </label>
+        <div className="flex gap-1.5">
+          {[[false, 'All posts'], [true, 'My posts']].map(([value, label]) => (
+            <button key={label} type="button" onClick={() => { setMine(value); setPage(1); }} className={`px-3 py-1 rounded-full text-xs font-bold ${mine === value ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-600'}`}>{label}</button>
+          ))}
+        </div>
+        {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {query.isLoading ? (
+          <p className="p-6 text-sm text-stone-400">Loading…</p>
+        ) : query.error ? (
+          <p className="p-6 text-sm text-red-600">{query.error.message}</p>
+        ) : posts.length === 0 ? (
+          <p className="p-8 text-center text-sm text-stone-500">{mine ? 'You have not posted yet.' : 'No posts yet. Be the first to ask.'}</p>
+        ) : (
+          <>
+            <ul>
+              {posts.map((post) => <PostCard key={post.id} post={post} onMessage={(handle) => open.mutate(handle)} onChanged={refresh} />)}
+            </ul>
+            <div className="flex justify-between px-4 py-3">
+              {page > 1 ? <button type="button" onClick={() => setPage(page - 1)} className="text-xs font-bold text-[#542813]">Newer posts</button> : <span />}
+              {meta && page * meta.limit < meta.total && <button type="button" onClick={() => setPage(page + 1)} className="text-xs font-bold text-[#542813]">Older posts</button>}
+            </div>
+          </>
+        )}
+      </div>
+    </>
   );
 }

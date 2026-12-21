@@ -1216,6 +1216,27 @@ const KIGALI_PLACES = [
   ['Kibagabaga', -1.9290, 30.1110], ['Gisozi', -1.9180, 30.0640], ['Kanombe', -1.9700, 30.1400],
 ];
 
+// Demo password accounts: the password stays in this browser's demo data only.
+const demoPassword = (raw) => {
+  const value = typeof raw === 'string' ? raw : '';
+  if (value.length < 8 || value.length > 72) fail(400, 'Your password must be 8 to 72 characters.');
+  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) fail(400, 'Use letters and at least one number in your password.');
+};
+const demoRecoveryCode = () => {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => abc[Math.floor(Math.random() * abc.length)]).join('')).join('-');
+};
+const demoFindLogin = (raw) => {
+  const value = String(raw || '').trim().toLowerCase().replace(/^@/, '');
+  if (!value) return null;
+  const digits = value.replace(/\D/g, '').slice(-9);
+  return state.customers.find((c) => c.username === value || (digits.length === 9 && String(c.phone_number || '').replace(/\D/g, '').endsWith(digits)) || (c.email && c.email === value)) || null;
+};
+const demoCustomerView = (customer) => {
+  const { demo_password: _p, demo_recovery: _r, ...rest } = customer;
+  return rest;
+};
+
 const customerRoutes = [
   ['POST', '/auth/login/send-otp', sendDemoUnifiedOtp],
   ['POST', '/auth/login/verify-otp', verifyDemoUnifiedOtp],
@@ -1245,7 +1266,86 @@ const customerRoutes = [
     return { token: TOKENS.customer, customer };
   }],
   ['POST', '/auth/logout', () => ({ ok: true })],
-  ['GET', '/auth/me', (r) => ({ customer: me.customer(r) })],
+  ['GET', '/auth/me', (r) => ({ customer: demoCustomerView(me.customer(r)) })],
+  // Username + password sign-in, My Neighbour accounts and recovery (demo: kept in the browser).
+  ['POST', '/auth/neighbour/register', (r) => {
+    const b = r.body || {};
+    const username = String(b.username || '').trim().toLowerCase();
+    if (!String(b.name || '').trim()) fail(400, 'name is required.');
+    if (!/^[a-z0-9_][a-z0-9_.]{2,19}$/.test(username)) fail(400, 'Usernames are 3 to 20 letters, numbers, _ or dots.');
+    demoPassword(b.password);
+    if (state.customers.some((c) => c.username === username)) fail(409, 'Someone already has this username. Choose another one.', 'USERNAME_TAKEN');
+    const customer = { id: nextId('cus'), name: String(b.name).trim(), phone_number: null, email: '', username, home_app: 'neighbour', has_password: true, has_recovery_code: true, status: 'active', created_at: nowIso() };
+    customer.demo_password = b.password;
+    customer.demo_recovery = demoRecoveryCode();
+    state.customers.push(customer);
+    const services = String(Array.isArray(b.services) ? b.services.join(',') : b.services || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5);
+    nb().profiles[`customer:${customer.id}`] = { key: `customer:${customer.id}`, handle: `nme${customer.id.slice(-6)}`, display_name: customer.name, username, discoverable: true, show_online: true, services };
+    sessions.customer = customer.id;
+    return { token: TOKENS.customer, customer: demoCustomerView(customer), recovery_code: customer.demo_recovery };
+  }],
+  ['POST', '/auth/password-login', (r) => {
+    const customer = demoFindLogin(r.body.identifier);
+    if (!customer || !customer.demo_password || customer.demo_password !== r.body.password) fail(401, 'Wrong username, phone or password.', 'INVALID_CREDENTIALS');
+    sessions.customer = customer.id;
+    return { token: TOKENS.customer, customer: demoCustomerView(customer) };
+  }],
+  ['POST', '/auth/password-reset/send-code', (r) => {
+    const customer = demoFindLogin(r.body.identifier);
+    if (!customer) fail(404, 'No account uses this phone or email. Check it, or use your recovery code.', 'ACCOUNT_NOT_FOUND');
+    return { identifier: r.body.identifier, channel: 'sms', dev_otp: DEMO_OTP, expires_in_seconds: 300 };
+  }],
+  ['POST', '/auth/password-reset', (r) => {
+    checkOtp(r.body.code);
+    const customer = demoFindLogin(r.body.identifier) || fail(404, 'No account uses this phone or email.');
+    demoPassword(r.body.new_password);
+    customer.demo_password = r.body.new_password;
+    customer.has_password = true;
+    const fresh = !customer.demo_recovery;
+    if (fresh) customer.demo_recovery = demoRecoveryCode();
+    customer.has_recovery_code = true;
+    sessions.customer = customer.id;
+    return { token: TOKENS.customer, customer: demoCustomerView(customer), ...(fresh ? { recovery_code: customer.demo_recovery } : {}) };
+  }],
+  ['POST', '/auth/recover', (r) => {
+    const customer = demoFindLogin(r.body.identifier);
+    const code = String(r.body.recovery_code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!customer || !customer.demo_recovery || customer.demo_recovery.replace(/-/g, '') !== code) fail(401, 'Wrong username or recovery code.', 'INVALID_RECOVERY_CODE');
+    demoPassword(r.body.new_password);
+    customer.demo_password = r.body.new_password;
+    customer.demo_recovery = demoRecoveryCode();
+    sessions.customer = customer.id;
+    return { token: TOKENS.customer, customer: demoCustomerView(customer), recovery_code: customer.demo_recovery };
+  }],
+  ['PUT', '/auth/me/login', (r) => {
+    const customer = me.customer(r);
+    const b = r.body || {};
+    if (b.password !== undefined && customer.demo_password && b.current_password !== customer.demo_password) fail(400, 'Your current password is not right.');
+    if (b.username !== undefined) {
+      const username = String(b.username || '').trim().toLowerCase();
+      if (username && !/^[a-z0-9_][a-z0-9_.]{2,19}$/.test(username)) fail(400, 'Usernames are 3 to 20 letters, numbers, _ or dots.');
+      if (username && state.customers.some((c) => c.username === username && c.id !== customer.id)) fail(409, 'Someone already has this username. Choose another one.', 'USERNAME_TAKEN');
+      customer.username = username || null;
+    }
+    let recovery = null;
+    if (b.password !== undefined) {
+      demoPassword(b.password);
+      customer.demo_password = b.password;
+      customer.has_password = true;
+      if (!customer.demo_recovery) {
+        customer.demo_recovery = demoRecoveryCode();
+        recovery = customer.demo_recovery;
+      }
+      customer.has_recovery_code = true;
+    }
+    return { customer: demoCustomerView(customer), ...(recovery ? { recovery_code: recovery } : {}) };
+  }],
+  ['POST', '/auth/me/recovery-code', (r) => {
+    const customer = me.customer(r);
+    if (!customer.demo_password || r.body.password !== customer.demo_password) fail(400, 'Your password is not right.');
+    customer.demo_recovery = demoRecoveryCode();
+    return { recovery_code: customer.demo_recovery };
+  }],
   ['PATCH', '/auth/me/profile', (r) => {
     const customer = me.customer(r);
     ['name', 'phone_number', 'email', 'profile_image_url'].forEach((key) => {
@@ -4121,9 +4221,14 @@ const nb = () => {
       profiles: {},
       people: [
         { key: 'p:aline', handle: 'naline01', display_name: 'Aline Uwase', username: 'aline_u', discoverable: true, online: true },
-        { key: 'p:bosco', handle: 'nbosco02', display_name: 'Jean Bosco Habimana', username: null, discoverable: true, online: false },
-        { key: 'p:claudine', handle: 'nclaud03', display_name: 'Claudine Mukamana', username: 'claudine', discoverable: true, online: true },
+        { key: 'p:bosco', handle: 'nbosco02', display_name: 'Jean Bosco Habimana', username: null, discoverable: true, online: false, services: ['Plumbing', 'Water tanks'] },
+        { key: 'p:claudine', handle: 'nclaud03', display_name: 'Claudine Mukamana', username: 'claudine', discoverable: true, online: true, services: ['Tailoring'] },
       ],
+      groups: [{ id: 'nbg-1', name: 'Kiyovu neighbours', admins: ['me'], members: ['me', 'p:aline', 'p:claudine'], unread: 0, archived: false, messages: [
+        { id: 'nbm-g1', from: 'system', body: 'You created the group "Kiyovu neighbours".', created_at: new Date(t - 7200000).toISOString() },
+        { id: 'nbm-g2', from: 'p:claudine', body: 'Water is back on our street 💧', created_at: new Date(t - 1800000).toISOString() },
+      ] }],
+      posts: [{ id: 'nbp-1', author: 'p:aline', body: 'I need an electrician in Kiyovu this afternoon. My lights keep going off.', service: 'Electrician', created_at: new Date(t - 5400000).toISOString() }],
       chats: [{ id: 'nbc-1', a: 'me', b: 'p:aline', unread: 1, archived: false, messages: [
         { id: 'nbm-1', from: 'p:aline', body: 'Hi neighbour! Do you know a good bakery near Kiyovu?', created_at: new Date(t - 3600000).toISOString() },
       ] }],
@@ -4131,6 +4236,9 @@ const nb = () => {
       reports: [],
     };
   }
+  // Demo data saved before groups and posts existed.
+  state.neighbour.groups = state.neighbour.groups || [];
+  state.neighbour.posts = state.neighbour.posts || [];
   return state.neighbour;
 };
 const nbMe = (r) => {
@@ -4145,7 +4253,7 @@ const nbMe = (r) => {
   return store.profiles[key];
 };
 const nbPerson = (key) => nb().people.find((p) => p.key === key) || Object.values(nb().profiles).find((p) => p.key === key);
-const nbPublic = (p) => ({ handle: p.handle, display_name: p.display_name, username: p.username || null, online: Boolean(p.online), available: true });
+const nbPublic = (p) => (p ? { handle: p.handle, display_name: p.display_name, username: p.username || null, online: Boolean(p.online), available: true, services: p.services || [] } : { handle: null, display_name: 'You', username: null, online: false, available: true, services: [] });
 const nbBlocked = (key) => nb().blocks.some((b) => b.by === 'me' && b.who === key);
 const nbItem = (chat) => {
   const other = nbPerson(chat.b);
@@ -4157,16 +4265,29 @@ const nbItem = (chat) => {
     open_url: `/neighbour?c=${chat.id}`, workspace: null, read_only: false,
   };
 };
-const nbChat = (id) => nb().chats.find((c) => c.id === id) || fail(404, 'Conversation not found.', 'CONVERSATION_NOT_FOUND');
+const nbChat = (id) => nb().chats.find((c) => c.id === id) || nb().groups.find((g) => g.id === id) || fail(404, 'Conversation not found.', 'CONVERSATION_NOT_FOUND');
+const nbGroupItem = (g) => {
+  const last = g.messages[g.messages.length - 1];
+  const author = last && last.from !== 'system' && last.from !== 'me' ? `${nbPerson(last.from)?.display_name || 'Someone'}: ` : '';
+  return {
+    id: g.id, category: 'group', title: g.name, with: null,
+    group: { name: g.name, description: '', member_count: g.members.length, i_am_admin: g.admins.includes('me') },
+    last_message_at: last?.created_at || null, last_message_preview: last ? `${author}${last.body || (last.kind === 'video' ? 'Video' : 'Photo')}` : '',
+    last_message_mine: last?.from === 'me', unread_count: g.unread, archived: g.archived,
+    open_url: `/neighbour?c=${g.id}`, workspace: null, read_only: false,
+  };
+};
+const nbFileKind = (file) => (String(file.type).startsWith('image/') ? 'image' : String(file.type).startsWith('video/') ? 'video' : 'file');
 const nbMessage = (chat, m) => ({
-  id: m.id, kind: m.kind || 'text', mine: m.from === 'me', system: false, body: m.body || '',
+  id: m.id, kind: m.from === 'system' ? 'system' : m.kind || 'text', mine: m.from === 'me', system: m.from === 'system', body: m.body || '',
+  ...(chat.group || chat.members ? { author: m.from === 'me' || m.from === 'system' ? null : { handle: nbPerson(m.from)?.handle || null, display_name: nbPerson(m.from)?.display_name || 'Former member' } } : {}),
   attachment: m.attachment ? { ...m.attachment, url: `/neighbour/conversations/${chat.id}/messages/${m.id}/attachment` } : null,
   created_at: m.created_at, status: m.from === 'me' ? 'read' : null,
 });
 const neighbourRoutes = [
   ['GET', '/neighbour/me', (r) => {
     const p = nbMe(r);
-    return { profile: { handle: p.handle, display_name: p.display_name, username: p.username, discoverable: p.discoverable, show_online: p.show_online, restricted_until: null } };
+    return { profile: { handle: p.handle, display_name: p.display_name, username: p.username, services: p.services || [], discoverable: p.discoverable, show_online: p.show_online, restricted_until: null } };
   }],
   ['PUT', '/neighbour/me', (r) => {
     const p = nbMe(r);
@@ -4182,18 +4303,27 @@ const neighbourRoutes = [
       if (u && nb().people.some((x) => x.username === u)) fail(409, 'Someone already has this username.', 'USERNAME_TAKEN');
       p.username = u || null;
     }
+    if (b.services !== undefined) {
+      const list = (Array.isArray(b.services) ? b.services : String(b.services || '').split(',')).map((x) => String(x).trim()).filter(Boolean);
+      if (list.length > 5) fail(400, 'Add at most 5 services.');
+      p.services = list;
+    }
     if (typeof b.discoverable === 'boolean') p.discoverable = b.discoverable;
     if (typeof b.show_online === 'boolean') p.show_online = b.show_online;
-    return { profile: { handle: p.handle, display_name: p.display_name, username: p.username, discoverable: p.discoverable, show_online: p.show_online, restricted_until: null } };
+    return { profile: { handle: p.handle, display_name: p.display_name, username: p.username, services: p.services || [], discoverable: p.discoverable, show_online: p.show_online, restricted_until: null } };
   }],
   ['GET', '/neighbour/people', (r) => {
     nbMe(r);
     const q = String(r.query.q || '').trim().toLowerCase().replace(/^@/, '');
     // No name typed: everyone who can be found.
     if (q.length === 1) fail(400, 'Type at least 2 letters of a name.');
+    // provides=1: "Other services", people offering a service (searchable by service).
+    const providers = String(r.query.provides || '') === '1';
     const people = nb().people.filter((p) => p.discoverable && !nbBlocked(p.key)
-      && (!q || p.display_name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.display_name.toLowerCase().startsWith(q) || (p.username || '').startsWith(q)));
-    return { people: people.map(nbPublic), meta: { page: 1, limit: 20, has_more: false, everyone: !q } };
+      && (!providers || (p.services || []).length)
+      && (!q || p.display_name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.display_name.toLowerCase().startsWith(q) || (p.username || '').startsWith(q)
+        || (providers && (p.services || []).some((x) => x.toLowerCase().includes(q)))));
+    return { people: people.map(nbPublic), meta: { page: 1, limit: 20, has_more: false, everyone: !q, providers } };
   }],
   ['GET', '/neighbour/unread-count', (r) => {
     nbMe(r);
@@ -4206,6 +4336,9 @@ const neighbourRoutes = [
     let items = [];
     if (!r.query.category || r.query.category === 'direct') {
       items = nb().chats.filter((c) => c.messages.length && (filter === 'archived' ? c.archived : !c.archived)).map(nbItem);
+    }
+    if (!r.query.category || r.query.category === 'group') {
+      items = items.concat(nb().groups.filter((g) => (filter === 'archived' ? g.archived : !g.archived)).map(nbGroupItem));
     }
     if (filter === 'unread') items = items.filter((i) => i.unread_count > 0);
     if (q) items = items.filter((i) => `${i.title} ${i.last_message_preview}`.toLowerCase().includes(q));
@@ -4230,14 +4363,14 @@ const neighbourRoutes = [
   ['POST', '/neighbour/conversations/:id/messages', (r, p) => {
     nbMe(r);
     const chat = nbChat(p.id);
-    if (nbBlocked(chat.b)) fail(403, 'You blocked this person. Unblock them to send a message.', 'NEIGHBOUR_BLOCKED');
+    if (chat.b && nbBlocked(chat.b)) fail(403, 'You blocked this person. Unblock them to send a message.', 'NEIGHBOUR_BLOCKED');
     const isForm = typeof FormData !== 'undefined' && r.body instanceof FormData;
     const body = String((isForm ? r.body.get('body') : r.body.body) || '').trim();
     const file = isForm ? r.body.get('file') : null;
     if (!body && !file) fail(400, 'Write a message first.');
     const message = {
       id: nextId('nbm'), from: 'me', body, created_at: nowIso(),
-      kind: file ? (String(file.type).startsWith('image/') ? 'image' : 'file') : 'text',
+      kind: file ? nbFileKind(file) : 'text',
       attachment: file ? { name: file.name || 'File', type: file.type, size: file.size } : null,
     };
     chat.messages.push(message);
@@ -4274,6 +4407,88 @@ const neighbourRoutes = [
     const person = nb().people.find((x) => x.handle === p.handle);
     if (person) nb().blocks = nb().blocks.filter((b) => !(b.by === 'me' && b.who === person.key));
     return { blocked: false };
+  }],
+  // Groups (demo).
+  ['POST', '/neighbour/groups', (r) => {
+    nbMe(r);
+    const name = String(r.body.name || '').trim();
+    if (name.length < 2 || name.length > 60) fail(400, 'A group name is 2 to 60 characters.');
+    const members = (r.body.handles || []).map((h) => nb().people.find((p) => p.handle === h)?.key).filter(Boolean);
+    const group = { id: nextId('nbg'), name, admins: ['me'], members: ['me', ...members], unread: 0, archived: false, messages: [
+      { id: nextId('nbm'), from: 'system', body: `You created the group "${name}".`, created_at: nowIso() },
+    ] };
+    nb().groups.push(group);
+    return neighbourConversation(group, {});
+  }],
+  ['PUT', '/neighbour/groups/:id', (r, p) => {
+    nbMe(r);
+    const group = nbChat(p.id);
+    if (r.body.name !== undefined) {
+      const name = String(r.body.name).trim();
+      if (name.length < 2 || name.length > 60) fail(400, 'A group name is 2 to 60 characters.');
+      group.name = name;
+      group.messages.push({ id: nextId('nbm'), from: 'system', body: `You renamed the group to "${name}".`, created_at: nowIso() });
+    }
+    return neighbourConversation(group, {});
+  }],
+  ['POST', '/neighbour/groups/:id/members', (r, p) => {
+    nbMe(r);
+    const group = nbChat(p.id);
+    const added = (r.body.handles || []).map((h) => nb().people.find((x) => x.handle === h)).filter((x) => x && !group.members.includes(x.key));
+    if (!added.length) fail(400, 'Choose someone who is not in the group yet.');
+    added.forEach((x) => group.members.push(x.key));
+    group.messages.push({ id: nextId('nbm'), from: 'system', body: `You added ${added.map((x) => x.display_name).join(', ')}.`, created_at: nowIso() });
+    return neighbourConversation(group, {});
+  }],
+  ['DELETE', '/neighbour/groups/:id/members/:handle', (r, p) => {
+    nbMe(r);
+    const group = nbChat(p.id);
+    const person = nb().people.find((x) => x.handle === p.handle) || fail(404, 'This person is not in the group.');
+    group.members = group.members.filter((k) => k !== person.key);
+    group.admins = group.admins.filter((k) => k !== person.key);
+    group.messages.push({ id: nextId('nbm'), from: 'system', body: `You removed ${person.display_name}.`, created_at: nowIso() });
+    return neighbourConversation(group, {});
+  }],
+  ['PUT', '/neighbour/groups/:id/admins/:handle', (r, p) => {
+    nbMe(r);
+    const group = nbChat(p.id);
+    const person = nb().people.find((x) => x.handle === p.handle) || fail(404, 'This person is not in the group.');
+    group.admins = r.body.admin ? [...new Set([...group.admins, person.key])] : group.admins.filter((k) => k !== person.key);
+    return neighbourConversation(group, {});
+  }],
+  ['POST', '/neighbour/groups/:id/leave', (r, p) => {
+    nbMe(r);
+    nb().groups = nb().groups.filter((g) => g.id !== p.id);
+    return { left: true };
+  }],
+  // Posts (demo).
+  ['GET', '/neighbour/posts', (r) => {
+    nbMe(r);
+    const q = String(r.query.q || '').trim().toLowerCase();
+    const mine = String(r.query.mine || '') === '1';
+    const list = nb().posts.filter((x) => !x.deleted && (!mine || x.author === 'me') && (!q || `${x.service} ${x.body}`.toLowerCase().includes(q)));
+    const posts = list.map((x) => ({
+      id: x.id, body: x.body, service: x.service || '', media: x.media || null,
+      author: x.author === 'me' ? { ...nbPublic(nbMe(r)), online: true } : nbPublic(nbPerson(x.author)), mine: x.author === 'me', created_at: x.created_at,
+    }));
+    return { posts, meta: { page: 1, limit: 20, total: posts.length } };
+  }],
+  ['POST', '/neighbour/posts', (r) => {
+    const author = nbMe(r);
+    const isForm = typeof FormData !== 'undefined' && r.body instanceof FormData;
+    const body = String((isForm ? r.body.get('body') : r.body.body) || '').trim();
+    const service = String((isForm ? r.body.get('service') : r.body.service) || '').trim();
+    const file = isForm ? r.body.get('media') : null;
+    if (body.length < 3) fail(400, 'Say what you need (at least 3 characters).');
+    const post = { id: nextId('nbp'), author: 'me', body, service, created_at: nowIso(), media: file && file.size ? { kind: nbFileKind(file), type: file.type, size: file.size, url: '/neighbour/posts/demo/media' } : null };
+    nb().posts.unshift(post);
+    return { post: { ...post, author: nbPublic(author), mine: true } };
+  }],
+  ['DELETE', '/neighbour/posts/:id', (r, p) => {
+    nbMe(r);
+    const post = nb().posts.find((x) => x.id === p.id && x.author === 'me') || fail(404, 'Post not found.', 'POST_NOT_FOUND');
+    post.deleted = true;
+    return { deleted: true };
   }],
   ['POST', '/neighbour/reports', (r) => {
     const reporter = nbMe(r);
@@ -4318,6 +4533,19 @@ const neighbourRoutes = [
 ];
 function neighbourConversation(chat, query = {}) {
   chat.unread = 0;
+  if (chat.members) {
+    const after = query.after ? new Date(query.after) : null;
+    return {
+      conversation: {
+        ...nbGroupItem(chat), typing: false, typing_names: [], blocked_by_me: false, can_send: true, cannot_send_reason: null,
+        members: chat.members.map((key) => (key === 'me'
+          ? { handle: null, display_name: 'You', username: null, online: true, available: true, services: [], admin: chat.admins.includes('me'), me: true }
+          : { ...nbPublic(nbPerson(key)), admin: chat.admins.includes(key), me: false })),
+      },
+      messages: chat.messages.filter((m) => !after || new Date(m.created_at) > after).map((m) => nbMessage(chat, m)),
+      has_more_before: false,
+    };
+  }
   const other = nbPerson(chat.b);
   const blocked = nbBlocked(chat.b);
   const after = query.after ? new Date(query.after) : null;

@@ -48,6 +48,11 @@ const customerUser = (customer, existing = guestUser) => ({
   pendingPhone: customer.pending_phone_number || '',
   pendingEmail: customer.pending_email || '',
   avatar: customer.profile_image_url || existing.avatar || '',
+  // Username + password sign-in; 'neighbour' accounts open My Neighbour first.
+  username: customer.username || '',
+  hasPassword: Boolean(customer.has_password),
+  hasRecoveryCode: Boolean(customer.has_recovery_code),
+  homeApp: customer.home_app || '',
 });
 
 export const AuthProvider = ({ children }) => {

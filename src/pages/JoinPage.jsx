@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BriefcaseBusiness, Bike, CarFront, ShoppingBag, Store, Tag } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, Bike, CarFront, ShoppingBag, Store, Tag, Wrench } from 'lucide-react';
 
 // "Join KitchenLink": one place where a person picks what they are signing up for.
 // Each choice opens the sign-up that already exists for it; nothing new is created here.
@@ -34,6 +34,12 @@ const CHOICES = [
     icon: CarFront,
     title: 'Taxi driver',
     text: 'Drive people or help them move with your car, rifani, pickup or truck.',
+  },
+  {
+    to: '/neighbour/join',
+    icon: Wrench,
+    title: 'My Neighbour',
+    text: 'Offer a service like plumbing, repairs or tailoring, or find someone who can help you. No phone needed.',
   },
   {
     to: '/host-dashboard',

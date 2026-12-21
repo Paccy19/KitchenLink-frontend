@@ -223,6 +223,21 @@ export const continueAsCustomer = (challengeToken) =>
 
 export const fetchCurrentCustomer = () => apiJson('GET', '/auth/me');
 
+/* Username (or phone) + password sign-in, My Neighbour accounts and the ways back in. */
+/** A My Neighbour account: name, username, password, services (no phone). Returns a session + recovery_code (shown once). */
+export const registerNeighbourAccount = ({ name, username, password, services }) =>
+  apiJson('POST', '/auth/neighbour/register', { name, username, password, ...(services ? { services } : {}) });
+export const passwordLogin = (identifier, password) => apiJson('POST', '/auth/password-login', { identifier, password });
+/** "Forgot password": a code to the verified phone or email. */
+export const sendPasswordResetCode = (identifier) => apiJson('POST', '/auth/password-reset/send-code', { identifier });
+export const resetPassword = (identifier, code, newPassword) => apiJson('POST', '/auth/password-reset', { identifier, code, new_password: newPassword });
+/** Lost phone: the recovery code restores the same account (a new code comes back). */
+export const recoverAccount = (identifier, recoveryCode, newPassword) =>
+  apiJson('POST', '/auth/recover', { identifier, recovery_code: recoveryCode, new_password: newPassword });
+/** Sets or changes the signed-in customer's username and/or password. */
+export const updateMyLogin = (body) => apiJson('PUT', '/auth/me/login', body);
+export const newRecoveryCode = (password) => apiJson('POST', '/auth/me/recovery-code', { password });
+
 /** Trusted devices: where the customer is signed in (GET /auth/sessions). */
 export const fetchMyDevices = () => apiJson('GET', '/auth/sessions');
 /** Signs one of the customer's devices out (DELETE /auth/sessions/:id). */

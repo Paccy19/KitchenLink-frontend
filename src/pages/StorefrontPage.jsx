@@ -52,6 +52,15 @@ export default function StorefrontPage() {
       {data?.vendor?.service === 'grocery'
         ? <Link to="/groceries" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6d391d] mb-4"><ArrowLeft className="w-4 h-4" /> All grocery shops</Link>
         : <Link to={`/vendor/${vendorId}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6d391d] mb-4"><ArrowLeft className="w-4 h-4" /> Back to the kitchen</Link>}
+      {/* A shop's page opens with its picture, like a kitchen's page. */}
+      {data?.vendor?.service === 'grocery' && (data.vendor.banner_image_url || data.vendor.avatar_url) && (
+        <div className="relative h-40 sm:h-56 rounded-3xl overflow-hidden bg-[#eef6ee] mb-5">
+          <img src={data.vendor.banner_image_url || data.vendor.avatar_url} alt="" className="w-full h-full object-cover" />
+          <span className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-[11px] font-black ${data.vendor.is_open === false ? 'bg-white/90 text-stone-600' : 'bg-[#1c2b12] text-white'}`}>
+            {data.vendor.is_open === false ? 'Closed' : 'Open'}
+          </span>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
         <div>
           <p className="text-xs font-bold text-stone-500 uppercase tracking-wide">{data?.vendor?.service === 'grocery' ? 'Grocery shop' : 'Store'}</p>

@@ -119,6 +119,7 @@ const AdminTeamPage = lazy(() => import('./pages/admin/AdminTeamPage'));
 const AdminPlatformBooksPage = lazy(() => import('./pages/admin/AdminPlatformBooksPage'));
 const AdminInvitePage = lazy(() => import('./pages/admin/AdminInvitePage'));
 const UnifiedLoginPage = lazy(() => import('./pages/UnifiedLoginPage'));
+const NeighbourJoinPage = lazy(() => import('./pages/NeighbourJoinPage'));
 const HostDashboardPage = lazy(() => import('./pages/HostDashboardPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 // Optional kitchen modules (store, programmes, report builder, module settings).
@@ -211,6 +212,7 @@ export default function App() {
               <Route path="/wishlist" element={<Navigate to="/profile?tab=saved" replace />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/neighbour" element={<NeighbourPage />} />
+              <Route path="/neighbour/join" element={<NeighbourJoinPage />} />
               <Route path="/messages" element={<KeepQueryRedirect to="/support" add={{ tab: 'kitchens' }} />} />
               <Route path="/special-deliveries" element={<SpecialDeliveriesPage />} />
               <Route path="/special-deliveries/:requestId" element={<SpecialDeliveryPage />} />

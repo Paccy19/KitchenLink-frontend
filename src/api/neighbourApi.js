@@ -28,7 +28,18 @@ export const neighbourApi = {
   block: (handle) => send('POST', '/neighbour/blocks', { handle }),
   unblock: (handle) => send('DELETE', `/neighbour/blocks/${encodeURIComponent(handle)}`),
   report: (body) => send('POST', '/neighbour/reports', body),
-  /** A photo or PDF of a message, as a blob URL (the file needs the sign-in token). */
+  // Groups (their chat uses the conversation calls above).
+  createGroup: (body) => send('POST', '/neighbour/groups', body),
+  updateGroup: (id, body) => send('PUT', `/neighbour/groups/${encodeURIComponent(id)}`, body),
+  addGroupMembers: (id, handles) => send('POST', `/neighbour/groups/${encodeURIComponent(id)}/members`, { handles }),
+  removeGroupMember: (id, handle) => send('DELETE', `/neighbour/groups/${encodeURIComponent(id)}/members/${encodeURIComponent(handle)}`),
+  setGroupAdmin: (id, handle, admin) => send('PUT', `/neighbour/groups/${encodeURIComponent(id)}/admins/${encodeURIComponent(handle)}`, { admin }),
+  leaveGroup: (id) => send('POST', `/neighbour/groups/${encodeURIComponent(id)}/leave`, {}),
+  // Posts: "I need ..." with an optional photo or short video (FormData with `media`).
+  posts: (params) => get('/neighbour/posts', params),
+  createPost: (body) => send('POST', '/neighbour/posts', body),
+  deletePost: (id) => send('DELETE', `/neighbour/posts/${encodeURIComponent(id)}`),
+  /** A photo, video or PDF of a message or post, as a blob URL (the file needs the sign-in token). */
   async attachmentUrl(path) {
     const token = neighbourToken();
     const response = await authFetch(roleOfToken(token), buildUrl(path), {}, { token });

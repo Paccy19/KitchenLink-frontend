@@ -406,7 +406,11 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       if (q.category_id) list = list.filter((x) => x.category_id === q.category_id);
       if (q.search) list = list.filter((x) => `${x.name} ${x.brand}`.toLowerCase().includes(q.search.toLowerCase()));
       return {
-        vendor: { id: p.id, name: findVendor(p.id)?.name || '', vendor_type: findVendor(p.id)?.vendor_type || '', service: serviceOfType(findVendor(p.id)?.vendor_type) },
+        vendor: {
+          id: p.id, name: findVendor(p.id)?.name || '', vendor_type: findVendor(p.id)?.vendor_type || '', service: serviceOfType(findVendor(p.id)?.vendor_type),
+          banner_image_url: findVendor(p.id)?.banner_image_url || null, avatar_url: findVendor(p.id)?.profile_image_url || findVendor(p.id)?.avatar_url || null,
+          neighborhood: findVendor(p.id)?.neighborhood || null, rating: findVendor(p.id)?.rating || 0, is_open: findVendor(p.id)?.is_open !== false,
+        },
         categories: db().categories.filter((c) => c.vendor_id === p.id),
         products: list.map((x) => productView(x)),
       };

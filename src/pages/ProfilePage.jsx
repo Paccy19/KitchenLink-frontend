@@ -31,6 +31,7 @@ import {
 import { confirmEmailVerification, confirmPhoneChange, deleteMyAccount, startEmailVerification, startPhoneChange } from '../api/endpoints';
 import WorkspaceSwitcher from '../components/common/WorkspaceSwitcher';
 import TrustedDevices from '../components/common/TrustedDevices';
+import LoginSettingsCard from '../components/common/LoginSettingsCard';
 import AccountTypeChooser from '../components/common/AccountTypeChooser';
 import { ArrowLeftRight } from 'lucide-react';
 
@@ -520,6 +521,8 @@ export default function ProfilePage() {
 
       {/* Tab 2: saved dishes (what used to be the separate Saved page) */}
       {activeTab === 'saved' && <WishlistPage embedded />}
+
+      <LoginSettingsCard className="mt-12 bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm" />
 
       <TrustedDevices role="customer" onSignedOutHere={logout} className="mt-12 bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm" />
 

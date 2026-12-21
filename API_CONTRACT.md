@@ -153,6 +153,13 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 | POST | `/auth/me/delete` | Customer | `deleteMyAccount` | "Delete my account". Body `{ confirm: "DELETE" }` (else `400 VALIDATION_ERROR`). Erases the signed-in customer's personal data like the admin erase (orders and payments kept without personal details) and closes their host profile; returns `{ deleted: true, deleted_at }`. `409 ERASURE_BLOCKED` while an order is in progress, a refund is owed, or host earnings are waiting or being paid out. Businesses and delivery accounts on the same number stay; the number can sign up again as a new customer. Afterwards every token of that customer gets `401`. |
 | POST | `/auth/send-otp` | Public | `sendOtp` |  |
 | POST | `/auth/verify-otp` | Public | `verifyOtp` |  |
+| POST | `/auth/neighbour/register` | Public | `registerNeighbourAccount` | A **My Neighbour account** (no phone needed): `{ name, username (3–20 of a-z 0-9 _ ., unique), password (8–72, letters and a number), services? }` (`services`: a list or "Plumbing, Electrician", up to 5, 2–40 characters each). **201** `{ token, customer, recovery_code }`: `customer.home_app` is `"neighbour"` (the website opens `/neighbour` after sign-in); `recovery_code` (`XXXX-XXXX-XXXX-XXXX`) is shown **once**. Its My Neighbour profile gets the name, the same username when free and the services. **409** `USERNAME_TAKEN`. 10 an hour per network. |
+| POST | `/auth/password-login` | Public | `passwordLogin` | `{ identifier (username, @username or phone), password }` → the same session as a code sign-in. **401** `INVALID_CREDENTIALS` (same message whether the account exists or not); 5 wrong tries in a row: **429** `PASSWORD_LOCKED` for 15 minutes. |
+| POST | `/auth/password-reset/send-code` | Public | `sendPasswordResetCode` | `{ identifier }` (the account's verified phone or email): a code for a password reset (`dev_otp` in development, like sign-in). **404** `ACCOUNT_NOT_FOUND`. |
+| POST | `/auth/password-reset` | Public | `resetPassword` | `{ identifier, code, new_password }`: sets the password, signs out every other device and signs in. Adds `recovery_code` when the account had none. |
+| POST | `/auth/recover` | Public | `recoverAccount` | Lost phone: `{ identifier (username or old phone), recovery_code, new_password }` → the **same account** (all its data), every other device signed out, a session and a **new** `recovery_code` (the used one stops working). **401** `INVALID_RECOVERY_CODE`; wrong codes count toward `PASSWORD_LOCKED`. The new phone is then added with `/auth/me/phone/send-code`. |
+| PUT | `/auth/me/login` | Customer | `updateMyLogin` | `{ username?, password?, current_password? }`: sets or changes the username and password. Changing an existing password needs `current_password` and signs out the other devices. The first password returns `recovery_code` (shown once). `customer` gains `username`, `has_password`, `has_recovery_code`, `home_app` (never the password or code). |
+| POST | `/auth/me/recovery-code` | Customer | `newRecoveryCode` | `{ password }` → `{ recovery_code }`; the old code stops working. |
 
 ### Identity and workspaces
 
@@ -242,22 +249,32 @@ Any signed-in **customer, kitchen or delivery worker** token works (`neighbourAp
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/neighbour/me` | Any role | `me` | `{ profile: { handle, display_name, username, discoverable, show_online, restricted_until } }`. |
-| PUT | `/neighbour/me` | Any role | `updateMe` | Any of `display_name` (2–40, no phone numbers), `username` (3–20 of `a-z 0-9 _ .`, unique: **409** `USERNAME_TAKEN`; `""` removes it), `discoverable`, `show_online` (booleans). |
-| GET | `/neighbour/people` | Any role | `searchPeople` | Without `q`: everyone who can be found, most recently active first (`meta.everyone: true`, up to 50 pages of 20), so anyone can pick someone to message. With `q` (2+ letters of a name, or `@username`; 1 letter is a 400): a name search, `page` (at most 5 pages of 20). Only active people who allow it; never people who blocked you or you blocked. `meta.has_more`, no total. 30 a minute. |
+| GET | `/neighbour/me` | Any role | `me` | `{ profile: { handle, display_name, username, services, discoverable, show_online, restricted_until } }`. |
+| PUT | `/neighbour/me` | Any role | `updateMe` | Any of `display_name` (2–40, no phone numbers), `username` (3–20 of `a-z 0-9 _ .`, unique: **409** `USERNAME_TAKEN`; `""` removes it), `services` (the services I offer: up to 5, 2–40 characters each; `[]` removes them), `discoverable`, `show_online` (booleans). |
+| GET | `/neighbour/people` | Any role | `searchPeople` | Without `q`: everyone who can be found, most recently active first (`meta.everyone: true`, up to 50 pages of 20), so anyone can pick someone to message. With `q` (2+ letters of a name, or `@username`; 1 letter is a 400): a name search, `page` (at most 5 pages of 20). `provides=1` ("Other services"): only people offering a service or who joined through My Neighbour, and `q` also matches their services (`meta.providers: true`). Each person has `services` (list). Only active people who allow it; never people who blocked you or you blocked. `meta.has_more`, no total. 30 a minute. |
 | GET | `/neighbour/unread-count` | Any role | `unreadCount` | `{ unread_count }` of direct chats (not archived). Also marks waiting messages as delivered. |
-| GET | `/neighbour/conversations` | Any role | `inbox` | `filter` (`all` \| `unread` \| `archived`), `category` (`direct` \| `order` \| `event` \| `taxi` \| `support`), `q`, `page`, `limit`. Items: `{ id, category, title, with, last_message_at, last_message_preview, last_message_mine, unread_count, archived, open_url, workspace, read_only }`. Kitchen, big-event, taxi and support conversations are `read_only` links (`open_url`) to where they are answered. |
+| GET | `/neighbour/conversations` | Any role | `inbox` | `filter` (`all` \| `unread` \| `archived`), `category` (`direct` \| `group` \| `order` \| `event` \| `taxi` \| `support`), `q`, `page`, `limit`. Items: `{ id, category, title, with, last_message_at, last_message_preview, last_message_mine, unread_count, archived, open_url, workspace, read_only }`. Kitchen, big-event, taxi and support conversations are `read_only` links (`open_url`) to where they are answered. Groups (`category: 'group'`) show from their creation, with `group: { name, description, member_count, i_am_admin }` and `with: null`; their preview starts with the author's name. |
 | POST | `/neighbour/conversations` | Any role | `open` | `{ handle }` → the one direct chat with that person (created if needed; at once, no approval). **404** `PERSON_NOT_FOUND`, **403** `NEIGHBOUR_BLOCKED`. |
-| GET | `/neighbour/conversations/:id` | Any role | `conversation` | `before` / `after` (ISO dates), `limit` (≤ 100). `{ conversation: { …, typing, blocked_by_me, can_send, cannot_send_reason }, messages: [{ id, kind, mine, body, attachment, created_at, status }], has_more_before }`. `status` (own messages): `sent` \| `delivered` \| `read`. Marks the chat read. |
-| POST | `/neighbour/conversations/:id/messages` | Any role | `sendMessage` | JSON `{ body }` (≤ 1000) or multipart `file` (JPG, PNG, WebP or PDF, ≤ 10 MB, checked by content) + optional `body`. **201** `{ message }`. **403** `NEIGHBOUR_BLOCKED` / `NEIGHBOUR_RESTRICTED` / `NEIGHBOUR_WAIT_FOR_REPLY` (5 messages until a new contact replies), **429** `NEIGHBOUR_RATE_LIMITED` / `NEIGHBOUR_DUPLICATE`. |
+| GET | `/neighbour/conversations/:id` | Any role | `conversation` | `before` / `after` (ISO dates), `limit` (≤ 100). `{ conversation: { …, typing, blocked_by_me, can_send, cannot_send_reason }, messages: [{ id, kind, mine, system, body, attachment, created_at, status }], has_more_before }`. `status` (own messages): `sent` \| `delivered` \| `read` (in groups: by every other member). Groups also return `conversation.members: [person + admin, me]` and `typing_names`, and each message's `author: { handle, display_name }` (null for mine and system notes). Marks the chat read. |
+| POST | `/neighbour/conversations/:id/messages` | Any role | `sendMessage` | JSON `{ body }` (≤ 1000) or multipart `file` (JPG, PNG, WebP or PDF ≤ 10 MB, or a short video MP4, WebM or MOV ≤ 25 MB, `kind: 'video'`; checked by content) + optional `body`. Works the same in groups (no first-contact limit there). **201** `{ message }`. **403** `NEIGHBOUR_BLOCKED` / `NEIGHBOUR_RESTRICTED` / `NEIGHBOUR_WAIT_FOR_REPLY` (5 messages until a new contact replies), **429** `NEIGHBOUR_RATE_LIMITED` / `NEIGHBOUR_DUPLICATE`. |
 | POST | `/neighbour/conversations/:id/read` | Any role | `markRead` |  |
 | POST | `/neighbour/conversations/:id/typing` | Any role | `typing` | "Typing…" shows to the other person for 6 s. |
 | PUT | `/neighbour/conversations/:id/archive` | Any role | `archive` | `{ archived: boolean }`. A new message brings it back. |
-| GET | `/neighbour/conversations/:id/messages/:messageId/attachment` | Any role | `attachmentUrl` | The photo or PDF, for the chat's two people only (private file). |
+| GET | `/neighbour/conversations/:id/messages/:messageId/attachment` | Any role | `attachmentUrl` | The photo, video or PDF, for the chat's people only (private file; photos and videos `inline`). |
 | GET | `/neighbour/blocks` | Any role | `blocked` | `{ blocked: [person + blocked_at] }`. |
 | POST | `/neighbour/blocks` | Any role | `block` | `{ handle }`. |
 | DELETE | `/neighbour/blocks/:handle` | Any role | `unblock` |  |
-| POST | `/neighbour/reports` | Any role | `report` | `{ handle, reason (spam \| harassment \| scam \| inappropriate \| other), details?, conversation_id?, message_id? (one of their messages), block? }`. **201**. 10 an hour. |
+| POST | `/neighbour/reports` | Any role | `report` | `{ handle, reason (spam \| harassment \| scam \| inappropriate \| other), details?, conversation_id?, message_id? (one of their messages), post_id? (one of their posts), block? }`. **201**. 10 an hour. |
+| POST | `/neighbour/groups` | Any role | `createGroup` | `{ name (2–60), description?, handles: [] }` (people found by handle or username; not people who blocked you or you blocked; people hidden from search only if you already chat). I am its first admin. **201** = the group conversation (like `GET /neighbour/conversations/:id`). Up to 256 people. 60 group changes per 10 minutes. |
+| PUT | `/neighbour/groups/:id` | Group admin | `updateGroup` | `{ name?, description? }`. A rename adds a system note. **403** `GROUP_ADMIN_ONLY`. |
+| POST | `/neighbour/groups/:id/members` | Group admin | `addGroupMembers` | `{ handles: [] }`; the new people get a notification. |
+| DELETE | `/neighbour/groups/:id/members/:handle` | Group admin (anyone for themselves) | `removeGroupMember` | Removing yourself = leaving. |
+| PUT | `/neighbour/groups/:id/admins/:handle` | Group admin | `setGroupAdmin` | `{ admin: boolean }`. The last admin can't remove themselves as admin. |
+| POST | `/neighbour/groups/:id/leave` | Member | `leaveGroup` | `{ left: true }`. When the last admin leaves, the oldest member becomes admin. |
+| GET | `/neighbour/posts` | Any role | `posts` | Posts asking for a service, newest first: `q` (text or service), `mine=1`, `page`, `limit` (≤ 50). `{ posts: [{ id, body, service, media: { kind: image \| video, type, size, url } \| null, author: person, mine, created_at }], meta: { page, limit, total } }`. Never posts of people who blocked you or you blocked. |
+| POST | `/neighbour/posts` | Any role | `createPost` | JSON or multipart: `body` (3–1000), `service?` (≤ 40), optional `media` (a photo ≤ 10 MB or a short video MP4, WebM or MOV ≤ 25 MB, checked by content). **201** `{ post }`. 10 an hour per person; **403** `NEIGHBOUR_RESTRICTED`. Others answer with `POST /neighbour/conversations { handle }`. |
+| DELETE | `/neighbour/posts/:id` | Author | `deletePost` | `{ deleted: true }`; **404** `POST_NOT_FOUND` for others' posts. |
+| GET | `/neighbour/posts/:id/media` | Any role | `attachmentUrl` | The post's photo or video (private file, signed-in people only). |
 
 ### /geo
 
@@ -912,7 +929,7 @@ Only what someone reported (a copy of that one message), never the whole chat. D
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
 | GET | `/admin/neighbour/reports` | Admin (`neighbour:read`) | `neighbourReports` | `status` (`open` \| `actioned` \| `dismissed`), `page`, `limit`. |
-| POST | `/admin/neighbour/reports/:id/resolve` | Admin (`neighbour:write`) | `resolveNeighbourReport` | `{ action: dismiss \| warn \| restrict, days (1–90, restrict), note? }`. Restrict: no new messages until then. **409** `REPORT_CLOSED`. |
+| POST | `/admin/neighbour/reports/:id/resolve` | Admin (`neighbour:write`) | `resolveNeighbourReport` | `{ action: dismiss \| warn \| restrict, days (1–90, restrict), note?, remove_post? }` (`remove_post: true` takes down a reported post; reports list `post_id` and a copy with `message.kind: 'post'`). Restrict: no new messages until then. **409** `REPORT_CLOSED`. |
 | POST | `/admin/neighbour/reports/:id/lift-restriction` | Admin (`neighbour:write`) | `liftNeighbourRestriction` |  |
 
 ### /admin/commissions
@@ -1173,7 +1190,7 @@ Add to the cart with `POST /cart` `{ product_id, variant_id?, quantity }` (`addC
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/vendors/:vendorId/store` | None | `customerModulesApi.storefront` | `search`, `category_id`, `featured`. Buying is the normal cart and checkout. |
+| GET | `/vendors/:vendorId/store` | None | `customerModulesApi.storefront` | `search`, `category_id`, `featured`. Buying is the normal cart and checkout. `vendor` has `id, name, vendor_type, service, banner_image_url, avatar_url, neighborhood, rating, is_open` (a shop's page shows its cover, or its profile picture, like a kitchen's). |
 | GET | `/vendors/:vendorId/store/products/:productId` | None | `storeProduct` |  |
 
 ### Programmes & cohorts (kitchen)

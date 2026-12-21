@@ -156,8 +156,9 @@ function ShopCard({ shop }) {
   return (
     <Link to={`/vendor/${shop.id}/store`} className="group block rounded-3xl bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition overflow-hidden">
       <div className="h-32 bg-[#eef6ee] relative">
+        {/* Like kitchens: the shop's cover, or its profile picture. */}
         <FadeImage
-          src={shop.bannerUrl}
+          src={shop.bannerUrl || shop.avatarUrl}
           alt=""
           className="w-full h-full object-cover"
           fallback={<ShoppingBasket className="w-10 h-10 text-[#3b5327]/40 absolute inset-0 m-auto" aria-hidden="true" />}
