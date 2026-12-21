@@ -100,7 +100,6 @@ export const kitchenPhrases = {
   'Not taking part': 'Ntikitabira',
   'Asked by': 'Byasabwe na',
   'Your kitchen takes nationwide orders since before KitchenLink asked kitchens to agree to it. It is optional: keep it, or stop below.': 'Igikoni cyawe cyakira komande zo mu gihugu hose kuva mbere y’uko KitchenLink isaba ibikoni kubyemera. Si itegeko: bikomeze, cyangwa ubihagarike hepfo.',
-  'You deliver within': 'Ugeza komande mu ntera ya',
   'of your kitchen. Taking orders from anywhere in Rwanda is optional: it only starts if you accept an invitation from KitchenLink': 'uvuye ku gikoni cyawe. Kwakira komande ziturutse hose mu Rwanda si itegeko: bitangira ari uko wemeye ubutumire bwa KitchenLink',
   '(Caterers are often invited)': '(abategura amafunguro y’ibirori bakunze gutumirwa)',
   '. Contact support if your kitchen handles big events and you would like an invitation.': '. Vugana n’ubufasha niba igikoni cyawe gikora ibirori binini kandi wifuza ubutumire.',

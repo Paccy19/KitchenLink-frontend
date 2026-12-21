@@ -169,7 +169,8 @@ Called from `src/api/endpoints.js` (60 endpoints). The function names are in tha
 | --- | --- | --- | --- | --- |
 | POST | `/host/apply` | Customer | `applyHost` | Creates a pending host application (`name`, optional `location`, `experience`, `payout_details: { account_name, account_number }`). A rejected host may apply again with new details (pending again). |
 | GET | `/host/me` | Customer | `fetchHost` | Returns host application status. |
-| GET | `/host/partners` | Customer | `fetchHostPartners` | Lists the host's partnerships, each with `vendor_name` and `host_name`. |
+| GET | `/host/partners` | Customer | `fetchHostPartners` | Lists the host's partnerships, each with `vendor_name`, `vendor_kind` (`Kitchen`, `Grocery shop` or `Shop`) and `host_name`. |
+| GET | `/host/businesses` | Customer (approved host) | `searchHostBusinesses` | `q` (2+ letters). Live kitchens, grocery shops and Marketplace shops whose name matches, without the ones the host already partners with or asked: `{ businesses: [{ id, name, kind, type_label, neighborhood, logo_url }] }` (at most 20). Hosts work with shops the same way as kitchens. 30 a minute. |
 | POST | `/host/partners/:vendorId/request` | Customer | `requestHostPartner` | Approved hosts request a restaurant partnership. |
 | POST | `/host/partners/:partnershipId/accept` | Customer | `acceptHostPartner` | Accepts a restaurant's invitation. |
 | POST | `/host/partners/:partnershipId/decline` | Customer | `declineHostPartner` | Declines a restaurant's pending invitation (status `rejected`). |
@@ -220,7 +221,7 @@ One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one gr
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/marketplace/products` | None | `fetchMarketplaceProducts` | MARKETPLACE. Query `q` (2+ letters, optional), `page`, `limit` (≤ 60, default 24). The published products of every food kitchen whose store module is on (grocery shops are under Groceries), featured and newest first: `{ products: [<storefront product> + kitchen: { id, name, is_open, service }], meta: { page, limit, total } }`. They go in the food cart like the kitchen's store products. |
+| GET | `/marketplace/products` | None | `fetchMarketplaceProducts` | MARKETPLACE. Query `q` (2+ letters, optional), `page`, `limit` (≤ 60, default 24). The published products of every Marketplace shop and of every food kitchen whose store module is on (grocery shops are under Groceries), featured and newest first: `{ products: [<storefront product> + kitchen: { id, name, is_open, service, is_shop }], meta: { page, limit, total } }`. A kitchen's products (`service: 'food'`) go in the food cart like its other store products; a shop's (`service: 'grocery'`, `is_shop: true`) go in the shop basket, like a grocery shop's. |
 | GET | `/grocery/products` | None | `searchGroceryProducts` | Query `q` (2+ letters) or `category` (a category name), `limit` (≤ 60, default 30). Products of every open grocery shop, in stock first, then cheapest per unit: `{ products: [{ id, name, brand, image_url, price_rwf, unit, unit_amount, step_label, unit_price_rwf, has_variants, in_stock, shop: { id, name, is_open, service } }] }`. |
 | POST | `/orders/:id/review` | Customer | `reviewOrder` | `{ rating 1–5, comment? }`, once, after the order is delivered (409 `ORDER_NOT_FINISHED`, 409 `FEEDBACK_EXISTS`). Food or groceries; the seller's rating follows. `GET /orders/:id` and the order list then have `my_review: { rating, comment }` (null before). |
 
@@ -234,6 +235,29 @@ One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one gr
 | POST | `/chats/:id/read` | Customer | `markRead` |  |
 | GET | `/chats/unread-count` | Customer | `unreadCount` |  |
 | POST | `/chats/with/:vendorId` | Customer | `openWithVendor` | Only for a kitchen the customer has placed an order with; otherwise **403** (`NO_ORDER_WITH_VENDOR`) with a message to show. |
+
+### /neighbour (My Neighbour: messages between people)
+
+Any signed-in **customer, kitchen or delivery worker** token works (`neighbourApi.js` uses whichever is signed in); the server resolves it to the person's one-number identity. Answers never contain phone numbers, emails or account ids: people are shown as `{ handle, display_name, username, online, available }` and addressed by `handle` (a random public code) or `username`. Direct chats need no approval. Polled, no sockets: an open chat every 4 s (`after=<ISO date>` returns only newer messages), the inbox every 10 s.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/neighbour/me` | Any role | `me` | `{ profile: { handle, display_name, username, discoverable, show_online, restricted_until } }`. |
+| PUT | `/neighbour/me` | Any role | `updateMe` | Any of `display_name` (2–40, no phone numbers), `username` (3–20 of `a-z 0-9 _ .`, unique: **409** `USERNAME_TAKEN`; `""` removes it), `discoverable`, `show_online` (booleans). |
+| GET | `/neighbour/people` | Any role | `searchPeople` | Without `q`: everyone who can be found, most recently active first (`meta.everyone: true`, up to 50 pages of 20), so anyone can pick someone to message. With `q` (2+ letters of a name, or `@username`; 1 letter is a 400): a name search, `page` (at most 5 pages of 20). Only active people who allow it; never people who blocked you or you blocked. `meta.has_more`, no total. 30 a minute. |
+| GET | `/neighbour/unread-count` | Any role | `unreadCount` | `{ unread_count }` of direct chats (not archived). Also marks waiting messages as delivered. |
+| GET | `/neighbour/conversations` | Any role | `inbox` | `filter` (`all` \| `unread` \| `archived`), `category` (`direct` \| `order` \| `event` \| `taxi` \| `support`), `q`, `page`, `limit`. Items: `{ id, category, title, with, last_message_at, last_message_preview, last_message_mine, unread_count, archived, open_url, workspace, read_only }`. Kitchen, big-event, taxi and support conversations are `read_only` links (`open_url`) to where they are answered. |
+| POST | `/neighbour/conversations` | Any role | `open` | `{ handle }` → the one direct chat with that person (created if needed; at once, no approval). **404** `PERSON_NOT_FOUND`, **403** `NEIGHBOUR_BLOCKED`. |
+| GET | `/neighbour/conversations/:id` | Any role | `conversation` | `before` / `after` (ISO dates), `limit` (≤ 100). `{ conversation: { …, typing, blocked_by_me, can_send, cannot_send_reason }, messages: [{ id, kind, mine, body, attachment, created_at, status }], has_more_before }`. `status` (own messages): `sent` \| `delivered` \| `read`. Marks the chat read. |
+| POST | `/neighbour/conversations/:id/messages` | Any role | `sendMessage` | JSON `{ body }` (≤ 1000) or multipart `file` (JPG, PNG, WebP or PDF, ≤ 10 MB, checked by content) + optional `body`. **201** `{ message }`. **403** `NEIGHBOUR_BLOCKED` / `NEIGHBOUR_RESTRICTED` / `NEIGHBOUR_WAIT_FOR_REPLY` (5 messages until a new contact replies), **429** `NEIGHBOUR_RATE_LIMITED` / `NEIGHBOUR_DUPLICATE`. |
+| POST | `/neighbour/conversations/:id/read` | Any role | `markRead` |  |
+| POST | `/neighbour/conversations/:id/typing` | Any role | `typing` | "Typing…" shows to the other person for 6 s. |
+| PUT | `/neighbour/conversations/:id/archive` | Any role | `archive` | `{ archived: boolean }`. A new message brings it back. |
+| GET | `/neighbour/conversations/:id/messages/:messageId/attachment` | Any role | `attachmentUrl` | The photo or PDF, for the chat's two people only (private file). |
+| GET | `/neighbour/blocks` | Any role | `blocked` | `{ blocked: [person + blocked_at] }`. |
+| POST | `/neighbour/blocks` | Any role | `block` | `{ handle }`. |
+| DELETE | `/neighbour/blocks/:handle` | Any role | `unblock` |  |
+| POST | `/neighbour/reports` | Any role | `report` | `{ handle, reason (spam \| harassment \| scam \| inappropriate \| other), details?, conversation_id?, message_id? (one of their messages), block? }`. **201**. 10 an hour. |
 
 ### /geo
 
@@ -253,7 +277,7 @@ One cart, **one basket per service**: `food` (one kitchen) and `grocery` (one gr
 | GET | `/home/dishes` | Public | `fetchDishes` | Query: `page&limit&category&sort`. Returns available dishes from active kitchens (including closed kitchens), plus `{ page, limit, total, has_more, sort, category_id }`; sorts: `recommended`, `price_asc`, `price_desc`, `rating`, `delivery_time`. |
 | GET | `/home/feed` | Public | `fetchHomeFeed` | Query: `lat={lat}&lng={lng}`. Combined home screen payload: categories + featured/nearby kitchens + popular dishes for the given coordinates. `popular_dishes` come highest `popularity_score` first (worked out by the server from delivered orders, repeat buyers and favourites; kitchens can't set it). Each has `estimated_prep_time` and the system's badges: `is_best_seller` (the one dish with the most delivered orders site-wide), `is_kitchen_best_seller` (its kitchen's), `is_popular` (top `POPULARITY_TOP_N` that also has at least 5 delivered orders from 3 customers in 30 days) and `is_new`. One place (the 4th) goes to a dish added in the last 14 days, available, with a photo, from a live kitchen; if it's already in the list it stays where it is, marked `is_new`. Show a badge only from these flags. |
 | GET | `/home/search` | Public | `searchHome` | Query: `q={query}&lat={lat}&lng={lng}`. |
-| GET | `/home/vendors` | Public | `fetchAllVendors` | Query: `service&lat&lng&category_id&sort&page&limit`. `service=grocery` lists grocery shops; otherwise (default `food`) kitchens only. Every seller list (`/home/vendors*`, `/home/feed`, `/home/search`, `/vendors`) is scoped this way, and each seller carries `service`. A `vendor_type` of another service is a 400. Every kitchen in the system, near or far; with lat/lng the nearby ones (`is_nearby`) come first. `category=restaurant|coffee|bakery|juice_bar|bar|desserts` (a business-type code like `cafe` means its category; another value is a 400): kitchens whose main type maps to it OR with an ACTIVE department of that kind, filtered and counted in the database; main-type matches come first. Every kitchen carries `offerings` (its main type's category, then its active departments' kinds, no duplicates) and `matched_by_department` (true when in `category` only through a department; false without `category`); `meta.category`. The mapping is the backend's `config/browseCategories.js`. |
+| GET | `/home/vendors` | Public | `fetchAllVendors` | Query: `service&lat&lng&category_id&sort&page&limit`. `service=grocery` lists grocery shops (not Marketplace shops); `service=shop` lists Marketplace shops; otherwise (default `food`) kitchens only. Every seller list (`/home/vendors*`, `/home/feed`, `/home/search`, `/vendors`) is scoped this way, and each seller carries `service` and `listing` (`food`, `groceries` or `marketplace`). A `vendor_type` of another service is a 400. Every kitchen in the system, near or far; with lat/lng the nearby ones (`is_nearby`) come first. `category=restaurant|coffee|bakery|juice_bar|bar|desserts` (a business-type code like `cafe` means its category; another value is a 400): kitchens whose main type maps to it OR with an ACTIVE department of that kind, filtered and counted in the database; main-type matches come first. Every kitchen carries `offerings` (its main type's category, then its active departments' kinds, no duplicates) and `matched_by_department` (true when in `category` only through a department; false without `category`); `meta.category`. The mapping is the backend's `config/browseCategories.js`. |
 | GET | `/home/vendors/map` | Public | `fetchMapVendors` | Query: `lat&lng&category_id`. every kitchen whose store is open, at any distance, for exploring on the map. With lat/lng each has `distance_km` and they come nearest first. |
 | GET | `/home/vendors/nearby` | Public | `fetchNearbyVendors` | Query: `lat&lng&radius&category_id&sort&page&limit`. lat:number\|string, lng:number\|string, radius?:number, category_id?:string, sort?:'distance'\|'rating', page?:number, limit?:number }} params |
 
@@ -432,7 +456,7 @@ Called from `src/api/vendorApi.js` (45 endpoints). The function names are in tha
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
 | GET | `/vendor/auth/me` | Kitchen | `me` |  |
-| POST (multipart form) | `/vendor/auth/register` | Public | `register` | Optional `service` (`food` or `grocery`, what the seller sells) must match `vendor_type`'s service. A grocery shop starts with its store on (it can't switch it off). A type change never moves a seller between services. |
+| POST (multipart form) | `/vendor/auth/register` | Public | `register` | Optional `service` (`food`, `grocery` or `shop`, what the seller sells) must match `vendor_type`. `shop` is a Marketplace shop (the kitchen store on its own, no kitchen): types `general_shop`, `electronics`, `fashion`, `beauty`, `home_living`, `other_shop`. It runs like a grocery shop (`service: 'grocery'` on the vendor, `listing: 'marketplace'`) and its products are in the Marketplace, not Groceries. A grocery shop or a shop starts with its store on (it can't switch it off); kitchens still turn their store on and off. A type change never moves a seller between services. |
 | POST | `/vendor/auth/send-otp` | Public | `sendLoginOtp` |  |
 | POST | `/vendor/auth/verify-otp` | Public | `verifyLoginOtp` |  |
 
@@ -879,6 +903,18 @@ Called from `src/api/adminApi.js` (91 endpoints). The function names are in that
 | GET | `/admin/chats` | Admin | `listChats` | Customer–kitchen chats, read only. |
 | GET | `/admin/chats/:id` | Admin | `getChat` |  |
 
+Direct chats (My Neighbour) never appear here.
+
+### /admin/neighbour
+
+Only what someone reported (a copy of that one message), never the whole chat. Decisions are in the audit log.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/admin/neighbour/reports` | Admin (`neighbour:read`) | `neighbourReports` | `status` (`open` \| `actioned` \| `dismissed`), `page`, `limit`. |
+| POST | `/admin/neighbour/reports/:id/resolve` | Admin (`neighbour:write`) | `resolveNeighbourReport` | `{ action: dismiss \| warn \| restrict, days (1–90, restrict), note? }`. Restrict: no new messages until then. **409** `REPORT_CLOSED`. |
+| POST | `/admin/neighbour/reports/:id/lift-restriction` | Admin (`neighbour:write`) | `liftNeighbourRestriction` |  |
+
 ### /admin/commissions
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -1032,6 +1068,8 @@ Grocery shops themselves are managed with the other sellers: `GET /admin/vendors
 
 | Method | Path | Sign-in | Website function | Notes |
 | --- | --- | --- | --- | --- |
+| GET | `/admin/settings/approvals` | Admin | `approvalSettings` | Admin approval switch: `{ required, updated_at }`. Off (the default): new shops/restaurants, hosts, taxi drivers, business-type changes and host event checks are approved at once. |
+| PUT | `/admin/settings/approvals` | Super admin | `saveApprovalSettings` | Body `{ required: boolean }`. Switching off also approves everything waiting; returns `released` counts (`businesses`, `hosts`, `taxi_drivers`, `type_changes`, `host_events`). Withdrawals are never auto-approved. Logged in the audit log. |
 | GET | `/admin/settings/banks` | Admin | `bankFormats` | Banks for withdrawals and each bank's account-number length. |
 | PUT | `/admin/settings/banks` | Admin | `saveBankFormats` |  |
 | GET | `/admin/settings/delivery-fees` | Admin | `deliveryFees` | Delivery timing rules (warning / late charge / automatic reassign), in minutes. Delivery fee by distance ranges. |

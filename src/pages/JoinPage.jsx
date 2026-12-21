@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BriefcaseBusiness, Bike, CarFront, ShoppingBag, Store } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, Bike, CarFront, ShoppingBag, Store, Tag } from 'lucide-react';
 
 // "Join KitchenLink": one place where a person picks what they are signing up for.
 // Each choice opens the sign-up that already exists for it; nothing new is created here.
@@ -18,6 +18,12 @@ const CHOICES = [
     text: 'Sell your food, groceries or products. Manage your menu, orders and earnings.',
   },
   {
+    to: '/vendor-register?service=shop',
+    icon: Tag,
+    title: 'Shop on the Marketplace',
+    text: 'Sell clothes, phones, beauty or home products in the Marketplace. No kitchen needed.',
+  },
+  {
     to: '/driver-register',
     icon: Bike,
     title: 'Delivery worker',
@@ -33,7 +39,7 @@ const CHOICES = [
     to: '/host-dashboard',
     icon: BriefcaseBusiness,
     title: 'Host',
-    text: 'Bring customers or events to restaurants and earn a share of what they spend.',
+    text: 'Bring customers or events to restaurants and shops and earn a share of what they spend.',
   },
 ];
 

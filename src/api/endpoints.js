@@ -189,6 +189,8 @@ export const addBusiness = (form, token) => apiJson('POST', '/identity/businesse
 export const applyHost = (body) => apiJson('POST', '/host/apply', body);
 export const fetchHost = () => apiRequest('/host/me');
 export const fetchHostPartners = () => apiRequest('/host/partners');
+/** GET /host/businesses?q= — kitchens, grocery shops and Marketplace shops to partner with. */
+export const searchHostBusinesses = (q) => apiRequest('/host/businesses', { q });
 export const requestHostPartner = (vendorId, body) =>
   apiJson('POST', `/host/partners/${encodeURIComponent(vendorId)}/request`, body);
 export const acceptHostPartner = (partnershipId) =>

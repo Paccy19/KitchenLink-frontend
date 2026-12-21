@@ -46,7 +46,7 @@ export const ADMIN_SECTIONS = [
     id: 'support',
     label: 'Support',
     // Help requests and customer–kitchen chats (tabs).
-    items: [{ to: '/admin-dashboard/support', label: 'Support', icon: MessageSquareWarning, anyOf: ['complaints:read', 'chats:read'] }],
+    items: [{ to: '/admin-dashboard/support', label: 'Support', icon: MessageSquareWarning, anyOf: ['complaints:read', 'chats:read', 'neighbour:read'] }],
   },
   {
     id: 'finance',
@@ -83,6 +83,7 @@ export const ADMIN_SECTIONS = [
         children: [
           { to: '/admin-dashboard/settings/profile', label: 'Profile' },
           { to: '/admin-dashboard/settings/delivery', label: 'Delivery and fees', anyOf: ['dashboard:read', 'deliveries:read'] },
+          { to: '/admin-dashboard/settings/approvals', label: 'Admin approval' },
           { to: '/admin-dashboard/settings/bank-accounts', label: 'Bank account numbers', permission: 'payouts:read' },
         ],
       },

@@ -12,7 +12,7 @@
  */
 
 import { DEMO_IDS, DEMO_OTP, createSeed } from './seed';
-import { ALL_SELLER_TYPES, HOME_SERVICES, SERVICES, VENDOR_TYPES, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
+import { ALL_SELLER_TYPES, HOME_SERVICES, SERVICES, VENDOR_TYPES, isShopType, serviceOfType, vendorTypeLabel } from '../data/vendorTypes';
 import { groceryItemFields, quantityLabel, unitPrice } from './units';
 import { kitchenOpsRoutes } from './kitchenOps';
 import { identityAndHostRoutes } from './hosts';
@@ -427,9 +427,10 @@ function filterVendors(list, query) {
   const browse = browseParam(query);
   const types = (query.get('vendor_type') || '').split(',').filter(Boolean);
   // One service per list: kitchens unless ?service=grocery.
-  const service = query.get('service') ? serviceParam(query) : types.length ? serviceOfType(types[0]) : 'food';
+  const service = query.get('service') === 'shop' ? 'shop' : query.get('service') ? serviceParam(query) : types.length ? serviceOfType(types[0]) : 'food';
   return list.filter(
-    (v) => serviceOfVendor(v) === service && (!category || v.categories.includes(category)) && (!types.length || types.includes(v.vendor_type)),
+    // ?service=shop: Marketplace shops; Groceries lists grocery shops only.
+    (v) => (service === 'shop' ? isShopType(v.vendor_type) : serviceOfVendor(v) === service && (types.length || !isShopType(v.vendor_type))) && (!category || v.categories.includes(category)) && (!types.length || types.includes(v.vendor_type)),
   ).filter((v) => !browse || demoOfferings(v).includes(browse));
 }
 
@@ -3189,12 +3190,13 @@ const PERMISSIONS = [
   ['users:read', 'See customers', 'people'], ['users:write', 'Suspend and erase customers', 'people'],
   ['payments:read', 'See payments', 'money'], ['payouts:write', 'Pay out withdrawals', 'money'], ['refunds:write', 'Send refunds', 'money'],
   ['complaints:write', 'Handle complaints', 'support'], ['chats:read', 'Read customer–kitchen chats', 'support'],
+  ['neighbour:read', 'See My Neighbour reports', 'support'], ['neighbour:write', 'Handle My Neighbour reports', 'support'],
   ['categories:write', 'Edit food categories', 'platform'], ['settings:write', 'Change fees and settings', 'platform'],
 ].map(([id, label, category]) => ({ id, label, category }));
 const ROLES = [
   { id: 'super_admin', label: 'Owner', description: 'Everything, including the platform wallet and the team.', permissions: PERMISSIONS.map((p) => p.id) },
   { id: 'operations', label: 'Operations', description: 'Orders, deliveries, kitchens and delivery workers.', permissions: ['orders:read', 'orders:write', 'deliveries:read', 'deliveries:write', 'vendors:read', 'vendors:write', 'drivers:read', 'drivers:write', 'categories:write'] },
-  { id: 'support', label: 'Support', description: 'Customers, complaints and chats.', permissions: ['orders:read', 'deliveries:read', 'vendors:read', 'drivers:read', 'users:read', 'users:write', 'complaints:write', 'chats:read'] },
+  { id: 'support', label: 'Support', description: 'Customers, complaints and chats.', permissions: ['orders:read', 'deliveries:read', 'vendors:read', 'drivers:read', 'users:read', 'users:write', 'complaints:write', 'chats:read', 'neighbour:read', 'neighbour:write'] },
   { id: 'finance', label: 'Finance', description: 'Payments, payouts, refunds and the books.', permissions: ['orders:read', 'payments:read', 'payouts:write', 'refunds:write', 'vendors:read', 'drivers:read'] },
 ];
 const roleOf = (id) => ROLES.find((r) => r.id === id) || ROLES[0];
@@ -3864,6 +3866,18 @@ const extraAdminRoutes = [
     state.settings.updated_at = nowIso();
     return deliveryFeeSettings();
   }],
+  ['GET', '/admin/settings/approvals', (r) => {
+    admin(r);
+    return { required: state.approvals_required ?? false, updated_at: state.approvals_updated_at || null };
+  }],
+  ['PUT', '/admin/settings/approvals', (r) => {
+    admin(r);
+    if (typeof r.body.required !== 'boolean') fail(400, 'Choose on or off.');
+    state.approvals_required = r.body.required;
+    state.approvals_updated_at = nowIso();
+    const released = { businesses: 0, hosts: 0, taxi_drivers: 0, type_changes: 0, host_events: 0 };
+    return { required: state.approvals_required, updated_at: state.approvals_updated_at, released };
+  }],
   ['GET', '/admin/settings/banks', (r) => {
     admin(r);
     return { banks: state.banks, updated_at: state.settings.updated_at };
@@ -4097,6 +4111,224 @@ const extraAdminRoutes = [
 
 /* -------------------------------- routing -------------------------------- */
 
+
+/* ------------------------------ My Neighbour ------------------------------ */
+// People-to-people messages (demo): a few neighbours to find, one chat to start with.
+const nb = () => {
+  if (!state.neighbour) {
+    const t = Date.now();
+    state.neighbour = {
+      profiles: {},
+      people: [
+        { key: 'p:aline', handle: 'naline01', display_name: 'Aline Uwase', username: 'aline_u', discoverable: true, online: true },
+        { key: 'p:bosco', handle: 'nbosco02', display_name: 'Jean Bosco Habimana', username: null, discoverable: true, online: false },
+        { key: 'p:claudine', handle: 'nclaud03', display_name: 'Claudine Mukamana', username: 'claudine', discoverable: true, online: true },
+      ],
+      chats: [{ id: 'nbc-1', a: 'me', b: 'p:aline', unread: 1, archived: false, messages: [
+        { id: 'nbm-1', from: 'p:aline', body: 'Hi neighbour! Do you know a good bakery near Kiyovu?', created_at: new Date(t - 3600000).toISOString() },
+      ] }],
+      blocks: [],
+      reports: [],
+    };
+  }
+  return state.neighbour;
+};
+const nbMe = (r) => {
+  const token = bearer(r);
+  const role = ['customer', 'vendor', 'driver'].find((key) => TOKENS[key] === token) || fail(401, 'Please sign in again.');
+  const account = me[role](r);
+  const key = `${role}:${account.id}`;
+  const store = nb();
+  if (!store.profiles[key]) {
+    store.profiles[key] = { key, handle: `nme${String(account.id).slice(-6)}`, display_name: account.owner_name || account.name || 'KitchenLink member', username: null, discoverable: true, show_online: true };
+  }
+  return store.profiles[key];
+};
+const nbPerson = (key) => nb().people.find((p) => p.key === key) || Object.values(nb().profiles).find((p) => p.key === key);
+const nbPublic = (p) => ({ handle: p.handle, display_name: p.display_name, username: p.username || null, online: Boolean(p.online), available: true });
+const nbBlocked = (key) => nb().blocks.some((b) => b.by === 'me' && b.who === key);
+const nbItem = (chat) => {
+  const other = nbPerson(chat.b);
+  const last = chat.messages[chat.messages.length - 1];
+  return {
+    id: chat.id, category: 'direct', title: other.display_name, with: nbPublic(other),
+    last_message_at: last?.created_at || null, last_message_preview: last ? (last.body || 'Photo') : '',
+    last_message_mine: last?.from === 'me', unread_count: chat.unread, archived: chat.archived,
+    open_url: `/neighbour?c=${chat.id}`, workspace: null, read_only: false,
+  };
+};
+const nbChat = (id) => nb().chats.find((c) => c.id === id) || fail(404, 'Conversation not found.', 'CONVERSATION_NOT_FOUND');
+const nbMessage = (chat, m) => ({
+  id: m.id, kind: m.kind || 'text', mine: m.from === 'me', system: false, body: m.body || '',
+  attachment: m.attachment ? { ...m.attachment, url: `/neighbour/conversations/${chat.id}/messages/${m.id}/attachment` } : null,
+  created_at: m.created_at, status: m.from === 'me' ? 'read' : null,
+});
+const neighbourRoutes = [
+  ['GET', '/neighbour/me', (r) => {
+    const p = nbMe(r);
+    return { profile: { handle: p.handle, display_name: p.display_name, username: p.username, discoverable: p.discoverable, show_online: p.show_online, restricted_until: null } };
+  }],
+  ['PUT', '/neighbour/me', (r) => {
+    const p = nbMe(r);
+    const b = r.body || {};
+    if (b.display_name !== undefined) {
+      const name = String(b.display_name).trim();
+      if (name.length < 2 || name.length > 40) fail(400, 'Your name must be 2 to 40 characters.');
+      p.display_name = name;
+    }
+    if (b.username !== undefined) {
+      const u = String(b.username || '').trim().toLowerCase();
+      if (u && !/^[a-z0-9_][a-z0-9_.]{2,19}$/.test(u)) fail(400, 'Usernames are 3 to 20 letters, numbers, _ or dots.');
+      if (u && nb().people.some((x) => x.username === u)) fail(409, 'Someone already has this username.', 'USERNAME_TAKEN');
+      p.username = u || null;
+    }
+    if (typeof b.discoverable === 'boolean') p.discoverable = b.discoverable;
+    if (typeof b.show_online === 'boolean') p.show_online = b.show_online;
+    return { profile: { handle: p.handle, display_name: p.display_name, username: p.username, discoverable: p.discoverable, show_online: p.show_online, restricted_until: null } };
+  }],
+  ['GET', '/neighbour/people', (r) => {
+    nbMe(r);
+    const q = String(r.query.q || '').trim().toLowerCase().replace(/^@/, '');
+    // No name typed: everyone who can be found.
+    if (q.length === 1) fail(400, 'Type at least 2 letters of a name.');
+    const people = nb().people.filter((p) => p.discoverable && !nbBlocked(p.key)
+      && (!q || p.display_name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.display_name.toLowerCase().startsWith(q) || (p.username || '').startsWith(q)));
+    return { people: people.map(nbPublic), meta: { page: 1, limit: 20, has_more: false, everyone: !q } };
+  }],
+  ['GET', '/neighbour/unread-count', (r) => {
+    nbMe(r);
+    return { unread_count: nb().chats.filter((c) => !c.archived).reduce((sum, c) => sum + c.unread, 0) };
+  }],
+  ['GET', '/neighbour/conversations', (r) => {
+    nbMe(r);
+    const filter = r.query.filter || 'all';
+    const q = String(r.query.q || '').toLowerCase();
+    let items = [];
+    if (!r.query.category || r.query.category === 'direct') {
+      items = nb().chats.filter((c) => c.messages.length && (filter === 'archived' ? c.archived : !c.archived)).map(nbItem);
+    }
+    if (filter === 'unread') items = items.filter((i) => i.unread_count > 0);
+    if (q) items = items.filter((i) => `${i.title} ${i.last_message_preview}`.toLowerCase().includes(q));
+    items.sort((a, b) => new Date(b.last_message_at || 0) - new Date(a.last_message_at || 0));
+    return { conversations: items, unread_count: items.reduce((s, i) => s + i.unread_count, 0), meta: { page: 1, limit: 30, total: items.length, has_more: false } };
+  }],
+  ['POST', '/neighbour/conversations', (r) => {
+    nbMe(r);
+    const person = nb().people.find((p) => p.handle === r.body.handle || p.username === r.body.handle) || fail(404, 'We couldn\'t find this person.', 'PERSON_NOT_FOUND');
+    if (nbBlocked(person.key)) fail(403, 'You blocked this person. Unblock them to send a message.', 'NEIGHBOUR_BLOCKED');
+    let chat = nb().chats.find((c) => c.b === person.key);
+    if (!chat) {
+      chat = { id: nextId('nbc'), a: 'me', b: person.key, unread: 0, archived: false, messages: [] };
+      nb().chats.push(chat);
+    }
+    return neighbourConversation(chat, r.query);
+  }],
+  ['GET', '/neighbour/conversations/:id', (r, p) => {
+    nbMe(r);
+    return neighbourConversation(nbChat(p.id), r.query);
+  }],
+  ['POST', '/neighbour/conversations/:id/messages', (r, p) => {
+    nbMe(r);
+    const chat = nbChat(p.id);
+    if (nbBlocked(chat.b)) fail(403, 'You blocked this person. Unblock them to send a message.', 'NEIGHBOUR_BLOCKED');
+    const isForm = typeof FormData !== 'undefined' && r.body instanceof FormData;
+    const body = String((isForm ? r.body.get('body') : r.body.body) || '').trim();
+    const file = isForm ? r.body.get('file') : null;
+    if (!body && !file) fail(400, 'Write a message first.');
+    const message = {
+      id: nextId('nbm'), from: 'me', body, created_at: nowIso(),
+      kind: file ? (String(file.type).startsWith('image/') ? 'image' : 'file') : 'text',
+      attachment: file ? { name: file.name || 'File', type: file.type, size: file.size } : null,
+    };
+    chat.messages.push(message);
+    chat.archived = false;
+    return { message: nbMessage(chat, message) };
+  }],
+  ['POST', '/neighbour/conversations/:id/read', (r, p) => {
+    nbMe(r);
+    nbChat(p.id).unread = 0;
+    return { ok: true };
+  }],
+  ['POST', '/neighbour/conversations/:id/typing', (r, p) => {
+    nbMe(r);
+    nbChat(p.id);
+    return { ok: true };
+  }],
+  ['PUT', '/neighbour/conversations/:id/archive', (r, p) => {
+    nbMe(r);
+    nbChat(p.id).archived = Boolean(r.body.archived);
+    return { archived: Boolean(r.body.archived) };
+  }],
+  ['GET', '/neighbour/blocks', (r) => {
+    nbMe(r);
+    return { blocked: nb().blocks.filter((b) => b.by === 'me').map((b) => ({ ...nbPublic(nbPerson(b.who)), online: false, blocked_at: b.at })) };
+  }],
+  ['POST', '/neighbour/blocks', (r) => {
+    nbMe(r);
+    const person = nb().people.find((x) => x.handle === r.body.handle) || fail(404, 'We couldn\'t find this person.');
+    if (!nbBlocked(person.key)) nb().blocks.push({ by: 'me', who: person.key, at: nowIso() });
+    return { blocked: true };
+  }],
+  ['DELETE', '/neighbour/blocks/:handle', (r, p) => {
+    nbMe(r);
+    const person = nb().people.find((x) => x.handle === p.handle);
+    if (person) nb().blocks = nb().blocks.filter((b) => !(b.by === 'me' && b.who === person.key));
+    return { blocked: false };
+  }],
+  ['POST', '/neighbour/reports', (r) => {
+    const reporter = nbMe(r);
+    const person = nb().people.find((x) => x.handle === r.body.handle) || fail(404, 'We couldn\'t find this person.');
+    if (!['spam', 'harassment', 'scam', 'inappropriate', 'other'].includes(r.body.reason)) fail(400, 'Choose why you are reporting.');
+    const chat = r.body.conversation_id ? nbChat(r.body.conversation_id) : null;
+    const message = chat && r.body.message_id ? chat.messages.find((m) => m.id === r.body.message_id && m.from === person.key) : null;
+    const report = {
+      id: nextId('nbr'), reason: r.body.reason, details: String(r.body.details || ''), reporter_name: reporter.display_name,
+      reported_name: person.display_name, reported_username: person.username, reports_against_person: 1,
+      message: message ? { kind: 'text', body: message.body, attachment_name: '', created_at: message.created_at } : null,
+      status: 'open', action: null, restricted_until: null, admin_note: '', resolved_at: null, created_at: nowIso(), reported_restricted_until: null,
+    };
+    nb().reports.unshift(report);
+    if (r.body.block === true && !nbBlocked(person.key)) nb().blocks.push({ by: 'me', who: person.key, at: nowIso() });
+    return { report: { id: report.id, status: 'open' } };
+  }],
+  ['GET', '/admin/neighbour/reports', (r) => {
+    admin(r);
+    const items = nb().reports.filter((x) => !r.query.status || x.status === r.query.status);
+    return { items, meta: { page: 1, limit: 20, total: items.length } };
+  }],
+  ['POST', '/admin/neighbour/reports/:id/resolve', (r, p) => {
+    admin(r);
+    const report = nb().reports.find((x) => x.id === p.id) || fail(404, 'Report not found.');
+    if (report.status !== 'open') fail(409, 'This report was already handled.', 'REPORT_CLOSED');
+    const action = r.body.action;
+    if (!['dismiss', 'warn', 'restrict'].includes(action)) fail(400, 'Choose what to do.');
+    report.status = action === 'dismiss' ? 'dismissed' : 'actioned';
+    report.action = action === 'dismiss' ? 'none' : action === 'warn' ? 'warned' : 'restricted';
+    if (action === 'restrict') report.restricted_until = report.reported_restricted_until = new Date(Date.now() + (Number(r.body.days) || 7) * 86400000).toISOString();
+    report.admin_note = String(r.body.note || '');
+    report.resolved_at = nowIso();
+    return { report: { id: report.id, status: report.status, action: report.action, restricted_until: report.restricted_until } };
+  }],
+  ['POST', '/admin/neighbour/reports/:id/lift-restriction', (r, p) => {
+    admin(r);
+    const report = nb().reports.find((x) => x.id === p.id) || fail(404, 'Report not found.');
+    report.reported_restricted_until = null;
+    return { lifted: true };
+  }],
+];
+function neighbourConversation(chat, query = {}) {
+  chat.unread = 0;
+  const other = nbPerson(chat.b);
+  const blocked = nbBlocked(chat.b);
+  const after = query.after ? new Date(query.after) : null;
+  const messages = chat.messages.filter((m) => !after || new Date(m.created_at) > after);
+  return {
+    conversation: { ...nbItem(chat), typing: false, blocked_by_me: blocked, can_send: !blocked, cannot_send_reason: blocked ? 'You blocked this person.' : null },
+    messages: messages.map((m) => nbMessage(chat, m)),
+    has_more_before: false,
+  };
+}
+
 /* ---------------------------- trusted devices ---------------------------- */
 
 // The demo's stand-in for the HttpOnly session cookie: which roles this
@@ -4209,6 +4441,7 @@ const ROUTES = [
   ...extraDriverRoutes,
   ...adminRoutes,
   ...extraAdminRoutes,
+  ...neighbourRoutes,
 ].map(([method, pattern, handler]) => {
   const keys = [];
   const regex = new RegExp(

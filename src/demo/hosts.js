@@ -6,7 +6,11 @@
  * account found on the same phone number.
  */
 
+import { isShopType, serviceOfType } from '../data/vendorTypes';
+
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// Kitchen, Grocery shop or Shop (a Marketplace shop): hosts work with all of them.
+const kindOf = (vendor) => (isShopType(vendor?.vendor_type) ? 'Shop' : serviceOfType(vendor?.vendor_type) === 'grocery' ? 'Grocery shop' : 'Kitchen');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function identityAndHostRoutes(deps) {
@@ -102,7 +106,7 @@ export function identityAndHostRoutes(deps) {
   };
   const vendorName = (id) => findVendor(id)?.name || '';
   const hostName = (id) => db().hosts.find((h) => h.id === id)?.name || '';
-  const withNames = (row) => ({ ...row, vendor_name: vendorName(row.vendor_id), host_name: hostName(row.host_id) });
+  const withNames = (row) => ({ ...row, vendor_name: vendorName(row.vendor_id), vendor_kind: kindOf(findVendor(row.vendor_id)), host_name: hostName(row.host_id) });
   const parseTerms = (body = {}) => ({
     referral_type: body.referral_type === 'fixed' ? 'fixed' : 'percent',
     referral_amount: Math.max(0, Math.round(Number(body.referral_amount) || 0)),
@@ -174,6 +178,17 @@ export function identityAndHostRoutes(deps) {
     ['GET', '/host/partners', (r) => {
       const host = myHost(r);
       return { partnerships: host ? db().partnerships.filter((p) => p.host_id === host.id).map(withNames) : [] };
+    }],
+    ['GET', '/host/businesses', (r) => {
+      const host = approvedHost(r);
+      const q = String(r.query?.q || '').trim().toLowerCase();
+      if (q.length < 2) fail(400, 'Type at least 2 letters of a name.');
+      const taken = new Set(db().partnerships.filter((row) => row.host_id === host.id && ['active', 'pending_host', 'pending_vendor'].includes(row.status)).map((row) => row.vendor_id));
+      const businesses = (getState().vendors || [])
+        .filter((v) => v.status === 'approved' && !taken.has(v.id) && String(v.name || '').toLowerCase().includes(q))
+        .slice(0, 20)
+        .map((v) => ({ id: v.id, name: v.name, kind: kindOf(v), type_label: vendorTypeLabel(v.vendor_type), neighborhood: v.neighborhood || '', logo_url: v.logo_url || '' }));
+      return { businesses };
     }],
     ['POST', '/host/partners/:vendorId/request', (r, p) => {
       const host = approvedHost(r);

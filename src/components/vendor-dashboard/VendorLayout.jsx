@@ -105,6 +105,8 @@ const NAV = [
   { to: '/vendor-dashboard/activity', label: 'Activity & security', icon: History, perm: ['audit.kitchen_logs', 'audit.employee_logs', 'audit.financial_logs', 'audit.permission_changes', 'audit.login_history', 'audit.security_events', 'overview.activity_logs', 'staff.view_activity', 'roles.history'], route: 'GET /vendor/activity' },
   { to: '/vendor-dashboard/wallet', label: 'Wallet', icon: Wallet, perm: ['account.wallet'] },
   { to: '/vendor-dashboard/messages', label: 'Customer messages', icon: MessageCircle, badgeKey: 'chats', perm: ['customers.complaints'] },
+  // My Neighbour: the person's own messages with people on KitchenLink (any role).
+  { to: '/vendor-dashboard/neighbour', label: 'My Neighbour', icon: Users },
   // Big events (module): packages, where the kitchen delivers events, and negotiations with customers.
   { to: '/vendor-dashboard/big-events', label: 'Big events', icon: PartyPopper, module: 'big_events', perm: ['settings.kitchen_settings', 'settings.view_profile', 'events.packages', 'events.view'] },
   { to: '/vendor-dashboard/special-deliveries', label: 'Special deliveries', icon: Truck, module: 'big_events', perm: ['delivery.fees', 'events.packages'] },

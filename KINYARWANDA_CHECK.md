@@ -1795,6 +1795,17 @@ Names, dishes and what kitchens write are never translated. Phrases with a numbe
 | Profile | Umwirondoro |  |
 | Delivery and fees | Kugeza komande n’ibiciro |  |
 | Bank account numbers | Nimero za konti za banki |  |
+| Admin approval | Kwemeza kw’umuyobozi |  |
+| Choose whether new accounts wait for an admin to approve them. | Hitamo niba konti nshya zitegereza ko umuyobozi azemeza. |  |
+| Approval is on | Kwemeza birakora |  |
+| Approval is off | Kwemeza ntibikora |  |
+| New shops and restaurants, hosts and taxi drivers wait until an admin approves them. | Amaduka mashya, resitora, abakira abashyitsi n’abashoferi ba tagisi bategereza ko umuyobozi abemeza. |  |
+| New shops and restaurants, hosts and taxi drivers are approved at once, so people can test the system. | Amaduka mashya, resitora, abakira abashyitsi n’abashoferi ba tagisi bemezwa ako kanya, kugira ngo abantu bagerageze sisitemu. |  |
+| Withdrawals always wait for an admin. | Kubikuza buri gihe bitegereza umuyobozi. |  |
+| Turn approval off | Hagarika kwemeza |  |
+| Turn approval on | Tangiza kwemeza |  |
+| Only the owner can change this | Nyirabyo wenyine ni we ushobora kubihindura |  |
+| Nothing was waiting. | Nta na kimwe cyari gitegereje. |  |
 | Live deliveries | Komande ziri kugezwa |  |
 | Delivery workers | Abazana komande |  |
 | Delivery Workers | Abazana komande |  |
@@ -4474,7 +4485,7 @@ New phrases, not yet checked by a native speaker.
 
 ### Shop stock & suppliers report
 
-| English | Kinyarwanda | Correction |
+| English | Kinyarwanda | OK? |
 | --- | --- | --- |
 | Shop stock & suppliers | Ibiri mu iduka n’abatanga-bicuruzwa |  |
 | Products on the shelf | Ibicuruzwa bihari |  |
@@ -4538,7 +4549,7 @@ New phrases, not yet checked by a native speaker.
 
 ## Taxi (simple version: rides list, instant booking, fare by distance)
 
-| English | Kinyarwanda | Correction |
+| English | Kinyarwanda | OK? |
 | --- | --- | --- |
 | Rides going somewhere | Ingendo zigiye ahantu |  |
 | See the rides | Reba ingendo |  |
@@ -5013,7 +5024,7 @@ New phrases, not yet checked by a native speaker.
 
 ## Join KitchenLink, Switch account and Delete my account
 
-| English | Kinyarwanda | Correction |
+| English | Kinyarwanda | OK? |
 | --- | --- | --- |
 | Join KitchenLink | Iyandikishe kuri KitchenLink |  |
 | What would you like to sign up for? | Urashaka kwiyandikisha nk'iki? |  |
@@ -5075,7 +5086,6 @@ New phrases, not yet checked by a native speaker.
 | Not taking part | Ntikitabira |  |
 | Asked by | Byasabwe na |  |
 | Your kitchen takes nationwide orders since before KitchenLink asked kitchens to agree to it. It is optional: keep it, or stop below. | Igikoni cyawe cyakira komande zo mu gihugu hose kuva mbere y’uko KitchenLink isaba ibikoni kubyemera. Si itegeko: bikomeze, cyangwa ubihagarike hepfo. |  |
-| You deliver within | Ugeza komande mu ntera ya |  |
 | of your kitchen. Taking orders from anywhere in Rwanda is optional: it only starts if you accept an invitation from KitchenLink | uvuye ku gikoni cyawe. Kwakira komande ziturutse hose mu Rwanda si itegeko: bitangira ari uko wemeye ubutumire bwa KitchenLink |  |
 | (Caterers are often invited) | (abategura amafunguro y’ibirori bakunze gutumirwa) |  |
 | . Contact support if your kitchen handles big events and you would like an invitation. | . Vugana n’ubufasha niba igikoni cyawe gikora ibirori binini kandi wifuza ubutumire. |  |
@@ -5133,3 +5143,196 @@ With a name or date inside (patterns): "Reason: “…”" → "Impamvu: “…�
 | Invite to nationwide events | Tumira mu birori mu gihugu hose |  |
 
 With a name or date inside (patterns): "Proposed (not active): A → B" → "Icyifuzo (ntikirakora): A → B"; "Sent by X on DATE" → "Cyoherejwe na X ku ya DATE"; "· expires DATE" → "· kirangira ku ya DATE"; "· answered by X (kitchen administrator / kitchen account) DATE" → "· cyasubijwe na X (umuyobozi w’igikoni / konti y’igikoni) DATE"; "Approved by the kitchen: A → B, by X on DATE." → "Byemejwe n’igikoni: A → B, na X ku ya DATE."; "N kitchens take nationwide orders without having agreed to it …" → "Ibikoni N byakira komande zo mu gihugu hose bitarabyemeye …".
+
+## My Neighbour and admin approval (December 2026)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| My Neighbour | Umuturanyi wanjye |  |
+| Messages with people on KitchenLink | Ubutumwa n’abantu bari kuri KitchenLink |  |
+| Sign in to message people on KitchenLink. | Injira kugira ngo wandikire abantu bari kuri KitchenLink. |  |
+| Choose a conversation | Hitamo ikiganiro |  |
+| Or find someone to message. | Cyangwa shaka uwo wandikira. |  |
+| Find people | Shaka abantu |  |
+| My Neighbour settings | Igenamiterere rya Umuturanyi wanjye |  |
+| Search conversations | Shakisha mu biganiro |  |
+| Person | Umuntu |  |
+| Find people by their name or username. | Shaka abantu ukoresheje izina ryabo cyangwa izina ry’ukoresha. |  |
+| You:  | Wowe:  |  |
+| Name or @username | Izina cyangwa @izina_ry_ukoresha |  |
+| Name or username | Izina cyangwa izina ry’ukoresha |  |
+| Phone numbers and emails are never shown. | Nimero za telefoni na imeri ntibigaragazwa na rimwe. |  |
+| Type at least 2 letters of a name. | Andika nibura inyuguti 2 z’izina. |  |
+| Nobody found. | Nta muntu wabonetse. |  |
+| More people | Abandi bantu |  |
+| This photo could not be opened. | Iyi foto ntiyashoboye gufunguka. |  |
+| (could not open) | (ntibyafunguka) |  |
+| Send a photo (JPG, PNG, WebP) or a PDF. | Ohereza ifoto (JPG, PNG, WebP) cyangwa PDF. |  |
+| Files can be at most 10 MB. | Dosiye ntigomba kurenza MB 10. |  |
+| Typing… | Arandika… |  |
+| More options | Ibindi |  |
+| Move back to inbox | Garura mu butumwa |  |
+| Archive | Bika ku ruhande |  |
+| Block | Hagarika |  |
+| Unblock | Kuraho ihagarikwa |  |
+| Load older messages | Fungura ubutumwa bwa kera |  |
+| Be kind. Never share passwords, payment codes or your PIN. | Gira ikinyabupfura. Ntuzigere usangiza abandi ijambo ry’ibanga, kode zo kwishyura cyangwa PIN yawe. |  |
+| Say hello 👋 | Muramutse 👋 |  |
+| Report this message | Tanga ikirego kuri ubu butumwa |  |
+| Remove file | Kuraho dosiye |  |
+| Attach a photo or PDF | Ongeraho ifoto cyangwa PDF |  |
+| Write a message… | Andika ubutumwa… |  |
+| Send message | Ohereza ubutumwa |  |
+| Thank you | Murakoze |  |
+| Our team will look at your report. They see only what you reported, not your whole conversation. | Itsinda ryacu rizasuzuma ikirego cyawe. Babona gusa ibyo watanzeho ikirego, ntibabona ikiganiro cyose. |  |
+| Spam | Ubutumwa butifuzwa |  |
+| Harassment or bullying | Gutoteza cyangwa kubangamira |  |
+| Scam or fraud | Ubutekamutwe cyangwa uburiganya |  |
+| Something inappropriate | Ikintu kidakwiye |  |
+| What happened? (optional) | Byagenze bite? (si ngombwa) |  |
+| What happened? | Byagenze bite? |  |
+| Also block this person | Hagarika n’uyu muntu |  |
+| Username (optional) | Izina ry’ukoresha (si ngombwa) |  |
+| People can find me by name | Abantu bashobora kumbona bakoresheje izina |  |
+| Off: only people you already talk to can message you. | Bifunze: abo musanzwe muvugana gusa ni bo bashobora kukwandikira. |  |
+| Show when I'm online | Erekana igihe ndi kuri murandasi |  |
+| Saved. | Byabitswe. |  |
+| Blocked people | Abantu wahagaritse |  |
+| You haven't blocked anyone. | Nta muntu urahagarika. |  |
+| My Neighbour reports | Ibirego bya Umuturanyi wanjye |  |
+| People reported in direct messages. You see only the reported message, never the whole conversation. | Abantu batanzweho ibirego mu butumwa bwihariye. Ubona gusa ubutumwa bwatanzweho ikirego, ntubona ikiganiro cyose. |  |
+| Acted on | Byakemuwe |  |
+| Dismissed | Byirengagijwe |  |
+| Harassment | Gutoteza |  |
+| Scam | Ubutekamutwe |  |
+| Inappropriate | Ntibikwiye |  |
+| Warned | Yaburiwe |  |
+| Stopped from sending | Yabujijwe kohereza |  |
+| No reports | Nta birego |  |
+| Nothing to look at here. | Nta kintu cyo kureba hano. |  |
+| Handle | Kemura |  |
+| Let them send again | Mwemerere kongera kohereza |  |
+| Handle report | Kemura ikirego |  |
+| What to do | Icyo gukora |  |
+| Warn them | Mubwire ababurira |  |
+| Stop them sending messages for a while | Mubuze kohereza ubutumwa igihe gito |  |
+| Nothing wrong: dismiss | Nta kibazo: birengagize |  |
+| For how many days (1–90) | Iminsi ingahe (1–90) |  |
+| Note for the team (optional) | Icyitonderwa ku itsinda (si ngombwa) |  |
+
+## Host dashboard tabs (December 2026)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Restaurants | Resitora |  |
+| Codes | Kode |  |
+| Host sections | Ibice by’umuhuza |  |
+| Earned this month | Ibyo winjije uku kwezi |  |
+| Customers you sent | Abakiriya wohereje |  |
+| Working codes | Kode zikora |  |
+| Upcoming events | Ibikorwa biri imbere |  |
+| Get started | Tangira |  |
+| Partner with a restaurant | Korana na resitora |  |
+| Share it: a customer orders with your code | Yisangize: umukiriya atumize akoresheje kode yawe |  |
+| Withdraw what you earned | Bikuza ibyo winjije |  |
+| See all | Reba byose |  |
+| Next event | Igikorwa gikurikira |  |
+| No events coming up. | Nta gikorwa kiri imbere. |  |
+| Plan an event | Tegura igikorwa |  |
+| Best restaurants | Resitora zinjiza cyane |  |
+| Your restaurants show here once you earn from them. | Resitora zawe zigaragara hano umaze kuzinjirizamo. |  |
+| Latest earnings | Ibyo winjije vuba |  |
+| Ask a restaurant to work with you. It sees the share you ask for and accepts or declines. | Saba resitora gukorana nawe. Ibona umugabane usaba ikemera cyangwa ikanga. |  |
+| Times your codes were used | Inshuro kode zawe zakoreshejwe |  |
+| Customers enter your code at checkout. It does not change their price. | Abakiriya bandika kode yawe mu kwishyura. Ntihindura igiciro cyabo. |  |
+| Partner with a restaurant first. | Banza ukorane na resitora. |  |
+| Coming up | Biri imbere |  |
+| Past events | Ibikorwa byashize |  |
+| Paid to the mobile money number on your host account. | Wishyurwa kuri nimero ya Mobile Money iri kuri konti yawe y’umuhuza. |  |
+| Withdraw all | Bikuza yose |  |
+| No payouts yet. | Nta kwishyurwa kurabaho. |  |
+| Show more | Erekana ibindi |  |
+| Host since 18 Dec 2026 | Umuhuza kuva 18 Dec 2026 |  |
+| Partner since 18 Dec 2026 | Mukorana kuva 18 Dec 2026 |  |
+| RWF 2,500 earned · 3 customers | RWF 2,500 winjije · abakiriya 3 |  |
+| 3 customers | Abakiriya 3 |  |
+| Code AB12CD working | Kode AB12CD irakora |  |
+| 4 of 10 guests came | Abashyitsi 4 kuri 10 baje |  |
+| 10 guests expected | Abashyitsi 10 bategerejwe |  |
+
+## Marketplace shops, hosts with shops, everyone in My Neighbour (December 2026)
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Products (a shop) | Ibicuruzwa (iduka) |  |
+| Clothes, phones, beauty, home products and more, sold in the Marketplace. | Imyenda, telefoni, ibyo kwisiga, ibikoresho byo mu rugo n’ibindi, bigurishirizwa ku Isoko. |  |
+| Open your shop on the Marketplace | Fungura iduka ryawe ku Isoko |  |
+| What kind of shop are you? | Iduka ryawe ni irihe? |  |
+| Choose the type of shop you run. | Hitamo ubwoko bw’iduka ufite. |  |
+| General Shop | Iduka rusange |  |
+| A shop with all kinds of everyday products. | Iduka rifite ibicuruzwa by’ubwoko bwose bikoreshwa buri munsi. |  |
+| Phones & Electronics | Telefoni n’ibikoresho by’ikoranabuhanga |  |
+| Phones, accessories, computers and electronics. | Telefoni, ibikoresho byazo, mudasobwa n’ibikoresho by’ikoranabuhanga. |  |
+| Clothes & Shoes | Imyenda n’inkweto |  |
+| Clothes, shoes, bags and accessories. | Imyenda, inkweto, amasakoshi n’imitako. |  |
+| Beauty & Care | Ubwiza no kwita ku mubiri |  |
+| Cosmetics, hair and personal care products. | Ibyo kwisiga, iby’umusatsi n’ibyo kwita ku mubiri. |  |
+| Home & Living | Iby’urugo |  |
+| Furniture, decoration, kitchenware and home products. | Intebe n’ameza, imitako, ibikoresho byo mu gikoni n’iby’urugo. |  |
+| Other shop | Irindi duka |  |
+| Any shop that does not fit the types above. | Iduka iryo ari ryo ryose ritari mu bwoko buri hejuru. |  |
+| Many kinds of products | Ibicuruzwa by’ubwoko bwinshi |  |
+| Your shop, online in the Marketplace. | Iduka ryawe, kuri internet ku Isoko. |  |
+| Phones | Telefoni |  |
+| Accessories | Ibikoresho byongerwaho |  |
+| Computers | Mudasobwa |  |
+| Electronics | Ibikoresho by’ikoranabuhanga |  |
+| Sell devices and accessories in the Marketplace. | Gurisha ibikoresho n’ibyongerwaho ku Isoko. |  |
+| Clothes | Imyenda |  |
+| Shoes | Inkweto |  |
+| Bags | Amasakoshi |  |
+| Sizes and colours as options | Ingano n’amabara nk’amahitamo |  |
+| Sell clothes and shoes in the Marketplace. | Gurisha imyenda n’inkweto ku Isoko. |  |
+| Cosmetics | Ibyo kwisiga |  |
+| Hair care | Kwita ku musatsi |  |
+| Personal care | Kwita ku mubiri |  |
+| Sell beauty products in the Marketplace. | Gurisha ibyo kwisiga ku Isoko. |  |
+| Furniture | Intebe n’ameza |  |
+| Decoration | Imitako |  |
+| Kitchenware | Ibikoresho byo mu gikoni |  |
+| Sell home products in the Marketplace. | Gurisha iby’urugo ku Isoko. |  |
+| Any products | Ibicuruzwa ibyo ari byo byose |  |
+| Catch-all for shops — fully open. | Ku maduka yose — nta mbibi. |  |
+| General Goods | Ibicuruzwa rusange |  |
+| Household Essentials | Ibikenerwa mu rugo |  |
+| Phones & Accessories | Telefoni n’ibikoresho byazo |  |
+| Shoes & Bags | Inkweto n’amasakoshi |  |
+| Beauty & Personal Care | Ubwiza no kwita ku mubiri |  |
+| Home & Kitchen | Urugo n’igikoni |  |
+| Other Products | Ibindi bicuruzwa |  |
+| Shop on the Marketplace | Iduka ku Isoko |  |
+| Sell clothes, phones, beauty or home products in the Marketplace. No kitchen needed. | Gurisha imyenda, telefoni, ibyo kwisiga cyangwa iby’urugo ku Isoko. Ntukeneye igikoni. |  |
+| Bring customers or events to restaurants and shops and earn a share of what they spend. | Zana abakiriya cyangwa ibikorwa muri resitora no mu maduka, ubone umugabane ku byo bakoresha. |  |
+| Products from shops and kitchen stores: clothes, phones, beauty and home products, sauces, coffee, kitchen tools and more. Add to your cart and order. | Ibicuruzwa by’amaduka n’amaduka y’ibikoni: imyenda, telefoni, ibyo kwisiga n’iby’urugo, isosi, ikawa, ibikoresho byo mu gikoni n’ibindi. Shyira mu gitebo maze utumize. |  |
+| From shops and kitchen stores | Biva mu maduka no mu maduka y’ibikoni |  |
+| Shops and kitchens with a store show their products here. Check back soon. | Amaduka n’ibikoni bifite iduka bigaragaza ibicuruzwa byabyo hano. Garuka vuba. |  |
+| Do you sell products? | Ugurisha ibicuruzwa? |  |
+| Businesses | Ubucuruzi |  |
+| My restaurants and shops | Resitora n’amaduka byanjye |  |
+| Find a restaurant or shop | Shaka resitora cyangwa iduka |  |
+| Ask a restaurant or shop to work with you. It sees the share you ask for and accepts or declines. | Saba resitora cyangwa iduka gukorana nawe. Ribona umugabane usaba rikemera cyangwa rikanga. |  |
+| Partner with a restaurant or shop | Korana na resitora cyangwa iduka |  |
+| Could not search restaurants and shops. | Ntibyashobotse gushaka resitora n’amaduka. |  |
+| Send people to restaurants and shops and host events. You earn from every order they make with your code. An admin checks every application first. | Ohereza abantu muri resitora no mu maduka kandi uyobore ibikorwa. Ubona amafaranga kuri buri komande bakoze bakoresheje kode yawe. Umuyobozi abanza kugenzura buri busabe. |  |
+| Grocery shop | Iduka ry’ibiribwa |  |
+| Chats | Ibiganiro |  |
+| Everyone on KitchenLink | Abantu bose bari kuri KitchenLink |  |
+| Pick anyone and send a message. Recently active people first. | Hitamo uwo ari we wese umwandikire. Abaheruka gukoresha mbere. |  |
+| Pick anyone on KitchenLink and say hello. | Hitamo umuntu uwo ari we wese kuri KitchenLink umusuhuze. |  |
+| See everyone | Reba bose |  |
+| Nobody else is here yet. | Nta wundi uraza hano. |  |
+| Products from shops and kitchen stores. | Ibicuruzwa by’amaduka n’amaduka y’ibikoni. |  |
+| Sell your products online | Gurisha ibicuruzwa byawe kuri internet |  |
+| e.g. Your Shop Name | urugero: Izina ry’iduka ryawe |  |
+| You can sell any kind of product whatever type you choose. | Ushobora kugurisha igicuruzwa icyo ari cyo cyose, uko ubwoko wahisemo bwaba buri kose. |  |
+| Describe your shop and what you sell… | Sobanura iduka ryawe n’ibyo ugurisha… |  |

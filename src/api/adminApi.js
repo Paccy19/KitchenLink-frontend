@@ -154,6 +154,10 @@ export const adminApi = {
   // Customer–kitchen chats, read only.
   listChats: (params) => adminRequest(`/admin/chats${qs(params)}`),
   getChat: (id, params) => adminRequest(`/admin/chats/${encodeURIComponent(id)}${qs(params)}`),
+  // My Neighbour reports: only the reported message, never the whole chat.
+  neighbourReports: (params) => adminRequest(`/admin/neighbour/reports${qs(params)}`),
+  resolveNeighbourReport: (id, body) => adminRequest(`/admin/neighbour/reports/${encodeURIComponent(id)}/resolve`, { method: 'POST', body }),
+  liftNeighbourRestriction: (id) => adminRequest(`/admin/neighbour/reports/${encodeURIComponent(id)}/lift-restriction`, { method: 'POST', body: {} }),
 
   listVendors: (params) => adminRequest(`/admin/vendors${qs(params)}`),
   listHosts: (params) => adminRequest(`/admin/hosts${qs(params)}`),
@@ -216,6 +220,9 @@ export const adminApi = {
   // Orders charged the standard delivery fee (distance, prices used, detour flags).
   deliveryFeeRecords: (params) => adminRequest(`/admin/settings/delivery-fees/records${qs(params)}`),
   // Banks for withdrawals and each bank's account-number length.
+  // Admin approval on or off. Off: new shops, hosts and taxi drivers are approved at once.
+  approvalSettings: () => adminRequest('/admin/settings/approvals'),
+  saveApprovalSettings: (body) => adminRequest('/admin/settings/approvals', { method: 'PUT', body }),
   bankFormats: () => adminRequest('/admin/settings/banks'),
   saveBankFormats: (body) => adminRequest('/admin/settings/banks', { method: 'PUT', body }),
   deliveryTiming: () => adminRequest('/admin/operations/delivery-timing'),
