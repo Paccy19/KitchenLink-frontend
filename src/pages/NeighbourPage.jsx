@@ -47,15 +47,6 @@ const MAX_VIDEO_MB = 25;
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', ...VIDEO_TYPES].join(',');
 const POST_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', ...VIDEO_TYPES].join(',');
-const CATEGORIES = [
-  { key: '', label: 'All' },
-  { key: 'direct', label: 'People' },
-  { key: 'group', label: 'Groups' },
-  { key: 'order', label: 'Kitchens' },
-  { key: 'event', label: 'Big events' },
-  { key: 'taxi', label: 'Taxi' },
-  { key: 'support', label: 'Support' },
-];
 const CATEGORY_LABEL = { direct: 'Person', group: 'Group', order: 'Kitchen', event: 'Big event', taxi: 'Taxi', support: 'Support' };
 const REASONS = [
   { key: 'spam', label: 'Spam' },
@@ -188,7 +179,8 @@ export default function NeighbourPage() {
 
 function Inbox({ selected, onSelect, onFind, onSettings, onEmpty }) {
   const [filter, setFilter] = useState('all');
-  const [category, setCategory] = useState('');
+  // Only the four filters (All, Unread, Archived, Other services): no second row.
+  const category = '';
   const [q, setQ] = useState('');
   const navigate = useNavigate();
   // "Other services" lists people offering a service instead of conversations.
@@ -232,12 +224,6 @@ function Inbox({ selected, onSelect, onFind, onSettings, onEmpty }) {
           {[['all', 'All'], ['unread', 'Unread'], ['archived', 'Archived'], ['services', 'Other services']].map(([key, label]) => (
             <button key={key} type="button" onClick={() => setFilter(key)} className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${filter === key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-600'}`}>
               {key === 'services' && <Wrench className="w-3 h-3" />}{label}
-            </button>
-          ))}
-          {!services && <span className="basis-full h-0" aria-hidden="true" />}
-          {!services && CATEGORIES.map((c) => (
-            <button key={c.key || 'all-cat'} type="button" onClick={() => setCategory(c.key)} className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${category === c.key ? 'bg-[#8a5332] text-white' : 'bg-stone-50 text-stone-500 border border-stone-200'}`}>
-              {c.label}
             </button>
           ))}
         </div>
