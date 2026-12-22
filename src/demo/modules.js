@@ -6,6 +6,7 @@
  */
 import { WEIGHT_OR_VOLUME, groceryItemFields, quantityLabel, unitFields, unitPrice } from './units';
 import { isShopType, serviceOfType } from '../data/vendorTypes';
+import { marketCatalog } from './marketCatalog';
 
 const MODULES = [
   { key: 'store', label: 'Product store', description: 'Sell things next to your food (coffee machines, beans, cakes…), with stock and a shop page.', requires: [], default_on: false, areas: ['Products & categories', 'Variants & stock', 'Storefront & cart', 'Store orders & fulfilment'] },
@@ -42,6 +43,7 @@ export function ensureModuleData(state) {
 
 export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor }) {
   const db = () => ensureModuleData(getState());
+  const market = marketCatalog({ getState, fail, nextId, nowIso });
   const kitchen = (vendorId) => {
     const d = db();
     d.kitchens[vendorId] = d.kitchens[vendorId] || { enabled: [], disabled: [], restricted: [], settings: {}, history: [] };
@@ -223,8 +225,9 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       const v = vendorOf(r, 'store');
       const b = fields(r.body);
       if (!b.name) fail(400, 'name is required.', 'VALIDATION_ERROR');
-      const product = { id: nextId('prod'), vendor_id: v.id, name: b.name, description: b.description || '', category_id: b.category_id || null, brand: b.brand || '', sku: b.sku || '', price_rwf: Number(b.price_rwf || 0), image_url: b.image_url || '', images: [], track_stock: b.track_stock !== false && b.track_stock !== 'false', stock: Number(b.stock || 0), low_stock_threshold: Number(b.low_stock_threshold || 0), is_featured: b.is_featured === true || b.is_featured === 'true', status: b.status || 'draft', sold_count: 0, rating_avg: 0, rating_count: 0, variants: (b.variants || []).map((x) => ({ id: nextId('var'), name: x.name, sku: x.sku || '', price_rwf: Number(x.price_rwf || 0), stock: Number(x.stock || 0), is_active: x.is_active !== false, attributes: {} })), created_at: nowIso(), unit: 'piece', unit_amount: 1 };
+      const product = { id: nextId('prod'), vendor_id: v.id, name: b.name, description: b.description || '', category_id: b.category_id || null, brand: b.brand || '', sku: b.sku || '', price_rwf: Number(b.price_rwf || 0), image_url: b.image_url || '', images: [], track_stock: b.track_stock !== false && b.track_stock !== 'false', stock: Number(b.stock || 0), low_stock_threshold: Number(b.low_stock_threshold || 0), is_featured: b.is_featured === true || b.is_featured === 'true', status: b.status || 'draft', sold_count: 0, rating_avg: 0, rating_count: 0, variants: (b.variants || []).map((x) => ({ id: nextId('var'), name: x.name, sku: x.sku || '', price_rwf: Number(x.price_rwf || 0), stock: Number(x.stock || 0), is_active: x.is_active !== false, attributes: x.attributes || {}, ...(x.image_url ? { image_url: x.image_url } : {}) })), created_at: nowIso(), unit: 'piece', unit_amount: 1 };
       Object.assign(product, units(b, product));
+      market.apply(product, b);
       db().products.push(product);
       if (product.track_stock && product.stock > 0) logMove(product, product.stock, 'initial', { by: v.name });
       return productView(product, true);
@@ -239,7 +242,8 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       if (b.track_stock !== undefined) product.track_stock = b.track_stock === true || b.track_stock === 'true';
       if (b.is_featured !== undefined) product.is_featured = b.is_featured === true || b.is_featured === 'true';
       Object.assign(product, units(b, product));
-      if (b.variants) product.variants = b.variants.map((x) => { const kept = product.variants.find((y) => y.id === x.id); return { id: kept?.id || nextId('var'), name: x.name, sku: x.sku || '', price_rwf: Number(x.price_rwf || 0), stock: kept ? kept.stock : Number(x.stock || 0), is_active: x.is_active !== false, attributes: {} }; });
+      if (b.variants) product.variants = b.variants.map((x) => { const kept = product.variants.find((y) => y.id === x.id); return { id: kept?.id || nextId('var'), name: x.name, sku: x.sku || '', price_rwf: Number(x.price_rwf || 0), stock: kept ? kept.stock : Number(x.stock || 0), is_active: x.is_active !== false, attributes: x.attributes || kept?.attributes || {}, ...((x.image_url ?? kept?.image_url) ? { image_url: x.image_url ?? kept.image_url } : {}) }; });
+      market.apply(product, b);
       return productView(product, true);
     }],
     ['DELETE', '/vendor/store/products/:id', (r, p) => { vendorOf(r, 'store'); const product = db().products.find((x) => x.id === p.id) || fail(404, 'Product not found.'); product.status = 'archived'; return { id: p.id, archived: true }; }],
@@ -421,7 +425,9 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
       const term = String(q.q || '').trim().toLowerCase();
       const kitchens = new Map((getState().vendors || []).filter((v) => v.status === 'approved' && (isShopType(v.vendor_type) || (serviceOfType(v.vendor_type) !== 'grocery' && resolve(v.id).store?.active))).map((v) => [v.id, v]));
       let list = db().products.filter((x) => kitchens.has(x.vendor_id) && x.status === 'published');
-      if (term.length >= 2) list = list.filter((x) => `${x.name} ${x.brand} ${x.description || ''}`.toLowerCase().includes(term));
+      if (term.length >= 2) list = list.filter((x) => `${x.name} ${x.brand} ${x.description || ''} ${x.sku || ''} ${x.specs?.model || ''}`.toLowerCase().includes(term));
+      const browsed = market.browse(list, q);
+      list = browsed.list;
       const limit = Math.min(60, Number(q.limit) || 24);
       const page = Math.max(1, Number(q.page) || 1);
       return {
@@ -430,9 +436,16 @@ export function moduleRoutes({ getState, me, fail, nextId, nowIso, findVendor })
           return { ...productView(x), kitchen: { id: k.id, name: k.name, is_open: k.is_open !== false, service: serviceOfType(k.vendor_type), is_shop: isShopType(k.vendor_type) } };
         }),
         meta: { page, limit, total: list.length },
+        ...browsed.extra,
       };
     }],
-    ['GET', '/vendors/:id/store/products/:productId', (r, p) => { need(p.id, 'store', 'public'); return productView(db().products.find((x) => x.id === p.productId && x.status === 'published') || fail(404, 'Product not found.')); }],
+    ['GET', '/vendors/:id/store/products/:productId', (r, p) => {
+      need(p.id, 'store', 'public');
+      const product = db().products.find((x) => x.id === p.productId && x.status === 'published') || fail(404, 'Product not found.');
+      const catalog = market.describe(product);
+      return { ...productView(product), ...(catalog ? { catalog } : {}) };
+    }],
+    ...market.routes,
     // Buying: products go in the normal cart (POST /cart) and check out with the dishes.
 
     /* ---------------- programmes: kitchen ---------------- */

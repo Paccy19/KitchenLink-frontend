@@ -110,6 +110,7 @@ const AdminPayoutsPage = lazy(() => import('./pages/admin/AdminPayoutsPage'));
 const AdminNeighbourServicesPage = lazy(() => import('./pages/admin/AdminNeighbourServicesPage'));
 const AdminPlatformWalletPage = lazy(() => import('./pages/admin/AdminPlatformWalletPage'));
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
+const AdminMarketplaceCatalogPage = lazy(() => import('./pages/admin/AdminMarketplaceCatalogPage'));
 const AdminComplaintsPage = lazy(() => import('./pages/admin/AdminComplaintsPage'));
 const AdminRefundsPage = lazy(() => import('./pages/admin/AdminRefundsPage'));
 const AdminHostsPage = lazy(() => import('./pages/admin/AdminHostsPage'));
@@ -259,6 +260,11 @@ export default function App() {
                 <Route path="kitchen-setup/:tab?" element={<TabbedAdminPage base="kitchen-setup" tabs={[
                   { key: 'categories', label: 'Food categories', permission: 'categories:read', element: <AdminCategoriesPage /> },
                   { key: 'modules', label: 'Kitchen modules', permission: 'vendors:read', element: <AdminModulesPage /> },
+                ]} />} />
+                <Route path="marketplace/:tab?" element={<TabbedAdminPage base="marketplace" tabs={[
+                  { key: 'categories', label: 'Categories', permission: 'categories:read', element: <AdminMarketplaceCatalogPage tab="categories" /> },
+                  { key: 'attributes', label: 'Attributes', permission: 'categories:read', element: <AdminMarketplaceCatalogPage tab="attributes" /> },
+                  { key: 'requests', label: 'Shop requests', permission: 'categories:read', element: <AdminMarketplaceCatalogPage tab="requests" /> },
                 ]} />} />
                 <Route path="support/:tab?" element={<TabbedAdminPage base="support" tabs={[
                   { key: 'requests', label: 'Help requests', permission: 'complaints:read', element: <AdminComplaintsPage /> },

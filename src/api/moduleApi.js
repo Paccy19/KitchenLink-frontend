@@ -35,6 +35,11 @@ export const kitchenModulesApi = {
   setModule: (key, body) => vendorRequest(`/vendor/modules/${id(key)}`, { method: 'PUT', body }),
 
   // Store
+  // Marketplace catalogue: the global categories, a category's fields, and asking for a missing one.
+  marketCategories: () => vendorRequest('/vendor/store/market-categories'),
+  marketTemplate: (categoryId) => vendorRequest(`/vendor/store/market-categories/${id(categoryId)}/template`),
+  categoryRequests: () => vendorRequest('/vendor/store/category-requests'),
+  requestCategory: (body) => vendorRequest('/vendor/store/category-requests', { method: 'POST', body }),
   storeCategories: () => vendorRequest('/vendor/store/categories'),
   createStoreCategory: (body) => vendorRequest('/vendor/store/categories', { method: 'POST', body }),
   updateStoreCategory: (categoryId, body) => vendorRequest(`/vendor/store/categories/${id(categoryId)}`, { method: 'PATCH', body }),

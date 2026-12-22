@@ -291,7 +291,7 @@ export const CartProvider = ({ children }) => {
    * (one checkout, one order, one bill). Products need an account, since
    * their stock is checked by the server.
    */
-  const addProductToCart = async (product, vendor, { variantId = null, quantity = 1, substitution } = {}) => {
+  const addProductToCart = async (product, vendor, { variantId = null, quantity = 1, substitution, customization } = {}) => {
     if (!accessToken) {
       toast.info('Sign in to add products to your cart.');
       return false;
@@ -306,7 +306,7 @@ export const CartProvider = ({ children }) => {
     }
     const safeQuantity = Math.max(1, Math.min(MAX_CART_QUANTITY, Math.floor(Number(quantity) || 1)));
     syncFailed.current = false;
-    await syncRemote(() => addRemoteCartProduct(product.id, variantId, safeQuantity, substitution));
+    await syncRemote(() => addRemoteCartProduct(product.id, variantId, safeQuantity, substitution, customization));
     if (syncFailed.current) return false;
     toast.success(`${product.name} added. Tap Basket to pay.`);
     return true;

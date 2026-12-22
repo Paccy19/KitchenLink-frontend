@@ -281,6 +281,19 @@ export const adminApi = {
   reorderCategories: (items) =>
     adminRequest('/admin/categories/reorder', { method: 'PATCH', body: { items } }),
 
+  // Marketplace catalogue: global categories, attributes, category templates and shops' requests.
+  marketCategories: () => adminRequest('/admin/marketplace/categories'),
+  createMarketCategory: (body) => adminRequest('/admin/marketplace/categories', { method: 'POST', body }),
+  updateMarketCategory: (id, body) => adminRequest(`/admin/marketplace/categories/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+  reorderMarketCategories: (body) => adminRequest('/admin/marketplace/categories/reorder', { method: 'PATCH', body }),
+  marketTemplate: (id) => adminRequest(`/admin/marketplace/categories/${encodeURIComponent(id)}/template`),
+  saveMarketTemplate: (id, attributes) => adminRequest(`/admin/marketplace/categories/${encodeURIComponent(id)}/template`, { method: 'PUT', body: { attributes } }),
+  marketAttributes: (params) => adminRequest(`/admin/marketplace/attributes${qs(params)}`),
+  createMarketAttribute: (body) => adminRequest('/admin/marketplace/attributes', { method: 'POST', body }),
+  updateMarketAttribute: (id, body) => adminRequest(`/admin/marketplace/attributes/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+  categoryRequests: (params) => adminRequest(`/admin/marketplace/category-requests${qs(params)}`),
+  reviewCategoryRequest: (id, body) => adminRequest(`/admin/marketplace/category-requests/${encodeURIComponent(id)}/review`, { method: 'POST', body }),
+
   listComplaints: (params) => adminRequest(`/admin/complaints${qs(params)}`),
   getComplaint: (id) => adminRequest(`/admin/complaints/${encodeURIComponent(id)}`),
   createComplaint: (body) => adminRequest('/admin/complaints', { method: 'POST', body }),

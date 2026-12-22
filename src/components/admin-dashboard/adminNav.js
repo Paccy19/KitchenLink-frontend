@@ -1,4 +1,5 @@
 import {
+  ListTree,
   CarFront,
   LayoutDashboard,
   ClipboardList,
@@ -40,6 +41,8 @@ export const ADMIN_SECTIONS = [
       { to: '/admin-dashboard/taxi', label: 'Taxi', icon: CarFront, anyOf: ['drivers:read', 'complaints:read', 'payouts:read'] },
       // Food categories and kitchen modules (tabs).
       { to: '/admin-dashboard/kitchen-setup', label: 'Kitchen setup', icon: Puzzle, anyOf: ['categories:read', 'vendors:read'] },
+      // MARKETPLACE: the global product categories, attributes and shops' requests (tabs).
+      { to: '/admin-dashboard/marketplace', label: 'Marketplace catalogue', icon: ListTree, permission: 'categories:read' },
     ],
   },
   {

@@ -9,6 +9,7 @@ import ModalPortal from '../components/common/ModalPortal';
 import EmptyState, { ErrorState } from '../components/common/EmptyState';
 import { formatRwf } from '../api/normalize';
 import QuickAdd from '../components/store/QuickAdd';
+import { CatalogOptions, Specifications, CustomizationFields } from '../components/store/CatalogOptions';
 import { setPageService } from '../lib/currentService';
 
 const priceText = (p) => (p.price_range.from === p.price_range.to ? formatRwf(p.price_range.from) : `${formatRwf(p.price_range.from)} – ${formatRwf(p.price_range.to)}`);
@@ -132,7 +133,7 @@ export default function StorefrontPage() {
 function ProductModal({ vendorId, vendor, product, onClose }) {
   const { isAuthenticated, openAuthModal } = useAuth();
   const { addProductToCart } = useCart();
-  const { data } = useQuery({ queryKey: ['store-product', vendorId, product.id], queryFn: () => customerModulesApi.storeProduct(vendorId, product.id), initialData: product });
+  const { data } = useQuery({ queryKey: ['store-product', vendorId, product.id], queryFn: () => customerModulesApi.storeProduct(vendorId, product.id), initialData: product, initialDataUpdatedAt: 0 }); // the list's copy shows at once; the full product (options, specifications) loads over it
   const p = data || product;
   const [variantId, setVariantId] = useState(p.variants?.find((v) => v.in_stock)?.id || p.variants?.[0]?.id || null);
   const [quantity, setQuantity] = useState(1);
@@ -140,7 +141,10 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
   const [busy, setBusy] = useState(false);
   const grocery = vendor?.service === 'grocery';
   const [substitution, setSubstitution] = useState('similar');
+  // Marketplace products: what the customer types in (engraving …), checked again by the server.
+  const [customization, setCustomization] = useState({});
   const variant = p.variants?.find((v) => v.id === variantId) || null;
+  const missingField = (p.catalog?.customizations || []).find((f) => f.required && !String(customization[f.slug] || '').trim());
   const price = variant ? variant.price_rwf : p.price_rwf;
   // On promotion: the regular price is shown crossed out.
   const regular = (variant ? variant.on_promotion : p.on_promotion && !p.has_variants) ? (variant ? variant.regular_price_rwf : p.regular_price_rwf) : null;
@@ -149,7 +153,8 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
   const add = async () => {
     if (!isAuthenticated) return openAuthModal();
     setBusy(true);
-    const added = await addProductToCart(p, { id: vendorId, name: vendor?.name || '', service: vendor?.service || 'food' }, { variantId, quantity, substitution: grocery ? substitution : undefined });
+    const typed = Object.fromEntries(Object.entries(customization).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v));
+    const added = await addProductToCart(p, { id: vendorId, name: vendor?.name || '', service: vendor?.service || 'food' }, { variantId, quantity, substitution: grocery ? substitution : undefined, customization: typed });
     setBusy(false);
     if (added) onClose();
   };
@@ -161,7 +166,8 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
           <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center"><X className="w-5 h-5" /></button>
           <div className="grid sm:grid-cols-2">
             <div className="bg-stone-100">
-              <div className="aspect-square">{p.images?.[image] ? <img src={p.images[image]} alt={p.name} className="w-full h-full object-cover" /> : <Package className="w-12 h-12 text-stone-300 m-auto mt-24" />}</div>
+              {/* The picked option's own picture first, when it has one. */}
+              <div className="aspect-square">{variant?.image_url || p.images?.[image] ? <img src={variant?.image_url || p.images[image]} alt={p.name} className="w-full h-full object-cover" /> : <Package className="w-12 h-12 text-stone-300 m-auto mt-24" />}</div>
               {(p.images || []).length > 1 && (
                 <div className="flex gap-2 p-2 overflow-x-auto">{p.images.map((url, i) => <button key={url} type="button" onClick={() => setImage(i)} className={`w-12 h-12 rounded-lg overflow-hidden border-2 ${i === image ? 'border-[#6d391d]' : 'border-transparent'}`}><img src={url} alt="" className="w-full h-full object-cover" /></button>)}</div>
               )}
@@ -180,7 +186,9 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
               {regular != null && p.promo_ends_at && <p className="text-xs font-bold text-red-600 -mt-2">Promotion until {new Date(p.promo_ends_at).toLocaleDateString()}</p>}
               {p.sold_by_measure && (p.unit_amount || 1) !== 1 && <p className="text-xs text-stone-500 -mt-2">{formatRwf(p.unit_price_rwf)} per {p.unit}</p>}
               {p.description && <p className="text-sm text-stone-600 whitespace-pre-line">{p.description}</p>}
-              {p.has_variants && (
+              {p.catalog?.breadcrumb?.length > 0 && <p className="text-[11px] text-stone-400 -mt-2">{p.catalog.breadcrumb.map((b) => b.name).join(' › ')}</p>}
+              {p.has_variants && p.catalog?.options?.length > 0 && <CatalogOptions product={p} variantId={variantId} onPick={(id) => { setVariantId(id); setQuantity(1); }} />}
+              {p.has_variants && !p.catalog?.options?.length && (
                 <div>
                   <p className="text-xs font-bold text-stone-500 mb-1.5">Choose</p>
                   <div className="flex flex-wrap gap-2">
@@ -192,6 +200,8 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
                   </div>
                 </div>
               )}
+              <CustomizationFields fields={p.catalog?.customizations} values={customization} onChange={setCustomization} />
+              <Specifications items={p.catalog?.specifications} />
               {left !== null && left !== undefined && !soldOut && left <= 5 && <p className="text-xs font-bold text-amber-700">Only {p.sold_by_measure ? amountText(p, left) : left} left</p>}
               {grocery && (
                 <div>
@@ -211,8 +221,8 @@ function ProductModal({ vendorId, vendor, product, onClose }) {
                   <span className="min-w-8 px-1 text-center font-black">{p.sold_by_measure ? amountText(p, quantity) : quantity}</span>
                   <button type="button" aria-label="More" className="p-2.5" onClick={() => setQuantity(Math.min(left ?? 99, quantity + 1))}><Plus className="w-4 h-4" /></button>
                 </div>
-                <button type="button" disabled={soldOut || busy} onClick={add} className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-sm disabled:opacity-50">
-                  {soldOut ? 'Sold out' : busy ? 'Adding…' : `Add · ${formatRwf(price * quantity)}`}
+                <button type="button" disabled={soldOut || busy || Boolean(missingField)} onClick={add} className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white font-bold text-sm disabled:opacity-50">
+                  {soldOut ? 'Sold out' : busy ? 'Adding…' : missingField ? `Fill in ${missingField.name}` : `Add · ${formatRwf(price * quantity)}`}
                 </button>
               </div>
               {!isAuthenticated && <p className="text-[11px] text-stone-400">Sign in to buy.</p>}

@@ -5581,3 +5581,138 @@ Booking barbers, salons, laundry, car wash, home cleaning, spa and other service
 | Open Mon, Tue 08:00–18:00. Change it under More details. | Bifungura Mbe, Kab 08:00–18:00. Bihindure muri Ibisobanuro birambuye. |  |
 | Cancelled by the provider: (reason). | Byahagaritswe n'uyitanga: (impamvu). |  |
 | Mon 23/12 at 10:00 | Mbe 23/12 saa 10:00 |  |
+
+## Marketplace catalogue (December 2026)
+
+Categories, filters and product options for customers; the product form for shops; the catalogue page for administrators.
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Sort | Tondeka |  |
+| Featured | Ibyatoranyijwe |  |
+| Most bought | Ibiguzwe cyane |  |
+| Best rated | Ibifite amanota menshi |  |
+| Newest | Ibishya |  |
+| Filters | Muyunguruzi |  |
+| Clear filters | Kuraho muyunguruzi |  |
+| Categories | Ibyiciro |  |
+| Subcategories | Ibyiciro bito |  |
+| To | Kugeza |  |
+| Specifications | Ibiranga igicuruzwa |  |
+| Try another word or fewer filters. | Gerageza irindi jambo cyangwa muyunguruzi nke. |  |
+| not with this choice | ntibijyana n’ibyo wahisemo |  |
+| sold out | byashize |  |
+| Electronics & Technology | Ikoranabuhanga n’ibikoresho byaryo |  |
+| Fashion & Clothing | Imideri n’imyenda |  |
+| Shoes & Footwear | Inkweto |  |
+| Bags, Luggage & Accessories | Amasakoshi, imizigo n’imitako |  |
+| Home, Furniture & Living | Urugo n’ibikoresho byo mu nzu |  |
+| Home Appliances | Ibikoresho by’amashanyarazi byo mu rugo |  |
+| Baby, Kids & Toys | Abana bato, abana n’ibikinisho |  |
+| Sports, Fitness & Outdoors | Imikino, imyitozo n’ibyo hanze |  |
+| Automotive & Motorcycles | Imodoka na moto |  |
+| Food, Groceries & Beverages | Ibiribwa, iby’isoko n’ibinyobwa |  |
+| Books, Stationery & Office Supplies | Ibitabo, ibikoresho by’ishuri n’ibiro |  |
+| Tools, Hardware & Construction | Ibikoresho, ibyuma n’ubwubatsi |  |
+| Music, Instruments & Entertainment | Umuziki, ibicurangisho n’imyidagaduro |  |
+| Pet Supplies | Iby’amatungo yo mu rugo |  |
+| Gifts, Crafts & Collectibles | Impano, ubukorikori n’ibyo gukusanya |  |
+| Garden, Agriculture & Farming | Ubusitani n’ubuhinzi |  |
+| Digital Products & Services | Ibicuruzwa na serivisi by’ikoranabuhanga |  |
+| Brand | Ikirango |  |
+| Model | Moderi |  |
+| Colour | Ibara |  |
+| Size | Ingano |  |
+| Storage | Ububiko |  |
+| Material | Ibikoresho bikozwemo |  |
+| Operating system | Sisitemu y’imikorere |  |
+| Screen size | Ingano ya ekara |  |
+| Engraving text | Amagambo yo kwandikaho |  |
+| Gift message | Ubutumwa bw’impano |  |
+| Engraving text (optional) | Amagambo yo kwandikaho (si ngombwa) |  |
+| Gift message (optional) | Ubutumwa bw’impano (si ngombwa) |  |
+| Brand (optional) | Ikirango (si ngombwa) |  |
+| Model (optional) | Moderi (si ngombwa) |  |
+| Colour (optional) | Ibara (si ngombwa) |  |
+| Size (optional) | Ingano (si ngombwa) |  |
+| Storage (optional) | Ububiko (si ngombwa) |  |
+| Material (optional) | Ibikoresho bikozwemo (si ngombwa) |  |
+| Marketplace category and specifications (optional) | Icyiciro cya Marketplace n’ibiranga igicuruzwa (si ngombwa) |  |
+| Helps customers find it and compare: brand, size, storage, colour and more. | Bifasha abakiriya kukibona no kugereranya: ikirango, ingano, ububiko, ibara n’ibindi. |  |
+| Marketplace category | Icyiciro cya Marketplace |  |
+| Where customers find it, and which details it asks for. | Aho abakiriya bakibona, n’ibisobanuro gisaba. |  |
+| No marketplace category | Nta cyiciro cya Marketplace |  |
+| Can't find your category? Ask for one | Ntubona icyiciro cyawe? Gisabe |  |
+| Make the options | Kora amahitamo |  |
+| Customers can type in | Abakiriya bashobora kwandika |  |
+| Ask for a category | Saba icyiciro |  |
+| Category name | Izina ry’icyiciro |  |
+| Inside (optional) | Imbere muri (si ngombwa) |  |
+| At the top | Hejuru |  |
+| What you sell in it (optional) | Ibyo ugurishamo (si ngombwa) |  |
+| Sent. You will get a notification when an administrator answers. | Byoherejwe. Uzabona itangazo umuyobozi asubije. |  |
+| Picture for this option (optional) | Ifoto y’iri hitamo (si ngombwa) |  |
+| The product's main photo | Ifoto nkuru y’igicuruzwa |  |
+| Waiting | Birategereje |  |
+| Added | Cyongeweho |  |
+| Use another category | Koresha ikindi cyiciro |  |
+| Declined | Byanzwe |  |
+| More detail needed | Hakenewe ibisobanuro byinshi |  |
+| Width × height × depth | Ubugari × uburebure × ubujyakuzimu |  |
+| Loading… | Biraza… |  |
+| Marketplace catalogue | Urutonde rwa Marketplace |  |
+| Categories, their fields and filters, and shops' requests. Shops pick these for their products; customers browse and filter with them. | Ibyiciro, ibyo bisaba n’uburyo bwo kuyungurura, n’ibyo amaduka asaba. Amaduka abihitiramo ibicuruzwa byayo; abakiriya babikoresha bashakisha. |  |
+| Attributes | Ibiranga |  |
+| Shop requests | Ibyo amaduka asaba |  |
+| New category | Icyiciro gishya |  |
+| Fields | Ibisabwa |  |
+| Sub | Icyiciro gito |  |
+| Switch off | Zimya |  |
+| Switch on | Fungura |  |
+| Off | Kizimye |  |
+| Switched-off categories (and everything under them) are hidden from customers and from new products. Products already in them keep working. | Ibyiciro bizimye (n’ibibirimo byose) ntibigaragara ku bakiriya no ku bicuruzwa bishya. Ibicuruzwa bisanzwe birimo bikomeza gukora. |  |
+| No categories yet | Nta byiciro birabaho |  |
+| Inside | Imbere muri |  |
+| Picture (optional) | Ifoto (si ngombwa) |  |
+| Web address name | Izina mu murongo wa interineti |  |
+| Icon name | Izina ry’akamenyetso |  |
+| Search engine title | Umutwe kuri moteri z’ishakisha |  |
+| Search engine description | Ibisobanuro kuri moteri z’ishakisha |  |
+| Remove the picture | Kuraho ifoto |  |
+| Preview the shop form | Reba ifishi y’iduka |  |
+| from a parent | biva ku cyiciro kibikubiye |  |
+| changed here | byahinduwe hano |  |
+| Specification | Ikiranga |  |
+| Buying option | Ihitamo ryo kugura |  |
+| Customer types in | Umukiriya yandika |  |
+| Required | Birakenewe |  |
+| Filter | Muyunguruzi |  |
+| Shown | Bigaragara |  |
+| Off here | Bizimye hano |  |
+| Add a field… | Ongeraho igisabwa… |  |
+| No fields yet. | Nta bisabwa birabaho. |  |
+| New attribute | Ikiranga gishya |  |
+| Search attributes | Shakisha ibiranga |  |
+| Choices | Amahitamo |  |
+| Units | Ibipimo |  |
+| Customers can filter by it | Abakiriya bashobora kuyunguruza kuri cyo |  |
+| Search looks in it | Ishakisha rirebamo |  |
+| Shown on the product page | Bigaragara ku rupapuro rw’igicuruzwa |  |
+| Used to compare products | Bikoreshwa mu kugereranya ibicuruzwa |  |
+| Can be a buying option (size, colour…) | Gishobora kuba ihitamo ryo kugura (ingano, ibara…) |  |
+| Customers type it in (engraving…) | Abakiriya barucyandika (amagambo yo kwandikaho…) |  |
+| Remove them anyway | Bikureho uko byagenda kose |  |
+| Shops' category requests | Ibyiciro amaduka asaba |  |
+| A shop asks for a category it can't find. Add it, send the shop to an existing one, ask for more detail, or decline. The shop is told. | Iduka risaba icyiciro ritabona. Cyongereho, ryereke ikindi gisanzwe, risabe ibisobanuro, cyangwa ubyange. Iduka rimenyeshwa. |  |
+| Add it | Cyongereho |  |
+| Use an existing one | Koresha igisanzwe |  |
+| Ask for more | Saba ibindi |  |
+| Decline | Byange |  |
+| Asked for more | Byasabiwe ibindi |  |
+| Sent to another | Ryoherejwe ku kindi |  |
+| No requests here | Nta busabe buri hano |  |
+| Add this category | Ongeraho iki cyiciro |  |
+| Use an existing category | Koresha icyiciro gisanzwe |  |
+| Ask the shop for more | Saba iduka ibindi |  |
+| Message to the shop | Ubutumwa ku iduka |  |
+| Message to the shop (optional) | Ubutumwa ku iduka (si ngombwa) |  |

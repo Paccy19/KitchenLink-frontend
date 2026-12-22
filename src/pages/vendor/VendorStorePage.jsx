@@ -4,6 +4,7 @@ import { kitchenModulesApi } from '../../api/moduleApi';
 import { kitchenApi } from '../../api/kitchenApi';
 import { vendorDownload } from '../../api/vendorApi';
 import { useVendor } from '../../context/VendorContext';
+import MarketFields from '../../components/vendor-dashboard/store/MarketFields';
 import { PageHeader, Card, Button, Badge, ErrorNote, Empty, Loading, Modal, Field, Stat, inputClass, useLoad, useAction, when, money } from '../../components/vendor-dashboard/ops/ui';
 
 // [key, label, who sees it]
@@ -778,6 +779,8 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
     status: product.status || 'published',
   });
   const [variants, setVariants] = useState((product.variants || []).map((v) => ({ ...v, price_rwf: v.regular_price_rwf ?? v.price_rwf, promo_price_rwf: v.promo_price_rwf ?? '', cost_price_rwf: v.cost_price_rwf ?? '', barcode: v.barcode || '' })));
+  // Marketplace catalogue: its global category, specifications and what customers type in.
+  const [market, setMarket] = useState({ market_category_id: product.market_category_id || '', specs: product.specs || {}, customizations: product.customizations || [] });
   const [file, setFile] = useState(null);
   const [added, setAdded] = useState([]);
   const [newCategory, setNewCategory] = useState(null); // text while adding one
@@ -815,9 +818,13 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
       price_rwf: Number(form.price_rwf || 0),
       low_stock_threshold: Number(form.low_stock_threshold || 0),
       category_id: form.category_id || null,
+      // Only products that use (or used) a marketplace category send these.
+      ...(market.market_category_id || product.market_category_id ? { market_category_id: market.market_category_id || null, ...(market.market_category_id ? { specs: market.specs, customizations: market.customizations } : {}) } : {}),
       variants: variants.filter((v) => String(v.name || '').trim()).map((v) => ({
         ...(v.id ? { id: v.id } : {}),
         name: v.name,
+        ...(v.attributes && Object.keys(v.attributes).length ? { attributes: v.attributes } : {}),
+        ...(v.image_url !== undefined ? { image_url: v.image_url || '' } : {}),
         sku: v.sku,
         price_rwf: Number(v.price_rwf || 0),
         stock: Number(v.stock || 0),
@@ -857,6 +864,13 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
         <Field label={product.image_url ? 'Replace the main photo' : 'Main photo (optional)'}>
           <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm" />
         </Field>
+        <details className="rounded-2xl border border-stone-200 p-3" open={Boolean(product.market_category_id) || undefined}>
+          <summary className="cursor-pointer text-sm font-bold text-stone-700">Marketplace category and specifications (optional)</summary>
+          <p className="mt-1 text-xs text-stone-500">Helps customers find it and compare: brand, size, storage, colour and more.</p>
+          <div className="mt-3">
+            <MarketFields value={market} onChange={setMarket} variants={variants} setVariants={setVariants} blankVariant={blankVariant} />
+          </div>
+        </details>
         {/* Everything else is optional: kept here so shops that use barcodes, VAT, promotions or options still can. */}
         <details className="rounded-2xl border border-stone-200 p-3">
           <summary className="cursor-pointer text-sm font-bold text-stone-700">More details (optional)</summary>
@@ -927,6 +941,16 @@ function ProductForm({ product, categories: loaded, onCategoryAdded, onClose, on
                   <Field label="Price"><input className={inputClass} type="number" min="0" value={v.price_rwf} onChange={(e) => setVariant(i, 'price_rwf', e.target.value)} /></Field>
                   <Field label={v.id ? 'Stock (use Stock)' : 'Stock'}><input className={inputClass} type="number" min="0" value={v.stock} disabled={Boolean(v.id)} onChange={(e) => setVariant(i, 'stock', e.target.value)} /></Field>
                   <Button variant="danger" className="!py-2 !px-2.5" aria-label="Remove option" onClick={() => setVariants(variants.filter((_, j) => j !== i))}><Minus className="w-3.5 h-3.5" /></Button>
+                  {!isNew && (product.images || []).length > 0 && (
+                    <div className="col-span-2 sm:col-span-5">
+                      <Field label="Picture for this option (optional)">
+                        <select className={inputClass} value={v.image_url || ''} onChange={(e) => setVariant(i, 'image_url', e.target.value)}>
+                          <option value="">The product's main photo</option>
+                          {product.images.map((url, n) => <option key={url} value={url}>Photo {n + 1}</option>)}
+                        </select>
+                      </Field>
+                    </div>
+                  )}
                   {(may.barcode || may.cost || may.promo) && (
                     <div className="col-span-2 sm:col-span-5 grid grid-cols-3 gap-2 pb-2 border-b border-stone-100">
                       {may.barcode && <Field label="Barcode"><input className={inputClass} inputMode="numeric" value={v.barcode} onChange={(e) => setVariant(i, 'barcode', e.target.value)} /></Field>}

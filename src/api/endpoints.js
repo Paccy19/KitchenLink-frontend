@@ -262,8 +262,8 @@ export const addCartItem = (menuItemId, quantity = 1) =>
   apiJson('POST', '/cart', { menu_item_id: menuItemId, quantity });
 /** A product from a kitchen's store, into the same cart as its dishes. */
 /** `substitution` (groceries): 'similar' lets the shop replace it if it runs out, 'ask' asks the customer first, 'none' takes it off. */
-export const addCartProduct = (productId, variantId, quantity = 1, substitution) =>
-  apiJson('POST', '/cart', { product_id: productId, ...(variantId ? { variant_id: variantId } : {}), quantity, ...(substitution ? { substitution } : {}) });
+export const addCartProduct = (productId, variantId, quantity = 1, substitution, customization) =>
+  apiJson('POST', '/cart', { product_id: productId, ...(variantId ? { variant_id: variantId } : {}), quantity, ...(substitution ? { substitution } : {}), ...(customization && Object.keys(customization).length ? { customization } : {}) });
 /** `menuItemId`: a dish's id, or a store product's cart line id (both work). */
 export const updateCartItem = (menuItemId, quantity, substitution) =>
   apiJson('PATCH', `/cart/${encodeURIComponent(menuItemId)}`, { quantity, ...(substitution ? { substitution } : {}) });
@@ -273,6 +273,10 @@ export const fetchMarketplaceProducts = (params = {}) => {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null)).toString();
   return apiJson('GET', `/marketplace/products${q ? `?${q}` : ''}`);
 };
+
+/** MARKETPLACE catalogue: the global category tree (with product counts), and one category with its filters. */
+export const fetchMarketCategories = () => apiJson('GET', '/marketplace/categories');
+export const fetchMarketCategory = (idOrSlug) => apiJson('GET', `/marketplace/categories/${encodeURIComponent(idOrSlug)}`);
 
 export const searchGroceryProducts = (params = {}) => {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null)).toString();

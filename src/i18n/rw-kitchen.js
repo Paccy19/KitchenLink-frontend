@@ -1568,10 +1568,37 @@ export const kitchenAccessPhrases = {
   'Coffee Bar': 'Aho bakora ikawa',
   Coffee: 'Ikawa',
   Bar: 'Akabari',
+  // Marketplace catalogue on the product form (December 2026).
+  'Marketplace category and specifications (optional)': 'Icyiciro cya Marketplace n’ibiranga igicuruzwa (si ngombwa)',
+  'Helps customers find it and compare: brand, size, storage, colour and more.': 'Bifasha abakiriya kukibona no kugereranya: ikirango, ingano, ububiko, ibara n’ibindi.',
+  'Marketplace category': 'Icyiciro cya Marketplace',
+  'Where customers find it, and which details it asks for.': 'Aho abakiriya bakibona, n’ibisobanuro gisaba.',
+  'No marketplace category': 'Nta cyiciro cya Marketplace',
+  "Can't find your category? Ask for one": 'Ntubona icyiciro cyawe? Gisabe',
+  'Make the options': 'Kora amahitamo',
+  'Customers can type in': 'Abakiriya bashobora kwandika',
+  'Ask for a category': 'Saba icyiciro',
+  'Category name': 'Izina ry’icyiciro',
+  'Inside (optional)': 'Imbere muri (si ngombwa)',
+  'At the top': 'Hejuru',
+  'What you sell in it (optional)': 'Ibyo ugurishamo (si ngombwa)',
+  'Sent. You will get a notification when an administrator answers.': 'Byoherejwe. Uzabona itangazo umuyobozi asubije.',
+  'Picture for this option (optional)': 'Ifoto y’iri hitamo (si ngombwa)',
+  "The product's main photo": 'Ifoto nkuru y’igicuruzwa',
+  'Waiting': 'Birategereje',
+  'Added': 'Cyongeweho',
+  'Use another category': 'Koresha ikindi cyiciro',
+  'Declined': 'Byanzwe',
+  'More detail needed': 'Hakenewe ibisobanuro byinshi',
+  'Width × height × depth': 'Ubugari × uburebure × ubujyakuzimu',
+  'Loading…': 'Biraza…',
 };
 
 /** Kitchen phrases with a number or a name inside. */
 export const kitchenPatterns = [
+  [/^Pick the (.+) you sell, then make the options\. Remove any combination you don't have, and give each its price and stock under More details › Options\.$/, (m) => `Hitamo ${m[1]} ugurisha, hanyuma ukore amahitamo. Kuraho ibyo udafite, kandi uhe buri kimwe igiciro n’ingano iri mu bubiko muri Ibisobanuro birambuye › Amahitamo.`],
+  [/^(\d+) options made\.$/, (m) => `Amahitamo ${m[1]} yakozwe.`],
+  [/^Photo (\d+)$/, (m) => `Ifoto ${m[1]}`],
   // Hosts & partnerships.
   [/^Customers hosts sent \((\d+)\)$/, (m) => `Abakiriya abahuza bohereje (${m[1]})`],
   [/^Events \((\d+)\)$/, (m) => `Ibikorwa (${m[1]})`],
