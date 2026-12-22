@@ -1,0 +1,798 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  CalendarCheck,
+  Car,
+  Check,
+  Clock,
+  Flower2,
+  Loader2,
+  MapPin,
+  MessageCircle,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Scissors,
+  Search,
+  Shirt,
+  Sparkles,
+  Trash2,
+  Wallet,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { neighbourApi, neighbourToken } from '../api/neighbourApi';
+import { useAuth } from '../context/AuthContext';
+import { useLocation as useUserLocation } from '../context/LocationContext';
+import KitchenLocationFields from '../components/vendor-dashboard/KitchenLocationFields';
+
+/**
+ * MY NEIGHBOUR → NEARBY SERVICES. People book a barber, a salon, laundry, a
+ * car wash, home cleaning or a massage near them (or any service a provider
+ * added), pick a free time, and pay by mobile money in the app. Providers
+ * list their services with a fixed price, how long it takes, where and when
+ * they work. The server decides the free times, fees and refunds; this page
+ * shows what it returns and sends the person's choices.
+ */
+
+const rwf = (n) => `RWF ${Number(n || 0).toLocaleString()}`;
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const CATEGORY_ICON = { barbershop: Scissors, beauty_salon: Sparkles, laundry: Shirt, car_wash: Car, home_cleaning: Wrench, spa_massage: Flower2 };
+const STATUS_LABEL = {
+  pending_payment: 'Waiting for payment',
+  confirmed: 'Confirmed',
+  completed: 'Done',
+  cancelled: 'Cancelled',
+  expired: 'Not paid in time',
+};
+const STATUS_STYLE = {
+  pending_payment: 'bg-amber-50 text-amber-800',
+  confirmed: 'bg-emerald-50 text-emerald-800',
+  completed: 'bg-stone-100 text-stone-700',
+  cancelled: 'bg-red-50 text-red-700',
+  expired: 'bg-stone-100 text-stone-500',
+};
+const durationText = (minutes) => {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
+// Rwanda time (UTC+2), whatever the browser's clock says.
+const rwandaParts = (iso) => {
+  const d = new Date(new Date(iso).getTime() + 2 * 3600000);
+  return { date: d.toISOString().slice(0, 10), time: d.toISOString().slice(11, 16), day: d.getUTCDay() };
+};
+const whenText = (iso) => {
+  const { date, time, day } = rwandaParts(iso);
+  const [, m, d] = date.split('-');
+  return `${DAY_NAMES[day]} ${Number(d)}/${Number(m)} at ${time}`;
+};
+const hoursText = (hours = []) => {
+  if (!hours.length) return '';
+  const byTime = new Map();
+  for (const h of hours) {
+    const key = `${h.open}–${h.close}`;
+    byTime.set(key, [...(byTime.get(key) || []), h.day]);
+  }
+  return [...byTime.entries()].map(([time, days]) => `${days.sort().map((d) => DAY_NAMES[d]).join(', ')} ${time}`).join(' · ');
+};
+const inputClass = 'w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm outline-none focus:border-[#542813] bg-white';
+const btnPrimary = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#542813] text-white text-sm font-bold disabled:opacity-50';
+const btnSoft = 'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold hover:bg-stone-200 disabled:opacity-50';
+
+const TABS = [
+  ['find', 'Find'],
+  ['bookings', 'Bookings'],
+  ['mine', 'My services'],
+  ['earnings', 'Earnings'],
+];
+
+export default function NeighbourServicesPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'find';
+  const serviceId = params.get('service') || '';
+  const bookingId = params.get('booking') || '';
+  const setParam = (patch) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next);
+  };
+
+  if (!neighbourToken()) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <Scissors className="w-10 h-10 mx-auto text-[#8a5332]" />
+        <h1 className="mt-4 text-2xl font-black text-gray-900">Nearby services</h1>
+        <p className="mt-2 text-sm text-stone-600">Sign in to book a barber, laundry, car wash and more near you.</p>
+        <Link to="/login" className="inline-flex mt-6 px-5 py-2.5 rounded-xl bg-[#542813] text-white text-sm font-bold">Sign in</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+      <div className="flex items-center gap-2">
+        <Link to="/neighbour" aria-label="Back to My Neighbour" className="p-2 -ml-2 rounded-full hover:bg-stone-100"><ArrowLeft className="w-5 h-5" /></Link>
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-black text-gray-900">Nearby services</h1>
+          <p className="text-xs text-stone-500">Book a time, pay in the app, and show your code when it is done.</p>
+        </div>
+      </div>
+      <div className="mt-4 flex gap-1 p-1 rounded-2xl bg-stone-100" role="tablist" aria-label="Nearby services">
+        {TABS.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setParam({ tab: key === 'find' ? '' : key })} className={`flex-1 min-w-0 px-1 py-2 rounded-xl text-xs sm:text-sm font-bold truncate ${tab === key ? 'bg-white text-[#542813] shadow-sm' : 'text-stone-600'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4">
+        {tab === 'find' && <FindServices onOpen={(id) => setParam({ service: id })} />}
+        {tab === 'bookings' && <BookingsList onOpen={(id) => setParam({ booking: id })} />}
+        {tab === 'mine' && <MyServices />}
+        {tab === 'earnings' && <Earnings />}
+      </div>
+      {serviceId && <ServiceSheet id={serviceId} onClose={() => setParam({ service: '' })} onBooked={(id) => setParam({ service: '', booking: id })} />}
+      {bookingId && <BookingSheet id={bookingId} onClose={() => setParam({ booking: '' })} />}
+    </div>
+  );
+}
+
+/* --------------------------------- find --------------------------------- */
+
+function FindServices({ onOpen }) {
+  const { coords, source } = useUserLocation();
+  const [category, setCategory] = useState({ key: '', name: '' });
+  const [q, setQ] = useState('');
+  const [term, setTerm] = useState('');
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    const timer = setTimeout(() => { setTerm(q.trim()); setPage(1); }, 350);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
+  const here = source === 'gps' || source === 'manual' ? coords : null;
+  const list = useQuery({
+    queryKey: ['neighbour', 'services', category.key, category.name, term, page, here?.lat, here?.lng],
+    queryFn: () => neighbourApi.services({
+      category: category.key || undefined,
+      category_name: category.key === 'other' ? category.name : undefined,
+      q: term || undefined,
+      lat: here?.lat,
+      lng: here?.lng,
+      page,
+    }),
+    placeholderData: (previous) => previous,
+  });
+  const pick = (next) => { setCategory(next); setPage(1); };
+  const services = list.data?.services || [];
+  const meta = list.data?.meta;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        {(cats.data?.categories || []).map((c) => {
+          const Icon = CATEGORY_ICON[c.key] || Wrench;
+          const active = category.key === c.key;
+          return (
+            <button key={c.key} type="button" onClick={() => pick(active ? { key: '', name: '' } : { key: c.key, name: '' })} className={`flex flex-col items-center gap-1 p-2 sm:p-3 rounded-2xl border text-center ${active ? 'border-[#542813] bg-amber-50' : 'border-stone-200 bg-white hover:border-stone-300'}`}>
+              <Icon className="w-5 h-5 text-[#8a5332]" />
+              <span className="text-[11px] sm:text-xs font-bold text-gray-900 leading-tight">{c.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {(cats.data?.other_categories || []).length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          <span className="text-xs text-stone-500 self-center">Other services:</span>
+          {cats.data.other_categories.map((c) => {
+            const active = category.key === 'other' && category.name === c.name;
+            return (
+              <button key={c.name} type="button" onClick={() => pick(active ? { key: '', name: '' } : { key: 'other', name: c.name })} className={`px-3 py-1 rounded-full text-xs font-bold ${active ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-700'}`}>
+                <span data-no-translate>{c.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 bg-white focus-within:border-[#542813]">
+        <Search className="w-4 h-4 text-stone-400" />
+        <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 60))} placeholder="Search services or places" aria-label="Search services or places" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
+      </label>
+      {!here && <p className="text-xs text-stone-500">Share your location (top of the page) to see the nearest first.</p>}
+      {list.isLoading ? (
+        <p className="text-sm text-stone-400 py-6">Loading…</p>
+      ) : list.error ? (
+        <p className="text-sm text-red-600 py-6">{list.error.message}</p>
+      ) : services.length === 0 ? (
+        <div className="py-10 text-center">
+          <p className="font-bold text-gray-900">No services here yet</p>
+          <p className="text-sm text-stone-500 mt-1">Do you offer one? Add it in My services.</p>
+        </div>
+      ) : (
+        <>
+          <ul className="grid sm:grid-cols-2 gap-3">
+            {services.map((s) => <ServiceCard key={s.id} service={s} onOpen={() => onOpen(s.id)} />)}
+          </ul>
+          <div className="flex justify-between">
+            {page > 1 ? <button type="button" onClick={() => setPage(page - 1)} className="text-xs font-bold text-[#542813]">Previous</button> : <span />}
+            {meta && page * meta.limit < meta.total && <button type="button" onClick={() => setPage(page + 1)} className="text-xs font-bold text-[#542813]">More services</button>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ServiceCard({ service: s, onOpen, children }) {
+  const Icon = CATEGORY_ICON[s.category] || Wrench;
+  return (
+    <li className="rounded-2xl border border-stone-200 bg-white p-3 flex gap-3">
+      <div className="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0"><Icon className="w-5 h-5 text-[#8a5332]" /></div>
+      <div className="flex-1 min-w-0">
+        <button type="button" onClick={onOpen} className="text-left w-full">
+          <p className="font-bold text-gray-900 truncate" data-no-translate>{s.name}</p>
+          <p className="text-xs text-stone-500 truncate"><span data-no-translate={s.category === 'other' ? '' : undefined}>{s.category_label}</span>{s.provider ? <> · <span data-no-translate>{s.provider.display_name}</span></> : null}</p>
+          <p className="mt-1 text-xs text-stone-600 flex flex-wrap gap-x-3 gap-y-0.5">
+            <span className="font-bold text-[#542813]">{rwf(s.price_rwf)}</span>
+            <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{durationText(s.duration_minutes)}</span>
+            <span className="inline-flex items-center gap-1 min-w-0"><MapPin className="w-3 h-3 flex-shrink-0" /><span className="truncate" data-no-translate>{s.location.label}</span>{s.distance_km != null && <span>· {s.distance_km} km</span>}</span>
+          </p>
+        </button>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** Rwanda dates from today, `days` long. */
+const nextDates = (days) => {
+  const out = [];
+  const start = Date.now();
+  for (let i = 0; i < days; i += 1) out.push(rwandaParts(new Date(start + i * 86400000).toISOString()));
+  return out;
+};
+
+function ServiceSheet({ id, onClose, onBooked }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const detail = useQuery({ queryKey: ['neighbour', 'service', id], queryFn: () => neighbourApi.service(id) });
+  const service = detail.data?.service;
+  const policy = detail.data?.policy;
+  const dates = useMemo(() => nextDates(policy?.booking_days_ahead || 14), [policy?.booking_days_ahead]);
+  const openDays = new Set((service?.hours || []).map((h) => h.day));
+  const [date, setDate] = useState('');
+  const firstOpen = dates.find((d) => openDays.has(d.day))?.date || dates[0]?.date;
+  const day = date || firstOpen;
+  const slots = useQuery({
+    queryKey: ['neighbour', 'service-slots', id, day],
+    queryFn: () => neighbourApi.serviceSlots(id, day),
+    enabled: Boolean(service && day && !service.is_mine),
+    refetchInterval: 60000,
+  });
+  const [slot, setSlot] = useState('');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [note, setNote] = useState('');
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState('');
+  const book = useMutation({
+    mutationFn: () => neighbourApi.bookService(id, { starts_at: slot, phone, note: note || undefined }),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['neighbour', 'bookings'] });
+      onBooked(data.booking.id);
+    },
+    onError: (err) => {
+      setError(err.message);
+      if (err.code === 'SLOT_TAKEN') { setSlot(''); slots.refetch(); }
+    },
+  });
+  const message = useMutation({
+    mutationFn: () => neighbourApi.open(service.provider.handle),
+    onSuccess: (data) => navigate(`/neighbour?c=${data.conversation.id}`),
+    onError: (err) => setError(err.message),
+  });
+  return (
+    <Sheet title={service?.name || 'Service'} onClose={onClose}>
+      {detail.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : detail.error ? <p className="text-sm text-red-600">{detail.error.message}</p> : (
+        <div className="space-y-4">
+          <div className="text-sm text-stone-700 space-y-1">
+            <p className="text-xs text-stone-500">{service.category_label}{service.provider ? <> · <span data-no-translate>{service.provider.display_name}</span></> : null}</p>
+            <p className="text-lg font-black text-[#542813]">{rwf(service.price_rwf)} <span className="text-xs font-semibold text-stone-500">· {durationText(service.duration_minutes)}</span></p>
+            <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span data-no-translate>{service.location.label}</span></p>
+            <p className="flex items-start gap-1.5"><Clock className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span>{hoursText(service.hours)}</span></p>
+            {service.description && <p className="text-stone-600" data-no-translate>{service.description}</p>}
+          </div>
+          {service.provider?.handle && !service.is_mine && (
+            <button type="button" onClick={() => message.mutate()} disabled={message.isPending} className={btnSoft}><MessageCircle className="w-4 h-4" /> Message the provider</button>
+          )}
+          {service.is_mine ? (
+            <p className="text-sm text-stone-500">This is your service. People book it here.</p>
+          ) : (
+            <>
+              <div>
+                <p className="text-xs font-bold text-stone-700 mb-1.5">Choose a day</p>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {dates.map((d) => {
+                    const open = openDays.has(d.day);
+                    const [, m, dd] = d.date.split('-');
+                    return (
+                      <button key={d.date} type="button" disabled={!open} onClick={() => { setDate(d.date); setSlot(''); }} className={`flex-shrink-0 w-14 py-1.5 rounded-xl text-center text-xs font-bold border ${day === d.date ? 'bg-[#542813] text-white border-[#542813]' : open ? 'bg-white border-stone-200 text-gray-900' : 'bg-stone-50 border-stone-100 text-stone-300'}`}>
+                        <span className="block">{DAY_NAMES[d.day]}</span>
+                        <span className="block">{Number(dd)}/{Number(m)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-stone-700 mb-1.5">Choose a time</p>
+                {slots.isLoading ? <p className="text-xs text-stone-400">Loading…</p> : slots.error ? <p className="text-xs text-red-600">{slots.error.message}</p> : (slots.data?.slots || []).length === 0 ? (
+                  <p className="text-xs text-stone-500">No free times this day. Try another day.</p>
+                ) : (
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                    {slots.data.slots.map((s) => (
+                      <button key={s.starts_at} type="button" onClick={() => setSlot(s.starts_at)} className={`py-2 rounded-xl text-xs font-bold border ${slot === s.starts_at ? 'bg-[#542813] text-white border-[#542813]' : 'bg-white border-stone-200 text-gray-900'}`}>{s.time}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <label className="block">
+                <span className="text-xs font-bold text-stone-700">Mobile money number to pay with</span>
+                <input value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} inputMode="tel" placeholder="07..." className={`${inputClass} mt-1`} />
+              </label>
+              <button type="button" onClick={() => setMore(!more)} className="text-xs font-bold text-[#542813]">{more ? 'Fewer details' : 'More details'}</button>
+              {more && (
+                <label className="block">
+                  <span className="text-xs font-bold text-stone-700">Note for the provider (optional)</span>
+                  <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
+                </label>
+              )}
+              {policy && (
+                <p className="text-[11px] text-stone-500">Free to cancel until {policy.free_cancel_minutes} minutes before. Later, {policy.late_cancel_fee_percent}% goes to the provider.</p>
+              )}
+              {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+              <button type="button" disabled={!slot || !phone || book.isPending} onClick={() => { setError(''); book.mutate(); }} className={`${btnPrimary} w-full`}>
+                {book.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarCheck className="w-4 h-4" />} Book and pay {rwf(service.price_rwf)}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function Sheet({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="bg-white w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <h2 className="text-lg font-black text-gray-900 min-w-0 break-words" data-no-translate>{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-full hover:bg-stone-100 flex-shrink-0"><X className="w-5 h-5" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------- bookings ------------------------------- */
+
+function BookingsList({ onOpen }) {
+  const [as, setAs] = useState('customer');
+  const [when, setWhen] = useState('upcoming');
+  const [page, setPage] = useState(1);
+  const list = useQuery({
+    queryKey: ['neighbour', 'bookings', as, when, page],
+    queryFn: () => neighbourApi.bookings({ as, when, page }),
+    refetchInterval: 30000,
+    placeholderData: (previous) => previous,
+  });
+  const bookings = list.data?.bookings || [];
+  const meta = list.data?.meta;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {[['customer', 'I booked'], ['provider', 'Booked with me']].map(([key, label]) => (
+          <button key={key} type="button" onClick={() => { setAs(key); setPage(1); }} className={`px-3 py-1.5 rounded-full text-xs font-bold ${as === key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-700'}`}>{label}</button>
+        ))}
+        <span className="w-px bg-stone-200 mx-1" />
+        {[['upcoming', 'Upcoming'], ['past', 'Past']].map(([key, label]) => (
+          <button key={key} type="button" onClick={() => { setWhen(key); setPage(1); }} className={`px-3 py-1.5 rounded-full text-xs font-bold ${when === key ? 'bg-amber-100 text-[#542813]' : 'bg-stone-100 text-stone-700'}`}>{label}</button>
+        ))}
+      </div>
+      {list.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : list.error ? <p className="text-sm text-red-600">{list.error.message}</p> : bookings.length === 0 ? (
+        <p className="py-10 text-center text-sm text-stone-500">{as === 'customer' ? 'No bookings yet. Find a service to book.' : 'Nobody has booked your services yet.'}</p>
+      ) : (
+        <ul className="space-y-2">
+          {bookings.map((b) => (
+            <li key={b.id}>
+              <button type="button" onClick={() => onOpen(b.id)} className="w-full text-left rounded-2xl border border-stone-200 bg-white p-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-gray-900 truncate"><span data-no-translate>{b.service.name}</span> <span className="text-xs text-stone-400 font-semibold">{b.reference}</span></p>
+                  <p className="text-xs text-stone-500 truncate">{whenText(b.starts_at)} · <span data-no-translate>{as === 'customer' ? b.provider?.display_name : b.customer?.display_name}</span></p>
+                </div>
+                <span className={`px-2 py-1 rounded-full text-[11px] font-bold flex-shrink-0 ${STATUS_STYLE[b.status]}`}>{STATUS_LABEL[b.status]}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex justify-between">
+        {page > 1 ? <button type="button" onClick={() => setPage(page - 1)} className="text-xs font-bold text-[#542813]">Previous</button> : <span />}
+        {meta && page * meta.limit < meta.total && <button type="button" onClick={() => setPage(page + 1)} className="text-xs font-bold text-[#542813]">More</button>}
+      </div>
+    </div>
+  );
+}
+
+function BookingSheet({ id, onClose }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ['neighbour', 'booking', id], queryFn: () => neighbourApi.booking(id), refetchInterval: 20000 });
+  const b = query.data?.booking;
+  const policy = query.data?.policy;
+  const [error, setError] = useState('');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState('');
+  const refresh = (data) => {
+    if (data?.booking) queryClient.setQueryData(['neighbour', 'booking', id], (old) => ({ ...(old || {}), booking: data.booking }));
+    queryClient.invalidateQueries({ queryKey: ['neighbour', 'bookings'] });
+    queryClient.invalidateQueries({ queryKey: ['neighbour', 'service-earnings'] });
+  };
+  const onError = (err) => setError(err.message);
+  // A mobile money prompt waiting on the phone: ask for its answer now and then.
+  const waiting = b?.payment_status === 'pending' && b?.status === 'pending_payment' && b?.role === 'customer';
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setInterval(() => { neighbourApi.checkBookingPayment(id).then(refresh).catch(() => null); }, 5000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, id]);
+  const pay = useMutation({ mutationFn: () => neighbourApi.payBooking(id, phone || undefined), onSuccess: refresh, onError });
+  const cancel = useMutation({ mutationFn: () => neighbourApi.cancelBooking(id, reason || undefined), onSuccess: (data) => { setCancelling(false); refresh(data); }, onError });
+  const complete = useMutation({ mutationFn: () => neighbourApi.completeBooking(id, b?.role === 'provider' ? code : undefined), onSuccess: refresh, onError });
+  const message = useMutation({
+    mutationFn: () => neighbourApi.open((b.role === 'customer' ? b.provider : b.customer).handle),
+    onSuccess: (data) => navigate(`/neighbour?c=${data.conversation.id}`),
+    onError,
+  });
+  const other = b ? (b.role === 'customer' ? b.provider : b.customer) : null;
+  return (
+    <Sheet title={b ? b.service.name : 'Booking'} onClose={onClose}>
+      {query.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : query.error ? <p className="text-sm text-red-600">{query.error.message}</p> : (
+        <div className="space-y-4 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-stone-500">{b.reference}</span>
+            <span className={`px-2 py-1 rounded-full text-[11px] font-bold ${STATUS_STYLE[b.status]}`}>{STATUS_LABEL[b.status]}</span>
+          </div>
+          <div className="space-y-1 text-stone-700">
+            <p className="flex items-center gap-1.5"><CalendarCheck className="w-4 h-4 text-stone-400" />{whenText(b.starts_at)} · {durationText(b.duration_minutes)}</p>
+            <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 text-stone-400 flex-shrink-0" /><span data-no-translate>{b.service.location_label}</span></p>
+            <p>{b.role === 'customer' ? 'Provider' : 'Customer'}: <span className="font-bold" data-no-translate>{other?.display_name}</span></p>
+            <p>Price: <span className="font-bold">{rwf(b.price_rwf)}</span></p>
+            {b.note && <p className="text-stone-500" data-no-translate>“{b.note}”</p>}
+          </div>
+
+          {b.role === 'customer' && b.status === 'confirmed' && b.confirmation_code && (
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-3 text-center">
+              <p className="text-xs text-emerald-800">Your code: show it to the provider when the service is done</p>
+              <p className="text-3xl font-black tracking-[0.3em] text-emerald-900" data-no-translate>{b.confirmation_code}</p>
+            </div>
+          )}
+          {waiting && (
+            <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Approve the payment on your phone. This page updates by itself.</p>
+          )}
+          {b.role === 'customer' && b.can_pay && (
+            <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-3">
+              <p className="text-xs text-amber-900">Not paid yet. Pay to keep this time{b.expires_at ? ` (until ${rwandaParts(b.expires_at).time})` : ''}.</p>
+              <input value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} inputMode="tel" placeholder="Mobile money number" className={inputClass} />
+              <button type="button" onClick={() => { setError(''); pay.mutate(); }} disabled={pay.isPending} className={`${btnPrimary} w-full`}>Pay {rwf(b.price_rwf)}</button>
+            </div>
+          )}
+          {b.refunded_rwf > 0 && <p className="text-xs text-stone-600">Refund: {rwf(b.refunded_rwf)} back to your mobile money{b.payment_status === 'refunded' ? ' (sent)' : ''}.</p>}
+          {b.role === 'provider' && b.status === 'completed' && <p className="text-xs text-stone-600">You earned {rwf(b.provider_earning_rwf)} (platform fee {rwf(b.platform_fee_rwf)}).</p>}
+          {b.status === 'cancelled' && <p className="text-xs text-stone-600">Cancelled by {b.cancelled_by === 'provider' ? 'the provider' : b.cancelled_by === 'customer' ? 'the customer' : 'KitchenLink'}{b.cancel_reason ? `: ${b.cancel_reason}` : ''}.</p>}
+
+          {b.role === 'provider' && b.status === 'confirmed' && (
+            <div className="space-y-2 rounded-2xl border border-stone-200 p-3">
+              <p className="text-xs text-stone-600">When the job is done, enter the customer's 4-digit code to get paid.</p>
+              <div className="flex gap-2">
+                <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="Code" aria-label="Customer's code" className={`${inputClass} w-28`} />
+                <button type="button" disabled={code.length !== 4 || complete.isPending || !b.can_complete} onClick={() => { setError(''); complete.mutate(); }} className={btnPrimary}><Check className="w-4 h-4" /> Done</button>
+              </div>
+              {!b.can_complete && <p className="text-[11px] text-stone-500">You can finish it from 30 minutes before it starts.</p>}
+            </div>
+          )}
+          {b.role === 'customer' && b.can_complete && (
+            <button type="button" onClick={() => { if (window.confirm('Confirm the service is done? The provider will be paid.')) { setError(''); complete.mutate(); } }} disabled={complete.isPending} className={`${btnSoft} w-full`}><Check className="w-4 h-4" /> The service is done</button>
+          )}
+          {other?.handle && (
+            <button type="button" onClick={() => message.mutate()} disabled={message.isPending} className={`${btnSoft} w-full`}><MessageCircle className="w-4 h-4" /> Message {b.role === 'customer' ? 'the provider' : 'the customer'}</button>
+          )}
+          {b.can_cancel && !cancelling && (
+            <button type="button" onClick={() => setCancelling(true)} className="w-full text-xs font-bold text-red-600 py-1">Cancel booking</button>
+          )}
+          {cancelling && (
+            <div className="space-y-2 rounded-2xl border border-red-100 bg-red-50 p-3">
+              <p className="text-xs text-red-800">
+                {b.role === 'provider'
+                  ? 'The customer gets all their money back.'
+                  : b.cancellation_fee_rwf > 0
+                    ? `It is less than ${policy?.free_cancel_minutes ?? 60} minutes before: ${rwf(b.cancellation_fee_rwf)} goes to the provider, the rest comes back to you.`
+                    : 'Free to cancel now. Any money paid comes back to you.'}
+              </p>
+              <input value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} placeholder="Why? (optional)" className={inputClass} />
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setCancelling(false)} className={`${btnSoft} flex-1`}>Keep it</button>
+                <button type="button" onClick={() => { setError(''); cancel.mutate(); }} disabled={cancel.isPending} className="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Cancel booking</button>
+              </div>
+            </div>
+          )}
+          {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+/* ------------------------------ my services ------------------------------ */
+
+function MyServices() {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(null); // null | 'new' | service
+  const [error, setError] = useState('');
+  const mine = useQuery({ queryKey: ['neighbour', 'my-services'], queryFn: neighbourApi.myServices });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['neighbour', 'my-services'] });
+    queryClient.invalidateQueries({ queryKey: ['neighbour', 'services'] });
+    queryClient.invalidateQueries({ queryKey: ['neighbour', 'service-categories'] });
+  };
+  const toggle = useMutation({ mutationFn: (s) => neighbourApi.updateService(s.id, { status: s.status === 'active' ? 'paused' : 'active' }), onSuccess: refresh, onError: (e) => setError(e.message) });
+  const remove = useMutation({ mutationFn: (s) => neighbourApi.deleteService(s.id), onSuccess: refresh, onError: (e) => setError(e.message) });
+  if (editing) return <ServiceForm service={editing === 'new' ? null : editing} onDone={() => { setEditing(null); refresh(); }} onCancel={() => setEditing(null)} />;
+  const services = mine.data?.services || [];
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm text-stone-600">Offer a service and get booked and paid in the app.</p>
+        <button type="button" onClick={() => setEditing('new')} className={btnPrimary}><Plus className="w-4 h-4" /> Add a service</button>
+      </div>
+      {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+      {mine.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : mine.error ? <p className="text-sm text-red-600">{mine.error.message}</p> : services.length === 0 ? (
+        <p className="py-10 text-center text-sm text-stone-500">You have not added a service yet.</p>
+      ) : (
+        <ul className="grid sm:grid-cols-2 gap-3">
+          {services.map((s) => (
+            <ServiceCard key={s.id} service={s} onOpen={() => setEditing(s)}>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {s.status !== 'active' && <span className="px-2 py-1 rounded-full bg-stone-100 text-[11px] font-bold text-stone-600">Paused</span>}
+                <button type="button" onClick={() => setEditing(s)} className={btnSoft}><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                <button type="button" onClick={() => toggle.mutate(s)} disabled={toggle.isPending} className={btnSoft}>{s.status === 'active' ? <><Pause className="w-3.5 h-3.5" /> Pause</> : <><Play className="w-3.5 h-3.5" /> Turn on</>}</button>
+                <button type="button" onClick={() => { if (window.confirm('Remove this service? Bookings already made stay.')) remove.mutate(s); }} disabled={remove.isPending} className={`${btnSoft} text-red-600`}><Trash2 className="w-3.5 h-3.5" /> Remove</button>
+              </div>
+            </ServiceCard>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
+
+function ServiceForm({ service, onDone, onCancel }) {
+  const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
+  const categories = cats.data?.categories || [];
+  const [category, setCategory] = useState(service?.category || 'barbershop');
+  const [categoryName, setCategoryName] = useState(service?.category_name || '');
+  const [name, setName] = useState(service?.name || '');
+  const [price, setPrice] = useState(service ? String(service.price_rwf) : '');
+  const [duration, setDuration] = useState(service ? String(service.duration_minutes) : '30');
+  const [area, setArea] = useState('');
+  const [address, setAddress] = useState(service?.location?.label || '');
+  const [coords, setCoords] = useState(service?.location?.lat != null ? { lat: String(service.location.lat), lng: String(service.location.lng) } : { lat: '', lng: '' });
+  const [description, setDescription] = useState(service?.description || '');
+  const firstHours = service?.hours?.[0];
+  const [days, setDays] = useState(new Set(service ? service.hours.map((h) => h.day) : [1, 2, 3, 4, 5, 6]));
+  const [open, setOpen] = useState(firstHours?.open || '08:00');
+  const [close, setClose] = useState(firstHours?.close || '18:00');
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState('');
+  const suggestions = categories.find((c) => c.key === category)?.suggestions || [];
+  const save = useMutation({
+    mutationFn: () => {
+      const label = [address.trim(), area.trim()].filter(Boolean).join(', ');
+      const body = {
+        category,
+        category_name: category === 'other' ? categoryName : undefined,
+        name,
+        price_rwf: Number(price),
+        duration_minutes: Number(duration),
+        location: { label, lat: coords?.lat ? Number(coords.lat) : null, lng: coords?.lng ? Number(coords.lng) : null },
+        description,
+        hours: [...days].sort().map((day) => ({ day, open, close })),
+      };
+      return service ? neighbourApi.updateService(service.id, body) : neighbourApi.createService(body);
+    },
+    onSuccess: onDone,
+    onError: (err) => setError(err.message),
+  });
+  const toggleDay = (d) => setDays((prev) => {
+    const next = new Set(prev);
+    if (next.has(d)) next.delete(d);
+    else next.add(d);
+    return next;
+  });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); setError(''); save.mutate(); }} className="rounded-3xl border border-stone-200 bg-white p-4 space-y-3 max-w-xl">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-black text-gray-900">{service ? 'Edit service' : 'Add a service'}</h2>
+        <button type="button" onClick={onCancel} aria-label="Close" className="p-1.5 rounded-full hover:bg-stone-100"><X className="w-5 h-5" /></button>
+      </div>
+      <label className="block">
+        <span className="text-xs font-bold text-stone-700">Category</span>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${inputClass} mt-1`}>
+          {categories.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+          <option value="other">Something else (add your own)</option>
+        </select>
+      </label>
+      {category === 'other' && (
+        <label className="block">
+          <span className="text-xs font-bold text-stone-700">Your category</span>
+          <input value={categoryName} onChange={(e) => setCategoryName(e.target.value.slice(0, 40))} placeholder="e.g. Tailoring, Plumbing" className={`${inputClass} mt-1`} />
+        </label>
+      )}
+      <label className="block">
+        <span className="text-xs font-bold text-stone-700">Service name</span>
+        <input value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} placeholder="e.g. Haircut" className={`${inputClass} mt-1`} />
+      </label>
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 -mt-1">
+          {suggestions.map((s) => <button key={s} type="button" onClick={() => setName(s)} className={`px-2.5 py-1 rounded-full text-xs font-bold ${name === s ? 'bg-[#542813] text-white' : 'bg-amber-50 text-[#542813]'}`}>{s}</button>)}
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block">
+          <span className="text-xs font-bold text-stone-700">Fixed price (RWF)</span>
+          <input value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))} inputMode="numeric" placeholder="3000" className={`${inputClass} mt-1`} />
+        </label>
+        <label className="block">
+          <span className="text-xs font-bold text-stone-700">How long it takes</span>
+          <select value={duration} onChange={(e) => setDuration(e.target.value)} className={`${inputClass} mt-1`}>
+            {[...new Set([...DURATIONS, Number(duration)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{durationText(m)}</option>)}
+          </select>
+        </label>
+      </div>
+      <div>
+        <span className="text-xs font-bold text-stone-700">Where you offer it</span>
+        <div className="mt-1">
+          <KitchenLocationFields
+            area={area}
+            address={address}
+            coords={coords}
+            onChange={(patch) => {
+              if (patch.area !== undefined) setArea(patch.area.slice(0, 60));
+              if (patch.address !== undefined) setAddress(patch.address.slice(0, 120));
+              if (patch.coords !== undefined) setCoords(patch.coords);
+            }}
+            inputClass={() => inputClass}
+            areaLabel="Area"
+            addressLabel="Street or place"
+            place="where you work"
+            placeSpot="the exact spot"
+            currentLocationHint="At your place of work now? Tap “Use where I am now”. Otherwise, type your area and street, or tap the map."
+            simple
+          />
+        </div>
+      </div>
+      <button type="button" onClick={() => setMore(!more)} className="text-xs font-bold text-[#542813]">{more ? 'Fewer details' : 'More details'}</button>
+      {more && (
+        <div className="space-y-3">
+          <div>
+            <span className="text-xs font-bold text-stone-700">Days you work</span>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {DAY_NAMES.map((label, d) => (
+                <button key={label} type="button" aria-pressed={days.has(d)} onClick={() => toggleDay(d)} className={`w-11 py-1.5 rounded-xl text-xs font-bold border ${days.has(d) ? 'bg-[#542813] text-white border-[#542813]' : 'bg-white border-stone-200 text-stone-600'}`}>{label}</button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block"><span className="text-xs font-bold text-stone-700">Opens</span><input type="time" value={open} onChange={(e) => setOpen(e.target.value)} className={`${inputClass} mt-1`} /></label>
+            <label className="block"><span className="text-xs font-bold text-stone-700">Closes</span><input type="time" value={close} onChange={(e) => setClose(e.target.value)} className={`${inputClass} mt-1`} /></label>
+          </div>
+          <label className="block">
+            <span className="text-xs font-bold text-stone-700">Description (optional)</span>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
+          </label>
+        </div>
+      )}
+      {!more && <p className="text-[11px] text-stone-500">Open {hoursText([...days].map((day) => ({ day, open, close })))}. Change it under More details.</p>}
+      {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={onCancel} className={`${btnSoft} flex-1`}>Cancel</button>
+        <button type="submit" disabled={save.isPending} className={`${btnPrimary} flex-1`}>{save.isPending && <Loader2 className="w-4 h-4 animate-spin" />} {service ? 'Save' : 'Add service'}</button>
+      </div>
+    </form>
+  );
+}
+
+/* -------------------------------- earnings -------------------------------- */
+
+function Earnings() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ['neighbour', 'service-earnings'], queryFn: neighbourApi.serviceEarnings });
+  const [amount, setAmount] = useState('');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const payout = useMutation({
+    mutationFn: () => neighbourApi.requestServicePayout(Number(amount), phone),
+    onSuccess: () => {
+      setDone('Asked. You get a notification when the money is sent.');
+      setAmount('');
+      queryClient.invalidateQueries({ queryKey: ['neighbour', 'service-earnings'] });
+    },
+    onError: (err) => setError(err.message),
+  });
+  if (query.isLoading) return <p className="text-sm text-stone-400">Loading…</p>;
+  if (query.error) return <p className="text-sm text-red-600">{query.error.message}</p>;
+  const e = query.data;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-stone-200 bg-white p-4"><p className="text-xs text-stone-500">Balance</p><p className="text-2xl font-black text-[#542813]">{rwf(e.balance_rwf)}</p></div>
+        <div className="rounded-2xl border border-stone-200 bg-white p-4"><p className="text-xs text-stone-500">Earned in total</p><p className="text-2xl font-black text-gray-900">{rwf(e.total_earned_rwf)}</p></div>
+      </div>
+      <p className="text-xs text-stone-500">You get the price minus the {e.platform_fee_percent}% platform fee when a booking is done.</p>
+      <form onSubmit={(ev) => { ev.preventDefault(); setError(''); setDone(''); payout.mutate(); }} className="rounded-2xl border border-stone-200 bg-white p-4 space-y-2 max-w-md">
+        <p className="font-bold text-gray-900 flex items-center gap-2"><Wallet className="w-4 h-4" /> Get paid</p>
+        <input value={amount} onChange={(ev) => setAmount(ev.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" placeholder={`Amount (at least ${e.min_payout_rwf})`} aria-label="Amount" className={inputClass} />
+        <input value={phone} onChange={(ev) => setPhone(ev.target.value.slice(0, 20))} inputMode="tel" placeholder="Mobile money number" aria-label="Mobile money number" className={inputClass} />
+        {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+        {done && <p className="text-xs font-semibold text-emerald-700">{done}</p>}
+        <button type="submit" disabled={!amount || !phone || payout.isPending} className={`${btnPrimary} w-full`}>Ask for payout</button>
+      </form>
+      {e.payouts.length > 0 && (
+        <div>
+          <p className="text-xs font-bold text-stone-700 mb-1.5">Payouts</p>
+          <ul className="space-y-1.5">
+            {e.payouts.map((p) => (
+              <li key={p.id} className="rounded-xl bg-white border border-stone-200 px-3 py-2 text-xs flex justify-between gap-2">
+                <span>{rwf(p.amount_rwf)} to {p.phone}{p.reference ? ` · ref ${p.reference}` : ''}{p.failure_reason ? ` · ${p.failure_reason}` : ''}</span>
+                <span className="font-bold">{p.status === 'processing' ? 'Being sent' : p.status === 'completed' ? 'Sent' : 'Failed'}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {e.bookings.length > 0 && (
+        <div>
+          <p className="text-xs font-bold text-stone-700 mb-1.5">Paid bookings</p>
+          <ul className="space-y-1.5">
+            {e.bookings.map((b) => (
+              <li key={b.booking_id} className="rounded-xl bg-white border border-stone-200 px-3 py-2 text-xs flex justify-between gap-2">
+                <span className="min-w-0 truncate"><span data-no-translate>{b.service_name}</span> · {b.reference}{b.status === 'cancelled' ? ' · late cancellation' : ''}</span>
+                <span className="font-bold text-emerald-700 flex-shrink-0">+{rwf(b.provider_earning_rwf)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -276,6 +276,30 @@ Any signed-in **customer, kitchen or delivery worker** token works (`neighbourAp
 | DELETE | `/neighbour/posts/:id` | Author | `deletePost` | `{ deleted: true }`; **404** `POST_NOT_FOUND` for others' posts. |
 | GET | `/neighbour/posts/:id/media` | Any role | `attachmentUrl` | The post's photo or video (private file, signed-in people only). |
 
+### /neighbour/services and /neighbour/bookings (Nearby services)
+
+People book a nearby service (barber, salon, laundry, car wash, home cleaning, spa, or any service a provider adds) and pay by mobile money in the app. The server works out free times, fees and refunds. Money is held until the job is done; then the provider gets the price minus the platform fee (`SERVICE_PLATFORM_FEE_PERCENT`, 10%). Customers cancel free until `free_cancel_minutes` (60) before the start; later `late_cancel_fee_percent` (50%) goes to the provider. A provider who cancels refunds everything. Refunds go through the normal refunds queue (`kind: neighbour_booking`). Times are Rwanda time (UTC+2). `listing` = `{ id, category, category_name, category_label, name, description, price_rwf, duration_minutes, location: { label, lat, lng }, hours: [{ day (0 = Sunday), open "HH:MM", close "HH:MM" }], status (active \| paused), provider: { handle, display_name }, is_mine, distance_km, created_at }`. `policy` = `{ platform_fee_percent, free_cancel_minutes, late_cancel_fee_percent, pay_within_minutes, booking_days_ahead, min_payout_rwf, payment_methods }`.
+
+| Method | Path | Sign-in | Website function | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/neighbour/services/categories` | Any role | `serviceCategories` | `{ categories: [{ key (barbershop \| beauty_salon \| laundry \| car_wash \| home_cleaning \| spa_massage), name, suggestions: [service names], count }], other_categories: [{ key: 'other', name, count }], policy }`. |
+| GET | `/neighbour/services` | Any role | `services` | `category?`, `category_name?` (with `category=other`), `q?`, `lat?`/`lng?` (nearest first, `distance_km`), `page`. `{ services: [listing], meta: { page, limit: 20, total } }`. Active listings only. |
+| GET | `/neighbour/services/mine` | Any role | `myServices` | `{ services: [listing] }` (paused ones too). |
+| POST | `/neighbour/services` | Any role | `createService` | `{ category, category_name (category 'other', 2–40), name (2–60), price_rwf (100–5,000,000), duration_minutes (10–600, steps of 5), location: { label (2–120), lat?, lng? }, hours? (default Mon–Sat 08:00–18:00), description? (≤ 300) }`. **201** `{ service: listing }`. Up to 30 per person. |
+| GET | `/neighbour/services/:id` | Any role | `service` | `{ service: listing, policy }`; **404** when removed or paused (except your own). |
+| PUT | `/neighbour/services/:id` | Provider | `updateService` | Any create field, plus `status: active \| paused`. Bookings keep their price. |
+| DELETE | `/neighbour/services/:id` | Provider | `deleteService` | `{ removed: true }`. Existing bookings stay. |
+| GET | `/neighbour/services/:id/slots` | Any role | `serviceSlots` | `date` (YYYY-MM-DD, Rwanda; today to `booking_days_ahead`). `{ date, slots: [{ starts_at (ISO), time "HH:MM" }], first_date, last_date }`. From 30 minutes ahead, every 30 minutes, never overlapping the provider's other bookings. |
+| POST | `/neighbour/services/:id/bookings` | Customer account | `bookService` | `{ starts_at (one of the slots), phone, note? (≤ 300) }`. **201** `{ booking, payment: { payment_status: paid \| pending \| failed } }`. Paid in time (`pay_within_minutes`, 15) or the slot is freed. **409** `SLOT_TAKEN`, `TOO_MANY_UNPAID`; **403** `CUSTOMER_ACCOUNT_REQUIRED` (kitchen or delivery sign-in without a customer account); **400** for your own service. |
+| GET | `/neighbour/bookings` | Any role | `bookings` | `as` (customer \| provider), `when` (upcoming \| past), `page`. `{ bookings: [booking], meta, policy }`. `booking` = `{ id, reference, listing_id, role (customer \| provider), status (pending_payment \| confirmed \| completed \| cancelled \| expired), payment_status, service: { name, category_label, location_label, lat, lng }, price_rwf, duration_minutes, starts_at, ends_at, note, provider, customer, paid_rwf, refunded_rwf, fee_rwf, expires_at, cancelled_by, cancel_reason, created_at }`; the customer also gets `confirmation_code` (4 digits, when confirmed), `can_pay`, `can_cancel`, `cancellation_fee_rwf`, `can_complete`; the provider `provider_earning_rwf`, `platform_fee_rwf`, `can_cancel`, `can_complete`, `needs_code`. |
+| GET | `/neighbour/bookings/:id` | Customer or provider | `booking` | `{ booking, policy }`; **404** for anyone else. |
+| POST | `/neighbour/bookings/:id/pay` | Customer | `payBooking` | `{ phone? }`: try again while unpaid. `{ booking, payment }`; **409** `PAYMENT_PENDING`. |
+| POST | `/neighbour/bookings/:id/payment/check` | Customer | `checkBookingPayment` | Asks mobile money for the answer. `{ booking }`. Paypack's webhook settles it too. |
+| POST | `/neighbour/bookings/:id/cancel` | Customer or provider | `cancelBooking` | `{ reason? }`. `{ booking, fee_rwf, refund_rwf }`. **409** `INVALID_TRANSITION`. |
+| POST | `/neighbour/bookings/:id/complete` | Customer or provider | `completeBooking` | The provider sends `{ code }` (the customer's 4 digits), from 30 minutes before the start (**409** `TOO_EARLY`); the customer sends nothing. Pays the provider. `{ booking }`. |
+| GET | `/neighbour/services/earnings` | Any role | `serviceEarnings` | `{ balance_rwf, total_earned_rwf, min_payout_rwf, platform_fee_percent, bookings: [{ booking_id, reference, service_name, status, price_rwf, fee_rwf, provider_earning_rwf, platform_fee_rwf, settled_at }], payouts: [{ id, amount_rwf, status, phone, reference, failure_reason, created_at, processed_at }] }`. |
+| POST | `/neighbour/services/payouts` | Any role | `requestServicePayout` | `{ amount_rwf (≥ min_payout_rwf), phone }`. **201** `{ id, amount_rwf, status: processing, phone }`; **409** `INSUFFICIENT_BALANCE`. |
+
 ### /geo
 
 | Method | Path | Sign-in | Website function | Notes |
@@ -931,6 +955,10 @@ Only what someone reported (a copy of that one message), never the whole chat. D
 | GET | `/admin/neighbour/reports` | Admin (`neighbour:read`) | `neighbourReports` | `status` (`open` \| `actioned` \| `dismissed`), `page`, `limit`. |
 | POST | `/admin/neighbour/reports/:id/resolve` | Admin (`neighbour:write`) | `resolveNeighbourReport` | `{ action: dismiss \| warn \| restrict, days (1–90, restrict), note?, remove_post? }` (`remove_post: true` takes down a reported post; reports list `post_id` and a copy with `message.kind: 'post'`). Restrict: no new messages until then. **409** `REPORT_CLOSED`. |
 | POST | `/admin/neighbour/reports/:id/lift-restriction` | Admin (`neighbour:write`) | `liftNeighbourRestriction` |  |
+| GET | `/admin/neighbour/service-bookings` | Admin (`neighbour:read`) | `serviceBookings` | Nearby service bookings: `status?`, `q?` (reference or service), `page`. `{ items: [booking + provider_earning_rwf, platform_fee_rwf, payment_phone], meta }`. |
+| GET | `/admin/neighbour/service-payouts` | Admin (`payouts:read`) | `servicePayouts` | `status` (processing \| completed \| failed). `{ items: [{ id, provider: { handle, display_name, balance_rwf }, amount_rwf, phone, status, reference, failure_reason, created_at, processed_at }] }`. |
+| POST | `/admin/neighbour/service-payouts/:id/complete` | Admin (`payouts:write`) | `completeServicePayout` | `{ reference }` (required). **409** `INVALID_TRANSITION`. |
+| POST | `/admin/neighbour/service-payouts/:id/fail` | Admin (`payouts:write`) | `failServicePayout` | `{ reason }`: the amount goes back to the provider's balance. |
 
 ### /admin/commissions
 

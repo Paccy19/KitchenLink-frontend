@@ -107,6 +107,7 @@ const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
 const AdminDeliveriesPage = lazy(() => import('./pages/admin/AdminDeliveriesPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
 const AdminPayoutsPage = lazy(() => import('./pages/admin/AdminPayoutsPage'));
+const AdminNeighbourServicesPage = lazy(() => import('./pages/admin/AdminNeighbourServicesPage'));
 const AdminPlatformWalletPage = lazy(() => import('./pages/admin/AdminPlatformWalletPage'));
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
 const AdminComplaintsPage = lazy(() => import('./pages/admin/AdminComplaintsPage'));
@@ -120,6 +121,7 @@ const AdminPlatformBooksPage = lazy(() => import('./pages/admin/AdminPlatformBoo
 const AdminInvitePage = lazy(() => import('./pages/admin/AdminInvitePage'));
 const UnifiedLoginPage = lazy(() => import('./pages/UnifiedLoginPage'));
 const NeighbourJoinPage = lazy(() => import('./pages/NeighbourJoinPage'));
+const NeighbourServicesPage = lazy(() => import('./pages/NeighbourServicesPage'));
 const HostDashboardPage = lazy(() => import('./pages/HostDashboardPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 // Optional kitchen modules (store, programmes, report builder, module settings).
@@ -213,6 +215,7 @@ export default function App() {
               <Route path="/support" element={<SupportPage />} />
               <Route path="/neighbour" element={<NeighbourPage />} />
               <Route path="/neighbour/join" element={<NeighbourJoinPage />} />
+              <Route path="/neighbour/services" element={<NeighbourServicesPage />} />
               <Route path="/messages" element={<KeepQueryRedirect to="/support" add={{ tab: 'kitchens' }} />} />
               <Route path="/special-deliveries" element={<SpecialDeliveriesPage />} />
               <Route path="/special-deliveries/:requestId" element={<SpecialDeliveryPage />} />
@@ -266,6 +269,8 @@ export default function App() {
                   { key: 'payments', label: 'Payments', permission: 'payments:read', element: <AdminPaymentsPage /> },
                   { key: 'refunds', label: 'Refunds', permission: 'refunds:read', element: <AdminRefundsPage /> },
                   { key: 'payouts', label: 'Payouts', permission: 'payouts:read', element: <AdminPayoutsPage /> },
+                  { key: 'service-bookings', label: 'Service bookings', permission: 'neighbour:read', element: <AdminNeighbourServicesPage tab="bookings" /> },
+                  { key: 'service-payouts', label: 'Service payouts', permission: 'payouts:read', element: <AdminNeighbourServicesPage tab="payouts" /> },
                   { key: 'books', label: 'Platform books', permission: 'wallet:read', element: <AdminPlatformBooksPage /> },
                 ]} />} />
                 {/* Old addresses (links, bookmarks, notifications) open the new tab. */}

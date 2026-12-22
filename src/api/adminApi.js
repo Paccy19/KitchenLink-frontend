@@ -158,6 +158,11 @@ export const adminApi = {
   neighbourReports: (params) => adminRequest(`/admin/neighbour/reports${qs(params)}`),
   resolveNeighbourReport: (id, body) => adminRequest(`/admin/neighbour/reports/${encodeURIComponent(id)}/resolve`, { method: 'POST', body }),
   liftNeighbourRestriction: (id) => adminRequest(`/admin/neighbour/reports/${encodeURIComponent(id)}/lift-restriction`, { method: 'POST', body: {} }),
+  // My Neighbour nearby services: bookings, and provider payouts (sent with a reference).
+  serviceBookings: (params) => adminRequest(`/admin/neighbour/service-bookings${qs(params)}`),
+  servicePayouts: (params) => adminRequest(`/admin/neighbour/service-payouts${qs(params)}`),
+  completeServicePayout: (id, reference) => adminRequest(`/admin/neighbour/service-payouts/${encodeURIComponent(id)}/complete`, { method: 'POST', body: { reference } }),
+  failServicePayout: (id, reason) => adminRequest(`/admin/neighbour/service-payouts/${encodeURIComponent(id)}/fail`, { method: 'POST', body: { reason } }),
 
   listVendors: (params) => adminRequest(`/admin/vendors${qs(params)}`),
   listHosts: (params) => adminRequest(`/admin/hosts${qs(params)}`),

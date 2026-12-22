@@ -39,6 +39,25 @@ export const neighbourApi = {
   posts: (params) => get('/neighbour/posts', params),
   createPost: (body) => send('POST', '/neighbour/posts', body),
   deletePost: (id) => send('DELETE', `/neighbour/posts/${encodeURIComponent(id)}`),
+  // Nearby services: providers list services; customers book a free slot and pay
+  // by mobile money. The server decides prices, slots, fees and refunds.
+  serviceCategories: () => get('/neighbour/services/categories'),
+  services: (params) => get('/neighbour/services', params),
+  service: (id) => get(`/neighbour/services/${encodeURIComponent(id)}`),
+  myServices: () => get('/neighbour/services/mine'),
+  createService: (body) => send('POST', '/neighbour/services', body),
+  updateService: (id, body) => send('PUT', `/neighbour/services/${encodeURIComponent(id)}`, body),
+  deleteService: (id) => send('DELETE', `/neighbour/services/${encodeURIComponent(id)}`),
+  serviceSlots: (id, date) => get(`/neighbour/services/${encodeURIComponent(id)}/slots`, { date }),
+  bookService: (id, body) => send('POST', `/neighbour/services/${encodeURIComponent(id)}/bookings`, body),
+  bookings: (params) => get('/neighbour/bookings', params),
+  booking: (id) => get(`/neighbour/bookings/${encodeURIComponent(id)}`),
+  payBooking: (id, phone) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/pay`, { phone }),
+  checkBookingPayment: (id) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/payment/check`, {}),
+  cancelBooking: (id, reason) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/cancel`, { reason }),
+  completeBooking: (id, code) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/complete`, code ? { code } : {}),
+  serviceEarnings: () => get('/neighbour/services/earnings'),
+  requestServicePayout: (amount, phone) => send('POST', '/neighbour/services/payouts', { amount_rwf: amount, phone }),
   /** A photo, video or PDF of a message or post, as a blob URL (the file needs the sign-in token). */
   async attachmentUrl(path) {
     const token = neighbourToken();

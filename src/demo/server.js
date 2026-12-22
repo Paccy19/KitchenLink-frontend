@@ -4284,6 +4284,264 @@ const nbMessage = (chat, m) => ({
   attachment: m.attachment ? { ...m.attachment, url: `/neighbour/conversations/${chat.id}/messages/${m.id}/attachment` } : null,
   created_at: m.created_at, status: m.from === 'me' ? 'read' : null,
 });
+/* ------------------- My Neighbour: nearby services (demo) ------------------- */
+// Providers list services; customers book a free time and pay (simulated here).
+const SVC_CATEGORIES = [
+  { key: 'barbershop', name: 'Barbershop', suggestions: ['Haircut', 'Shaving', 'Beard trimming', 'Hair washing'] },
+  { key: 'beauty_salon', name: 'Beauty & Salon', suggestions: ['Hair styling', 'Manicure', 'Pedicure', 'Makeup'] },
+  { key: 'laundry', name: 'Laundry Services', suggestions: ['Washing', 'Ironing', 'Dry cleaning', 'Clothes collection'] },
+  { key: 'car_wash', name: 'Car Wash', suggestions: ['Basic wash', 'Premium wash', 'Interior cleaning'] },
+  { key: 'home_cleaning', name: 'Home Cleaning', suggestions: ['House cleaning', 'Office cleaning', 'Deep cleaning'] },
+  { key: 'spa_massage', name: 'Spa & Massage', suggestions: ['Full body massage', 'Facial', 'Body treatment'] },
+];
+const SVC_POLICY = { platform_fee_percent: 10, free_cancel_minutes: 60, late_cancel_fee_percent: 50, pay_within_minutes: 15, booking_days_ahead: 14, min_payout_rwf: 1000, payment_methods: ['mobile_money'] };
+const svcWeek = (open = '08:00', close = '18:00', days = [1, 2, 3, 4, 5, 6]) => days.map((day) => ({ day, open, close }));
+const svc = () => {
+  const store = nb();
+  if (!store.services) {
+    store.services = [
+      { id: 'nbs-1', owner: 'p:aline', category: 'barbershop', category_name: '', name: 'Haircut', description: 'Clean cuts for men and boys.', price_rwf: 3000, duration_minutes: 30, location: { label: 'Kiyovu, KN 3 Rd', lat: -1.9506, lng: 30.0588 }, hours: svcWeek('08:00', '19:00'), status: 'active', created_at: nowIso() },
+      { id: 'nbs-2', owner: 'p:bosco', category: 'car_wash', category_name: '', name: 'Basic wash', description: '', price_rwf: 5000, duration_minutes: 45, location: { label: 'Kimironko, near the market', lat: -1.9495, lng: 30.1262 }, hours: svcWeek('07:00', '18:00', [0, 1, 2, 3, 4, 5, 6]), status: 'active', created_at: nowIso() },
+      { id: 'nbs-3', owner: 'p:claudine', category: 'other', category_name: 'Tailoring', name: 'Dress fitting', description: 'Bring your fabric.', price_rwf: 8000, duration_minutes: 60, location: { label: 'Nyamirambo', lat: -1.9784, lng: 30.0443 }, hours: svcWeek(), status: 'active', created_at: nowIso() },
+    ];
+    store.serviceBookings = [];
+    store.serviceWallets = {};
+  }
+  return store;
+};
+const svcLabel = (s) => (s.category === 'other' ? s.category_name || 'Other' : SVC_CATEGORIES.find((c) => c.key === s.category)?.name || 'Other');
+const svcView = (s, mine) => ({
+  id: s.id, category: s.category, category_name: s.category === 'other' ? s.category_name : '', category_label: svcLabel(s), name: s.name,
+  description: s.description || '', price_rwf: s.price_rwf, duration_minutes: s.duration_minutes, location: s.location, hours: s.hours, status: s.status,
+  provider: { handle: (nbPerson(s.owner) || mine)?.handle || null, display_name: (nbPerson(s.owner) || mine)?.display_name || 'Someone' },
+  is_mine: Boolean(mine) && s.owner === mine.key, distance_km: null, created_at: s.created_at,
+});
+const svcFind = (id) => svc().services.find((s) => s.id === id && s.status !== 'removed') || fail(404, 'This service is not available.');
+const svcRwanda = (date) => { const d = new Date(new Date(date).getTime() + 7200000); return { date: d.toISOString().slice(0, 10), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
+const svcSlots = (s, date) => {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  const out = [];
+  const holds = svc().serviceBookings.filter((b) => b.owner === s.owner && ['pending_payment', 'confirmed', 'completed'].includes(b.status));
+  for (const w of s.hours.filter((h) => h.day === day)) {
+    const [oh, om] = w.open.split(':').map(Number);
+    const [ch, cm] = w.close.split(':').map(Number);
+    for (let t = oh * 60 + om; t + s.duration_minutes <= ch * 60 + cm; t += 30) {
+      const start = new Date(Date.parse(`${date}T00:00:00Z`) + t * 60000 - 7200000);
+      const end = new Date(start.getTime() + s.duration_minutes * 60000);
+      if (start.getTime() < Date.now() + 30 * 60000) continue;
+      if (holds.some((b) => new Date(b.starts_at) < end && new Date(b.ends_at) > start)) continue;
+      out.push({ starts_at: start.toISOString(), time: `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` });
+    }
+  }
+  return out;
+};
+const svcFee = (b) => (b.status === 'confirmed' && (new Date(b.starts_at).getTime() - Date.now()) / 60000 < 60 ? Math.round(b.price_rwf * 0.5) : 0);
+const svcBookingView = (b, me) => {
+  const isCustomer = b.customer === me.key;
+  const provider = nbPerson(b.owner) || (b.owner === me.key ? me : null);
+  const customer = nbPerson(b.customer) || (b.customer === me.key ? me : null);
+  return {
+    id: b.id, reference: b.reference, listing_id: b.listing_id, role: isCustomer ? 'customer' : 'provider', status: b.status, payment_status: b.payment_status,
+    service: { name: b.name, category_label: b.category_label, location_label: b.location_label, lat: null, lng: null },
+    price_rwf: b.price_rwf, duration_minutes: b.duration_minutes, starts_at: b.starts_at, ends_at: b.ends_at, note: b.note || '',
+    provider: { handle: provider?.handle || null, display_name: provider?.display_name || 'Someone' },
+    customer: { handle: customer?.handle || null, display_name: customer?.display_name || 'Someone' },
+    paid_rwf: b.paid_rwf, refunded_rwf: b.refunded_rwf || 0, fee_rwf: b.fee_rwf || 0, expires_at: null, cancelled_by: b.cancelled_by || null, cancel_reason: b.cancel_reason || '', created_at: b.created_at,
+    ...(isCustomer
+      ? { confirmation_code: b.status === 'confirmed' ? b.code : null, can_pay: false, can_cancel: ['pending_payment', 'confirmed'].includes(b.status), cancellation_fee_rwf: svcFee(b), can_complete: b.status === 'confirmed' }
+      : { provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0, can_cancel: ['pending_payment', 'confirmed'].includes(b.status), can_complete: b.status === 'confirmed' && Date.now() >= new Date(b.starts_at).getTime() - 30 * 60000, needs_code: true }),
+  };
+};
+const svcBooking = (r, id) => {
+  const me = nbMe(r);
+  const b = svc().serviceBookings.find((x) => x.id === id && (x.customer === me.key || x.owner === me.key)) || fail(404, 'Booking not found.');
+  return { me, b };
+};
+const svcWallet = (key) => { const w = svc().serviceWallets; w[key] = w[key] || { balance_rwf: 0, total_earned_rwf: 0, payouts: [] }; return w[key]; };
+const svcCredit = (b, amount) => {
+  const fee = Math.round(amount * 0.1);
+  b.provider_earning_rwf = amount - fee;
+  b.platform_fee_rwf = fee;
+  b.settled_at = nowIso();
+  const w = svcWallet(b.owner);
+  w.balance_rwf += amount - fee;
+  w.total_earned_rwf += amount - fee;
+};
+const svcCheck = (body, existing) => {
+  const out = { ...(existing || {}) };
+  for (const key of ['category', 'category_name', 'name', 'description', 'price_rwf', 'duration_minutes', 'location', 'hours', 'status']) if (body[key] !== undefined) out[key] = body[key];
+  if (!['other', ...SVC_CATEGORIES.map((c) => c.key)].includes(out.category)) fail(400, 'Choose a category.');
+  if (out.category === 'other' && String(out.category_name || '').trim().length < 2) fail(400, 'Name your category (for example Tailoring).');
+  if (String(out.name || '').trim().length < 2) fail(400, 'Give the service a name.');
+  if (!Number.isInteger(Number(out.price_rwf)) || Number(out.price_rwf) < 100) fail(400, 'Set a fixed price from 100 to 5000000 RWF.');
+  if (String(out.location?.label || '').trim().length < 2) fail(400, 'Say where you offer the service.');
+  out.price_rwf = Number(out.price_rwf);
+  out.duration_minutes = Number(out.duration_minutes) || 30;
+  out.hours = out.hours?.length ? out.hours : svcWeek();
+  return out;
+};
+const nearbyRoutes = [
+  ['GET', '/neighbour/services/categories', (r) => {
+    nbMe(r);
+    const active = svc().services.filter((s) => s.status === 'active');
+    const custom = [...new Set(active.filter((s) => s.category === 'other').map((s) => s.category_name))];
+    return {
+      categories: SVC_CATEGORIES.map((c) => ({ ...c, count: active.filter((s) => s.category === c.key).length })),
+      other_categories: custom.map((name) => ({ key: 'other', name, count: active.filter((s) => s.category_name === name).length })),
+      policy: SVC_POLICY,
+    };
+  }],
+  ['GET', '/neighbour/services/mine', (r) => {
+    const me = nbMe(r);
+    return { services: svc().services.filter((s) => s.owner === me.key && s.status !== 'removed').map((s) => svcView(s, me)) };
+  }],
+  ['GET', '/neighbour/services/earnings', (r) => {
+    const me = nbMe(r);
+    const w = svcWallet(me.key);
+    const done = svc().serviceBookings.filter((b) => b.owner === me.key && b.settled_at);
+    return {
+      balance_rwf: w.balance_rwf, total_earned_rwf: w.total_earned_rwf, min_payout_rwf: 1000, platform_fee_percent: 10,
+      bookings: done.map((b) => ({ booking_id: b.id, reference: b.reference, service_name: b.name, status: b.status, price_rwf: b.price_rwf, fee_rwf: b.fee_rwf || 0, provider_earning_rwf: b.provider_earning_rwf, platform_fee_rwf: b.platform_fee_rwf, settled_at: b.settled_at })),
+      payouts: w.payouts,
+    };
+  }],
+  ['POST', '/neighbour/services/payouts', (r) => {
+    const me = nbMe(r);
+    const w = svcWallet(me.key);
+    const amount = Number(r.body?.amount_rwf);
+    if (!Number.isInteger(amount) || amount < 1000) fail(400, 'Ask for at least 1000 RWF.');
+    if (!r.body?.phone) fail(400, 'Enter the mobile money number to be paid on.');
+    if (amount > w.balance_rwf) fail(409, `Your balance is ${w.balance_rwf} RWF.`, 'INSUFFICIENT_BALANCE');
+    w.balance_rwf -= amount;
+    const payout = { id: nextId('nbw'), amount_rwf: amount, status: 'processing', phone: r.body.phone, reference: '', failure_reason: '', created_at: nowIso(), processed_at: null, owner: me.key, name: me.display_name };
+    w.payouts.unshift(payout);
+    return { id: payout.id, amount_rwf: amount, status: 'processing', phone: payout.phone };
+  }],
+  ['GET', '/neighbour/services', (r) => {
+    const me = nbMe(r);
+    const q = String(r.query.q || '').toLowerCase();
+    const items = svc().services
+      .filter((s) => s.status === 'active')
+      .filter((s) => !r.query.category || s.category === r.query.category)
+      .filter((s) => !r.query.category_name || s.category_name.toLowerCase() === String(r.query.category_name).toLowerCase())
+      .filter((s) => !q || `${s.name} ${svcLabel(s)} ${s.description} ${s.location.label}`.toLowerCase().includes(q))
+      .map((s) => svcView(s, me));
+    return { services: items, meta: { page: 1, limit: 20, total: items.length } };
+  }],
+  ['POST', '/neighbour/services', (r) => {
+    const me = nbMe(r);
+    const s = { ...svcCheck(r.body || {}), id: nextId('nbs'), owner: me.key, status: 'active', created_at: nowIso() };
+    svc().services.unshift(s);
+    return { service: svcView(s, me) };
+  }],
+  ['GET', '/neighbour/services/:id', (r, p) => {
+    const me = nbMe(r);
+    return { service: svcView(svcFind(p.id), me), policy: SVC_POLICY };
+  }],
+  ['PUT', '/neighbour/services/:id', (r, p) => {
+    const me = nbMe(r);
+    const s = svcFind(p.id);
+    if (s.owner !== me.key) fail(404, 'Service not found.');
+    Object.assign(s, svcCheck(r.body || {}, s));
+    return { service: svcView(s, me) };
+  }],
+  ['DELETE', '/neighbour/services/:id', (r, p) => {
+    const me = nbMe(r);
+    const s = svcFind(p.id);
+    if (s.owner !== me.key) fail(404, 'Service not found.');
+    s.status = 'removed';
+    return { removed: true };
+  }],
+  ['GET', '/neighbour/services/:id/slots', (r, p) => {
+    nbMe(r);
+    const s = svcFind(p.id);
+    const today = svcRwanda(Date.now()).date;
+    const date = r.query.date || today;
+    return { date, slots: svcSlots(s, date), first_date: today, last_date: svcRwanda(Date.now() + 13 * 86400000).date };
+  }],
+  ['POST', '/neighbour/services/:id/bookings', (r, p) => {
+    const me = nbMe(r);
+    const s = svcFind(p.id);
+    if (s.owner === me.key) fail(400, 'You cannot book your own service.');
+    const startsAt = String(r.body?.starts_at || '');
+    if (!svcSlots(s, svcRwanda(startsAt).date).some((x) => x.starts_at === startsAt)) fail(409, 'This time is no longer free. Choose another time.', 'SLOT_TAKEN');
+    if (!r.body?.phone) fail(400, 'Enter the mobile money number to pay with.');
+    const b = {
+      id: nextId('nbb'), reference: `SV-${String(Date.now()).slice(-6)}`, listing_id: s.id, owner: s.owner, customer: me.key, name: s.name, category_label: svcLabel(s),
+      location_label: s.location.label, price_rwf: s.price_rwf, duration_minutes: s.duration_minutes, starts_at: startsAt,
+      ends_at: new Date(Date.parse(startsAt) + s.duration_minutes * 60000).toISOString(), note: String(r.body.note || ''),
+      status: 'confirmed', payment_status: 'paid', paid_rwf: s.price_rwf, code: String(1000 + Math.floor(Math.random() * 9000)), created_at: nowIso(),
+    };
+    svc().serviceBookings.unshift(b);
+    return { booking: svcBookingView(b, me), payment: { payment_status: 'paid' } };
+  }],
+  ['GET', '/neighbour/bookings', (r) => {
+    const me = nbMe(r);
+    const as = r.query.as === 'provider' ? 'provider' : 'customer';
+    const items = svc().serviceBookings
+      .filter((b) => (as === 'provider' ? b.owner === me.key : b.customer === me.key))
+      .filter((b) => (r.query.when === 'upcoming' ? ['pending_payment', 'confirmed'].includes(b.status) : r.query.when === 'past' ? !['pending_payment', 'confirmed'].includes(b.status) : true))
+      .map((b) => svcBookingView(b, me));
+    return { bookings: items, meta: { page: 1, limit: 20, total: items.length }, policy: SVC_POLICY };
+  }],
+  ['GET', '/neighbour/bookings/:id', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    return { booking: svcBookingView(b, me), policy: SVC_POLICY };
+  }],
+  ['POST', '/neighbour/bookings/:id/pay', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    return { booking: svcBookingView(b, me), payment: { payment_status: b.payment_status } };
+  }],
+  ['POST', '/neighbour/bookings/:id/payment/check', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    return { booking: svcBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/bookings/:id/cancel', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (!['pending_payment', 'confirmed'].includes(b.status)) fail(409, 'This booking can no longer be cancelled.', 'INVALID_TRANSITION');
+    const by = b.customer === me.key ? 'customer' : 'provider';
+    const fee = by === 'customer' ? svcFee(b) : 0;
+    if (fee) { svcCredit(b, fee); b.fee_rwf = fee; }
+    b.refunded_rwf = b.paid_rwf - fee;
+    Object.assign(b, { status: 'cancelled', cancelled_by: by, cancel_reason: String(r.body?.reason || '') });
+    return { booking: svcBookingView(b, me), fee_rwf: fee, refund_rwf: b.refunded_rwf };
+  }],
+  ['POST', '/neighbour/bookings/:id/complete', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.status !== 'confirmed') fail(409, 'Only a paid, confirmed booking can be finished.', 'INVALID_TRANSITION');
+    if (b.owner === me.key && String(r.body?.code || '') !== b.code) fail(400, 'That code is not right. Ask the customer for the code in their booking.');
+    b.status = 'completed';
+    svcCredit(b, b.paid_rwf);
+    return { booking: svcBookingView(b, me) };
+  }],
+  ['GET', '/admin/neighbour/service-bookings', (r) => {
+    admin(r);
+    const items = svc().serviceBookings.filter((b) => !r.query.status || b.status === r.query.status).map((b) => ({ ...svcBookingView(b, { key: '' }), role: 'admin', provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0 }));
+    return { items, meta: { page: 1, limit: 50, total: items.length } };
+  }],
+  ['GET', '/admin/neighbour/service-payouts', (r) => {
+    admin(r);
+    const items = Object.values(svc().serviceWallets).flatMap((w) => w.payouts)
+      .filter((w) => !r.query.status || w.status === r.query.status)
+      .map((w) => ({ ...w, provider: { handle: null, display_name: w.name, balance_rwf: svcWallet(w.owner).balance_rwf } }));
+    return { items };
+  }],
+  ['POST', '/admin/neighbour/service-payouts/:id/complete', (r, p) => {
+    admin(r);
+    const w = Object.values(svc().serviceWallets).flatMap((x) => x.payouts).find((x) => x.id === p.id && x.status === 'processing') || fail(409, 'This payout is not waiting to be sent.');
+    if (!r.body?.reference) fail(400, 'Enter the transfer reference (e.g. the MoMo transaction id).');
+    Object.assign(w, { status: 'completed', reference: r.body.reference, processed_at: nowIso() });
+    return { payout: { id: w.id, status: w.status, reference: w.reference } };
+  }],
+  ['POST', '/admin/neighbour/service-payouts/:id/fail', (r, p) => {
+    admin(r);
+    const w = Object.values(svc().serviceWallets).flatMap((x) => x.payouts).find((x) => x.id === p.id && x.status === 'processing') || fail(409, 'This payout is not waiting to be sent.');
+    if (!r.body?.reason) fail(400, 'Say why the payout failed.');
+    Object.assign(w, { status: 'failed', failure_reason: r.body.reason, processed_at: nowIso() });
+    svcWallet(w.owner).balance_rwf += w.amount_rwf;
+    return { payout: { id: w.id, status: w.status } };
+  }],
+];
 const neighbourRoutes = [
   ['GET', '/neighbour/me', (r) => {
     const p = nbMe(r);
@@ -4670,6 +4928,7 @@ const ROUTES = [
   ...adminRoutes,
   ...extraAdminRoutes,
   ...neighbourRoutes,
+  ...nearbyRoutes,
 ].map(([method, pattern, handler]) => {
   const keys = [];
   const regex = new RegExp(

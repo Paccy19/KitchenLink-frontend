@@ -5,6 +5,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  ChevronRight,
   Ban,
   Check,
   CheckCheck,
@@ -19,6 +20,7 @@ import {
   MessageCircle,
   MoreVertical,
   Paperclip,
+  Scissors,
   Search,
   Send,
   Settings,
@@ -145,6 +147,11 @@ export default function NeighbourPage() {
               </button>
             ))}
           </div>
+          <Link to="/neighbour/services" className="mx-2 mt-2 flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-100 text-[#542813] text-xs font-bold hover:bg-amber-100">
+            <Scissors className="w-4 h-4 flex-shrink-0" />
+            <span className="flex-1 min-w-0 truncate">Nearby services: book and pay</span>
+            <ChevronRight className="w-4 h-4 flex-shrink-0" />
+          </Link>
           {tab === 'people' ? (
             <FindPeople embedded onOpened={select} />
           ) : tab === 'groups' ? (
@@ -169,27 +176,9 @@ export default function NeighbourPage() {
           ) : tab === 'posts' ? (
             // Wide screens: people offering a service beside the posts.
             <FindPeople embedded providers onOpened={select} />
-          ) : tab === 'groups' ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-              <Users className="w-10 h-10 text-stone-300" />
-              <p className="mt-3 font-bold text-gray-900">Groups</p>
-              <p className="text-sm text-stone-500 mt-1">Make a group for your street, family or work and talk together.</p>
-              <button type="button" onClick={() => setPanel('newgroup')} className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#542813] text-white text-sm font-bold">
-                <UserPlus className="w-4 h-4" /> New group
-              </button>
-            </div>
-          ) : tab === 'chats' ? (
-            // Wide screens: everyone on KitchenLink beside your chats.
-            <FindPeople embedded onOpened={select} />
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-              <MessageCircle className="w-10 h-10 text-stone-300" />
-              <p className="mt-3 font-bold text-gray-900">Choose a conversation</p>
-              <p className="text-sm text-stone-500 mt-1">Or find someone to message.</p>
-              <button type="button" onClick={() => setPanel('find')} className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#542813] text-white text-sm font-bold">
-                <UserPlus className="w-4 h-4" /> Find people
-              </button>
-            </div>
+            // Wide screens: the posts, so everyone sees them straight away.
+            <PostsFeed onOpened={select} />
           )}
         </section>
       </div>

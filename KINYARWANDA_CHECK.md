@@ -5453,3 +5453,131 @@ With a name or date inside (patterns): "Proposed (not active): A → B" → "Icy
 | 078… or you@example.com | 078… cyangwa wowe@example.com |  |
 | Create the group (3) | Kora itsinda (3) |  |
 | 3 people · Tap for group info | Abantu 3 · Kanda urebe amakuru y'itsinda |  |
+
+## My Neighbour nearby services (December 2026)
+
+Booking barbers, salons, laundry, car wash, home cleaning, spa and other services near you, paying in the app, and providers' earnings. Weekday short names (Cyu, Mbe, Kab, Gtu, Kan, Gnu, Gdu) need a check too.
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Nearby services | Serivisi zo hafi |  |
+| Nearby services: book and pay | Serivisi zo hafi: fata umwanya wishyure |  |
+| Book a time, pay in the app, and show your code when it is done. | Fata umwanya, wishyure muri porogaramu, kandi werekane kode yawe birangiye. |  |
+| Sign in to book a barber, laundry, car wash and more near you. | Injira ufate umwanya ku mwogoshi, ku bamesa, ku boza imodoka n'abandi bari hafi yawe. |  |
+| Find | Shaka |  |
+| My services | Serivisi zanjye |  |
+| Barbershop | Inzu yogosha |  |
+| Beauty & Salon | Ubwiza na Saloni |  |
+| Laundry Services | Serivisi zo kumesa |  |
+| Car Wash | Koza imodoka |  |
+| Home Cleaning | Gusukura inzu |  |
+| Spa & Massage | Spa na Masaje |  |
+| Haircut | Kogosha umusatsi |  |
+| Shaving | Kogosha ubwanwa |  |
+| Beard trimming | Gutunganya ubwanwa |  |
+| Hair washing | Koza umusatsi |  |
+| Hair styling | Gutunganya imisatsi |  |
+| Manicure | Gutunganya inzara z'intoki |  |
+| Pedicure | Gutunganya inzara z'amano |  |
+| Makeup | Kwisiga |  |
+| Washing | Kumesa |  |
+| Ironing | Gutera ipasi |  |
+| Dry cleaning | Kumesa bidakoresheje amazi |  |
+| Clothes collection | Kuza gufata imyenda |  |
+| Basic wash | Koza bisanzwe |  |
+| Premium wash | Koza byimbitse |  |
+| Interior cleaning | Gusukura imbere |  |
+| House cleaning | Gusukura inzu |  |
+| Office cleaning | Gusukura ibiro |  |
+| Deep cleaning | Gusukura byimbitse |  |
+| Full body massage | Masaje y'umubiri wose |  |
+| Facial | Gutunganya mu maso |  |
+| Body treatment | Kwita ku mubiri |  |
+| Other services: | Izindi serivisi: |  |
+| Search services or places | Shaka serivisi cyangwa ahantu |  |
+| Share your location (top of the page) to see the nearest first. | Sangiza aho uri (hejuru ku rupapuro) ubone iza hafi mbere. |  |
+| No services here yet | Nta serivisi zirahari |  |
+| Do you offer one? Add it in My services. | Uyitanga? Yongere muri Serivisi zanjye. |  |
+| More services | Izindi serivisi |  |
+| Message the provider | Andikira uyitanga |  |
+| This is your service. People book it here. | Iyi ni serivisi yawe. Abantu bayifatira umwanya hano. |  |
+| Choose a day | Hitamo umunsi |  |
+| Choose a time | Hitamo isaha |  |
+| No free times this day. Try another day. | Nta mwanya uhari uyu munsi. Gerageza undi munsi. |  |
+| Mobile money number to pay with | Nimero ya mobile money wishyuresha |  |
+| Note for the provider (optional) | Ubutumwa ku uyitanga (si ngombwa) |  |
+| I booked | Ibyo nafashe |  |
+| Booked with me | Abamfatiyeho umwanya |  |
+| Upcoming | Ibiri imbere |  |
+| No bookings yet. Find a service to book. | Nta mwanya urafata. Shaka serivisi ufatireho umwanya. |  |
+| Nobody has booked your services yet. | Nta muntu urafata umwanya kuri serivisi zawe. |  |
+| More | Ibindi |  |
+| Waiting for payment | Bitegereje kwishyurwa |  |
+| Not paid in time | Ntibyishyuwe ku gihe |  |
+| Booking | Umwanya wafashwe |  |
+| Provider | Uyitanga |  |
+| Price: | Igiciro: |  |
+| Your code: show it to the provider when the service is done | Kode yawe: yereke uyitanga serivisi irangiye |  |
+| Approve the payment on your phone. This page updates by itself. | Emeza kwishyura kuri telefoni yawe. Uru rupapuro rwihindura ubwarwo. |  |
+| When the job is done, enter the customer's 4-digit code to get paid. | Akazi karangiye, andika kode y'imibare 4 y'umukiriya kugira ngo wishyurwe. |  |
+| You can finish it from 30 minutes before it starts. | Ushobora kubirangiza guhera ku minota 30 mbere y'uko bitangira. |  |
+| The service is done | Serivisi yarangiye |  |
+| Message the customer | Andikira umukiriya |  |
+| Cancel booking | Hagarika umwanya |  |
+| The customer gets all their money back. | Umukiriya asubizwa amafaranga ye yose. |  |
+| Free to cancel now. Any money paid comes back to you. | Guhagarika ubu ni ubuntu. Amafaranga yose wishyuye uyasubizwa. |  |
+| Why? (optional) | Kubera iki? (si ngombwa) |  |
+| Keep it | Bigumeho |  |
+| Offer a service and get booked and paid in the app. | Tanga serivisi, abantu bagufatireho umwanya kandi wishyurwe muri porogaramu. |  |
+| Add a service | Ongeraho serivisi |  |
+| You have not added a service yet. | Ntabwo uraongeraho serivisi. |  |
+| Turn on | Fungura |  |
+| Edit service | Hindura serivisi |  |
+| Something else (add your own) | Ikindi (ongeraho icyawe) |  |
+| Your category | Icyiciro cyawe |  |
+| e.g. Tailoring, Plumbing | urugero: Kudoda, Gukora amazi |  |
+| Service name | Izina rya serivisi |  |
+| e.g. Haircut | urugero: Kogosha umusatsi |  |
+| Fixed price (RWF) | Igiciro kidahinduka (RWF) |  |
+| How long it takes | Igihe bimara |  |
+| Where you offer it | Aho uyitangira |  |
+| Street or place | Umuhanda cyangwa ahantu |  |
+| Days you work | Iminsi ukora |  |
+| Opens | Ifungura |  |
+| Closes | Ifunga |  |
+| Add service | Ongeraho serivisi |  |
+| Sun | Cyu |  |
+| Mon | Mbe |  |
+| Tue | Kab |  |
+| Wed | Gtu |  |
+| Thu | Kan |  |
+| Fri | Gnu |  |
+| Sat | Gdu |  |
+| Earned in total | Ibyo winjije byose |  |
+| Ask for payout | Saba kwishyurwa |  |
+| Being sent | Biri koherezwa |  |
+| Paid bookings | Imyanya yishyuwe |  |
+| Asked. You get a notification when the money is sent. | Byasabwe. Uzabona itangazo amafaranga yoherejwe. |  |
+| Service bookings | Imyanya ya serivisi |  |
+| Service payouts | Kwishyura abatanga serivisi |  |
+| Nearby services booked in My Neighbour. Money is held until the job is done, then the provider is paid minus the platform fee. | Serivisi zo hafi zafatiweho umwanya muri My Neighbour. Amafaranga abikwa kugeza akazi karangiye, hanyuma uyitanga akishyurwa havuyemo komisiyo ya platform. |  |
+| Reference or service | Nimero cyangwa serivisi |  |
+| No bookings | Nta myanya |  |
+| Service provider payouts | Kwishyura abatanga serivisi |  |
+| Send the money, then record the transfer reference. A payout is never marked sent without it. | Ohereza amafaranga, hanyuma wandike nimero y'iyoherezwa. Ntibyemezwa ko byoherejwe utayanditse. |  |
+| Nothing here | Nta kintu kirimo |  |
+| Back to My Neighbour | Subira kuri My Neighbour |  |
+| Remove this service? Bookings already made stay. | Ukuraho iyi serivisi? Imyanya yamaze gufatwa iraguma. |  |
+| Confirm the service is done? The provider will be paid. | Wemeza ko serivisi yarangiye? Uyitanga arishyurwa. |  |
+| At your place of work now? Tap “Use where I am now”. Otherwise, type your area and street, or tap the map. | Uri aho ukorera ubu? Kanda “Koresha aho ndi ubu”. Bitabaye ibyo, andika agace n'umuhanda, cyangwa ukande ku ikarita. |  |
+| Book and pay RWF 3,000 | Fata umwanya wishyure RWF 3,000 |  |
+| Free to cancel until 60 minutes before. Later, 50% goes to the provider. | Guhagarika ni ubuntu kugeza ku minota 60 mbere. Nyuma yaho, 50% bihabwa uyitanga. |  |
+| Not paid yet. Pay to keep this time (until 14:30). | Ntibirishyurwa. Ishyura kugira ngo ugumane uyu mwanya (kugeza 14:30). |  |
+| It is less than 60 minutes before: RWF 1,500 goes to the provider, the rest comes back to you. | Hasigaye munsi y'iminota 60: RWF 1,500 bihabwa uyitanga, asigaye uyasubizwa. |  |
+| You earned RWF 2,700 (platform fee RWF 300). | Winjije RWF 2,700 (komisiyo ya platform RWF 300). |  |
+| Refund: RWF 3,000 back to your mobile money (sent). | Gusubizwa: RWF 3,000 kuri mobile money yawe (byoherejwe). |  |
+| You get the price minus the 10% platform fee when a booking is done. | Uhabwa igiciro havuyemo komisiyo ya platform ya 10% iyo serivisi irangiye. |  |
+| Amount (at least 1000) | Amafaranga (nibura 1000) |  |
+| Open Mon, Tue 08:00–18:00. Change it under More details. | Bifungura Mbe, Kab 08:00–18:00. Bihindure muri Ibisobanuro birambuye. |  |
+| Cancelled by the provider: (reason). | Byahagaritswe n'uyitanga: (impamvu). |  |
+| Mon 23/12 at 10:00 | Mbe 23/12 saa 10:00 |  |
