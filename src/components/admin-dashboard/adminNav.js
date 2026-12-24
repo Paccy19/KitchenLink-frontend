@@ -17,6 +17,63 @@ import {
 } from 'lucide-react';
 
 /**
+ * The pages inside each tabbed menu item (`/admin-dashboard/<base>/<key>`).
+ * App.jsx shows them as tabs over the page; the sidebar lists them in a dropdown.
+ */
+export const ADMIN_TABS = {
+  deliveries: [
+    { key: 'live', label: 'Live deliveries', permission: 'deliveries:read' },
+    { key: 'big-events', label: 'Big events', permission: 'deliveries:read' },
+  ],
+  people: [
+    { key: 'kitchens', label: 'Kitchens & shops', permission: 'vendors:read' },
+    { key: 'grocery-products', label: 'Grocery products', permission: 'vendors:read' },
+    { key: 'delivery-workers', label: 'Delivery workers', permission: 'drivers:read' },
+    { key: 'taxi-drivers', label: 'Taxi drivers', permission: 'drivers:read' },
+    { key: 'customers', label: 'Customers', permission: 'users:read' },
+  ],
+  taxi: [
+    { key: 'overview', label: 'Overview', permission: 'drivers:read' },
+    { key: 'journeys', label: 'Journeys', permission: 'drivers:read' },
+    { key: 'bookings', label: 'Bookings & disputes', permission: 'drivers:read' },
+    { key: 'reports', label: 'Safety reports', permission: 'complaints:read' },
+    { key: 'payouts', label: 'Driver payouts', permission: 'payouts:read' },
+    { key: 'drivers', label: 'Drivers', permission: 'drivers:read' },
+  ],
+  'kitchen-setup': [
+    { key: 'categories', label: 'Food categories', permission: 'categories:read' },
+    { key: 'modules', label: 'Kitchen modules', permission: 'vendors:read' },
+  ],
+  marketplace: [
+    { key: 'categories', label: 'Categories', permission: 'categories:read' },
+    { key: 'attributes', label: 'Attributes', permission: 'categories:read' },
+    { key: 'requests', label: 'Shop requests', permission: 'categories:read' },
+  ],
+  support: [
+    { key: 'requests', label: 'Help requests', permission: 'complaints:read' },
+    { key: 'chats', label: 'Customer–kitchen chats', permission: 'chats:read' },
+    { key: 'neighbour', label: 'My Neighbour reports', permission: 'neighbour:read' },
+  ],
+  money: [
+    { key: 'payments', label: 'Payments', permission: 'payments:read' },
+    { key: 'refunds', label: 'Refunds', permission: 'refunds:read' },
+    { key: 'payouts', label: 'Payouts', permission: 'payouts:read' },
+    { key: 'service-bookings', label: 'Service bookings', permission: 'neighbour:read' },
+    { key: 'service-payouts', label: 'Service payouts', permission: 'payouts:read' },
+    { key: 'books', label: 'Platform books', permission: 'wallet:read' },
+  ],
+};
+
+/** A tabbed page's tabs with their screens: `elements` maps each tab key to its page. */
+export const adminTabs = (base, elements) => ADMIN_TABS[base].map((t) => ({ ...t, element: elements[t.key] }));
+
+// A tabbed menu item opens in the sidebar as a dropdown of its pages.
+const tabbed = (base) => ({
+  tabbed: true,
+  children: ADMIN_TABS[base].map(({ key, label, permission }) => ({ to: `/admin-dashboard/${base}/${key}`, label, permission })),
+});
+
+/**
  * The admin panel, grouped by the same categories as team roles
  * (backend config/adminAccess.js). Each page needs one permission; a team
  * member only sees, and can only open, the pages their role allows.
@@ -34,29 +91,29 @@ export const ADMIN_SECTIONS = [
     items: [
       { to: '/admin-dashboard/orders', label: 'Orders', icon: ClipboardList, permission: 'orders:read' },
       // Live deliveries and big-event deliveries (tabs).
-      { to: '/admin-dashboard/deliveries', label: 'Deliveries', icon: Bike, permission: 'deliveries:read' },
+      { to: '/admin-dashboard/deliveries', label: 'Deliveries', icon: Bike, permission: 'deliveries:read', ...tabbed('deliveries') },
       // Kitchens, delivery workers and customers (tabs).
-      { to: '/admin-dashboard/people', label: 'People', icon: Users, anyOf: ['vendors:read', 'drivers:read', 'users:read'] },
+      { to: '/admin-dashboard/people', label: 'People', icon: Users, anyOf: ['vendors:read', 'drivers:read', 'users:read'], ...tabbed('people') },
       // TAXI: journeys, bookings and disputes, safety reports, driver payouts, drivers (tabs).
-      { to: '/admin-dashboard/taxi', label: 'Taxi', icon: CarFront, anyOf: ['drivers:read', 'complaints:read', 'payouts:read'] },
+      { to: '/admin-dashboard/taxi', label: 'Taxi', icon: CarFront, anyOf: ['drivers:read', 'complaints:read', 'payouts:read'], ...tabbed('taxi') },
       // Food categories and kitchen modules (tabs).
-      { to: '/admin-dashboard/kitchen-setup', label: 'Kitchen setup', icon: Puzzle, anyOf: ['categories:read', 'vendors:read'] },
+      { to: '/admin-dashboard/kitchen-setup', label: 'Kitchen setup', icon: Puzzle, anyOf: ['categories:read', 'vendors:read'], ...tabbed('kitchen-setup') },
       // MARKETPLACE: the global product categories, attributes and shops' requests (tabs).
-      { to: '/admin-dashboard/marketplace', label: 'Marketplace catalogue', icon: ListTree, permission: 'categories:read' },
+      { to: '/admin-dashboard/marketplace', label: 'Marketplace catalogue', icon: ListTree, permission: 'categories:read', ...tabbed('marketplace') },
     ],
   },
   {
     id: 'support',
     label: 'Support',
     // Help requests and customer–kitchen chats (tabs).
-    items: [{ to: '/admin-dashboard/support', label: 'Support', icon: MessageSquareWarning, anyOf: ['complaints:read', 'chats:read', 'neighbour:read'] }],
+    items: [{ to: '/admin-dashboard/support', label: 'Support', icon: MessageSquareWarning, anyOf: ['complaints:read', 'chats:read', 'neighbour:read'], ...tabbed('support') }],
   },
   {
     id: 'finance',
     label: 'Money',
     items: [
       // Payments, refunds, payouts and the platform books (tabs).
-      { to: '/admin-dashboard/money', label: 'Money', icon: CreditCard, anyOf: ['payments:read', 'refunds:read', 'payouts:read', 'wallet:read'] },
+      { to: '/admin-dashboard/money', label: 'Money', icon: CreditCard, anyOf: ['payments:read', 'refunds:read', 'payouts:read', 'wallet:read'], ...tabbed('money') },
       { to: '/admin-dashboard/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics:read' },
     ],
   },
@@ -97,8 +154,13 @@ export const ADMIN_SECTIONS = [
 export const allowed = (item, { can, isOwner }) =>
   (!item.owner || isOwner) && (!item.permission || can(item.permission)) && (!item.anyOf || item.anyOf.some((p) => can(p)));
 
-const visibleItem = (item, access) =>
-  item.children ? { ...item, children: item.children.filter((child) => allowed(child, access)) } : item;
+const visibleItem = (item, access) => {
+  if (!item.children) return item;
+  const children = item.children.filter((child) => allowed(child, access));
+  // A tabbed item with only one page this admin may open is a plain link to it.
+  if (item.tabbed && children.length === 1) return { ...item, to: children[0].to, label: item.label, children: undefined };
+  return { ...item, children };
+};
 
 /** Sections with only the pages this admin may open. */
 export const visibleSections = (access) =>
@@ -121,7 +183,8 @@ export const itemForPath = (pathname) => {
   ADMIN_SECTIONS.forEach((section) =>
     section.items.forEach((item) => {
       check(item);
-      (item.children || []).forEach(check);
+      // A tab's own permission is checked by its page (TabbedAdminPage), which opens the first allowed tab.
+      if (!item.tabbed) (item.children || []).forEach(check);
     }),
   );
   return best;

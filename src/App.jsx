@@ -4,6 +4,7 @@ import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import BottomNav from './components/common/BottomNav';
 import TabbedAdminPage from './components/admin-dashboard/TabbedAdminPage';
+import { adminTabs } from './components/admin-dashboard/adminNav';
 import CartDrawer from './components/cart/CartDrawer';
 import AuthModal from './components/auth/AuthModal';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -238,47 +239,47 @@ export default function App() {
                 <Route index element={<AdminOverviewPage />} />
                 <Route path="orders" element={<AdminOrdersPage />} />
                 {/* Related lists as tabs of one page (the tab is in the path). */}
-                <Route path="deliveries/:tab?" element={<TabbedAdminPage base="deliveries" tabs={[
-                  { key: 'live', label: 'Live deliveries', permission: 'deliveries:read', element: <AdminDeliveriesPage /> },
-                  { key: 'big-events', label: 'Big events', permission: 'deliveries:read', element: <AdminDeliveryManagementPage /> },
-                ]} />} />
-                <Route path="people/:tab?" element={<TabbedAdminPage base="people" tabs={[
-                  { key: 'kitchens', label: 'Kitchens & shops', permission: 'vendors:read', element: <AdminVendorsPage /> },
-                  { key: 'grocery-products', label: 'Grocery products', permission: 'vendors:read', element: <AdminGroceryProductsPage /> },
-                  { key: 'delivery-workers', label: 'Delivery workers', permission: 'drivers:read', element: <AdminDriversPage /> },
-                  { key: 'taxi-drivers', label: 'Taxi drivers', permission: 'drivers:read', element: <AdminTaxiDriversPage /> },
-                  { key: 'customers', label: 'Customers', permission: 'users:read', element: <AdminUsersPage /> },
-                ]} />} />
-                <Route path="taxi/:tab?" element={<TabbedAdminPage base="taxi" tabs={[
-                  { key: 'overview', label: 'Overview', permission: 'drivers:read', element: <AdminTaxiPages tab="overview" /> },
-                  { key: 'journeys', label: 'Journeys', permission: 'drivers:read', element: <AdminTaxiPages tab="journeys" /> },
-                  { key: 'bookings', label: 'Bookings & disputes', permission: 'drivers:read', element: <AdminTaxiPages tab="bookings" /> },
-                  { key: 'reports', label: 'Safety reports', permission: 'complaints:read', element: <AdminTaxiPages tab="reports" /> },
-                  { key: 'payouts', label: 'Driver payouts', permission: 'payouts:read', element: <AdminTaxiPages tab="payouts" /> },
-                  { key: 'drivers', label: 'Drivers', permission: 'drivers:read', element: <AdminTaxiPages tab="drivers" /> },
-                ]} />} />
-                <Route path="kitchen-setup/:tab?" element={<TabbedAdminPage base="kitchen-setup" tabs={[
-                  { key: 'categories', label: 'Food categories', permission: 'categories:read', element: <AdminCategoriesPage /> },
-                  { key: 'modules', label: 'Kitchen modules', permission: 'vendors:read', element: <AdminModulesPage /> },
-                ]} />} />
-                <Route path="marketplace/:tab?" element={<TabbedAdminPage base="marketplace" tabs={[
-                  { key: 'categories', label: 'Categories', permission: 'categories:read', element: <AdminMarketplaceCatalogPage tab="categories" /> },
-                  { key: 'attributes', label: 'Attributes', permission: 'categories:read', element: <AdminMarketplaceCatalogPage tab="attributes" /> },
-                  { key: 'requests', label: 'Shop requests', permission: 'categories:read', element: <AdminMarketplaceCatalogPage tab="requests" /> },
-                ]} />} />
-                <Route path="support/:tab?" element={<TabbedAdminPage base="support" tabs={[
-                  { key: 'requests', label: 'Help requests', permission: 'complaints:read', element: <AdminComplaintsPage /> },
-                  { key: 'chats', label: 'Customer–kitchen chats', permission: 'chats:read', element: <AdminChatsPage /> },
-                  { key: 'neighbour', label: 'My Neighbour reports', permission: 'neighbour:read', element: <AdminNeighbourReportsPage /> },
-                ]} />} />
-                <Route path="money/:tab?" element={<TabbedAdminPage base="money" tabs={[
-                  { key: 'payments', label: 'Payments', permission: 'payments:read', element: <AdminPaymentsPage /> },
-                  { key: 'refunds', label: 'Refunds', permission: 'refunds:read', element: <AdminRefundsPage /> },
-                  { key: 'payouts', label: 'Payouts', permission: 'payouts:read', element: <AdminPayoutsPage /> },
-                  { key: 'service-bookings', label: 'Service bookings', permission: 'neighbour:read', element: <AdminNeighbourServicesPage tab="bookings" /> },
-                  { key: 'service-payouts', label: 'Service payouts', permission: 'payouts:read', element: <AdminNeighbourServicesPage tab="payouts" /> },
-                  { key: 'books', label: 'Platform books', permission: 'wallet:read', element: <AdminPlatformBooksPage /> },
-                ]} />} />
+                <Route path="deliveries/:tab?" element={<TabbedAdminPage base="deliveries" tabs={adminTabs('deliveries', {
+                  'live': <AdminDeliveriesPage />,
+                  'big-events': <AdminDeliveryManagementPage />,
+                })} />} />
+                <Route path="people/:tab?" element={<TabbedAdminPage base="people" tabs={adminTabs('people', {
+                  'kitchens': <AdminVendorsPage />,
+                  'grocery-products': <AdminGroceryProductsPage />,
+                  'delivery-workers': <AdminDriversPage />,
+                  'taxi-drivers': <AdminTaxiDriversPage />,
+                  'customers': <AdminUsersPage />,
+                })} />} />
+                <Route path="taxi/:tab?" element={<TabbedAdminPage base="taxi" tabs={adminTabs('taxi', {
+                  'overview': <AdminTaxiPages tab="overview" />,
+                  'journeys': <AdminTaxiPages tab="journeys" />,
+                  'bookings': <AdminTaxiPages tab="bookings" />,
+                  'reports': <AdminTaxiPages tab="reports" />,
+                  'payouts': <AdminTaxiPages tab="payouts" />,
+                  'drivers': <AdminTaxiPages tab="drivers" />,
+                })} />} />
+                <Route path="kitchen-setup/:tab?" element={<TabbedAdminPage base="kitchen-setup" tabs={adminTabs('kitchen-setup', {
+                  'categories': <AdminCategoriesPage />,
+                  'modules': <AdminModulesPage />,
+                })} />} />
+                <Route path="marketplace/:tab?" element={<TabbedAdminPage base="marketplace" tabs={adminTabs('marketplace', {
+                  'categories': <AdminMarketplaceCatalogPage tab="categories" />,
+                  'attributes': <AdminMarketplaceCatalogPage tab="attributes" />,
+                  'requests': <AdminMarketplaceCatalogPage tab="requests" />,
+                })} />} />
+                <Route path="support/:tab?" element={<TabbedAdminPage base="support" tabs={adminTabs('support', {
+                  'requests': <AdminComplaintsPage />,
+                  'chats': <AdminChatsPage />,
+                  'neighbour': <AdminNeighbourReportsPage />,
+                })} />} />
+                <Route path="money/:tab?" element={<TabbedAdminPage base="money" tabs={adminTabs('money', {
+                  'payments': <AdminPaymentsPage />,
+                  'refunds': <AdminRefundsPage />,
+                  'payouts': <AdminPayoutsPage />,
+                  'service-bookings': <AdminNeighbourServicesPage tab="bookings" />,
+                  'service-payouts': <AdminNeighbourServicesPage tab="payouts" />,
+                  'books': <AdminPlatformBooksPage />,
+                })} />} />
                 {/* Old addresses (links, bookmarks, notifications) open the new tab. */}
                 <Route path="delivery-management" element={<KeepQueryRedirect to="/admin-dashboard/deliveries/big-events" />} />
                 <Route path="vendors" element={<KeepQueryRedirect to="/admin-dashboard/people/kitchens" />} />
