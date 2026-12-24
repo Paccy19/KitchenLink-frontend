@@ -61,7 +61,6 @@ export default function AdminVendorsPage() {
 
   useEffect(() => {
     setViewedDocs(new Set());
-    setNewType('');
   }, [detailId]);
 
   const listQuery = useQuery({
