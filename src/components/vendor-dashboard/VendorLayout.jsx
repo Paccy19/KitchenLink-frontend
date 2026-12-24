@@ -212,6 +212,8 @@ const sectionOf = (to) => {
   const index = SECTIONS.findIndex(([, keys]) => keys.includes(key));
   return index === -1 ? SECTIONS.length : index;
 };
+// The icon beside each section's dropdown.
+const SECTION_ICON = { Today: ClipboardList, Money: Landmark, 'Menu & stock': UtensilsCrossed, Guests: HeartHandshake, Team: Users, Settings };
 // A grocery shop sells products, not a menu.
 const sectionName = (index, grocery = false) => (grocery && SECTIONS[index]?.[0] === 'Menu & stock' ? 'Products & buying' : SECTIONS[index]?.[0] || 'Settings');
 
@@ -316,6 +318,7 @@ export default function VendorLayout() {
   const [settingsOpen, setSettingsOpen] = useState(onSettings);
   // Grouped menu entries open as dropdowns; the one holding the open page starts open.
   const [openGroups, setOpenGroups] = useState({});
+  const [openSections, setOpenSections] = useState({});
   useEffect(() => {
     if (onSettings) setSettingsOpen(true);
   }, [onSettings]);
@@ -373,6 +376,118 @@ export default function VendorLayout() {
         : 'text-stone-600 hover:bg-[#faf6f2] hover:text-[#542813]'
     }`;
 
+  // One menu entry: a page, a group of pages (dropdown) or My kitchen (dropdown).
+  const renderEntry = (item) => {
+    const Icon = item.icon;
+    const count = badgeValue(item);
+    if (item.children) {
+      return (
+        <div key={item.to}>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((open) => !open)}
+            aria-expanded={settingsOpen}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all ${
+              onSettings ? 'text-[#542813] bg-[#faf6f2]' : 'text-stone-600 hover:bg-[#faf6f2] hover:text-[#542813]'
+            }`}
+          >
+            <Icon className="w-[18px] h-[18px]" />
+            <span className="flex-1 text-left">{item.label}</span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${settingsOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {settingsOpen && (
+            <div className="mt-1 ml-6 pl-3 border-l border-stone-200 space-y-1">
+              {item.children.map((child) => (
+                <NavLink
+                  key={child.id}
+                  to={`${item.to}/${child.id}`}
+                  onClick={() => setDrawerOpen(false)}
+                  className={({ isActive }) =>
+                    `block px-3 py-2 rounded-xl text-[13px] font-bold transition-all ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white shadow-md shadow-[#2b1206]/20'
+                        : 'text-stone-500 hover:bg-[#faf6f2] hover:text-[#542813]'
+                    }`
+                  }
+                >
+                  {settingsLabel(child, vendor?.service === 'grocery')}
+                </NavLink>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    const inGroup = item.members ? item.members.some((m) => pathname === m.to || pathname.startsWith(`${m.to}/`)) : false;
+    if (item.members) {
+      const open = openGroups[item.groupKey] ?? inGroup;
+      return (
+        <div key={item.groupKey}>
+          <button
+            type="button"
+            onClick={() => setOpenGroups((prev) => ({ ...prev, [item.groupKey]: !open }))}
+            aria-expanded={open}
+            className={`w-full ${navLinkClass({ isActive: inGroup && !open })}`}
+          >
+            <Icon className="w-[18px] h-[18px]" />
+            <span className="flex-1 text-left">{item.label}</span>
+            {!open && count > 0 && (
+              <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
+                {count}
+              </span>
+            )}
+            <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+          {open && (
+            <div className="mt-1 ml-6 pl-3 border-l border-stone-200 space-y-1">
+              {item.members.map((m) => {
+                const n = pageBadge(m);
+                return (
+                  <NavLink
+                    key={m.to}
+                    to={m.to}
+                    onClick={() => setDrawerOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-bold transition-all ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white shadow-md shadow-[#2b1206]/20'
+                          : 'text-stone-500 hover:bg-[#faf6f2] hover:text-[#542813]'
+                      }`
+                    }
+                  >
+                    <span className="flex-1">{TAB_LABEL[pageKey(m.to)] || m.label}</span>
+                    {n > 0 && (
+                      <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
+                        {n}
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+    return (
+      <NavLink
+        key={item.groupKey || item.to}
+        to={item.to}
+        end={item.end}
+        className={(state) => navLinkClass({ isActive: state.isActive || inGroup })}
+        onClick={() => setDrawerOpen(false)}
+      >
+        <Icon className="w-[18px] h-[18px]" />
+        <span className="flex-1">{item.label}</span>
+        {count > 0 && (
+          <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
+            {count}
+          </span>
+        )}
+      </NavLink>
+    );
+  };
+
   // Rendered in place ({SidebarContent()}), not as <SidebarContent />: a component made
   // inside this one is a new type on every refresh, so React rebuilt the sidebar and
   // its scroll jumped back to the top every few seconds.
@@ -408,120 +523,40 @@ export default function VendorLayout() {
       )}
 
       <nav className="space-y-1 flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
-        {visibleNav.map((item, index) => {
-          const Icon = item.icon;
-          const count = badgeValue(item);
-          // A small heading where a new group starts (only when there is more than one group).
-          const heading = visibleNav.length > 6 && (index === 0 || visibleNav[index - 1].section !== item.section) ? (
-            <p key={`h-${item.section}`} className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-stone-400">{sectionName(item.section, vendor?.service === 'grocery')}</p>
-          ) : null;
-          if (item.children) {
-            return [heading, (
-              <div key={item.to}>
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen((open) => !open)}
-                  aria-expanded={settingsOpen}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all ${
-                    onSettings ? 'text-[#542813] bg-[#faf6f2]' : 'text-stone-600 hover:bg-[#faf6f2] hover:text-[#542813]'
-                  }`}
-                >
-                  <Icon className="w-[18px] h-[18px]" />
-                  <span className="flex-1 text-left">{item.label}</span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${settingsOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {settingsOpen && (
-                  <div className="mt-1 ml-6 pl-3 border-l border-stone-200 space-y-1">
-                    {item.children.map((child) => (
-                      <NavLink
-                        key={child.id}
-                        to={`${item.to}/${child.id}`}
-                        onClick={() => setDrawerOpen(false)}
-                        className={({ isActive }) =>
-                          `block px-3 py-2 rounded-xl text-[13px] font-bold transition-all ${
-                            isActive
-                              ? 'bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white shadow-md shadow-[#2b1206]/20'
-                              : 'text-stone-500 hover:bg-[#faf6f2] hover:text-[#542813]'
-                          }`
-                        }
-                      >
-                        {settingsLabel(child, vendor?.service === 'grocery')}
-                      </NavLink>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )];
-          }
-          const inGroup = item.members ? item.members.some((m) => pathname === m.to || pathname.startsWith(`${m.to}/`)) : false;
-          if (item.members) {
-            const open = openGroups[item.groupKey] ?? inGroup;
-            return [heading, (
-              <div key={item.groupKey}>
-                <button
-                  type="button"
-                  onClick={() => setOpenGroups((prev) => ({ ...prev, [item.groupKey]: !open }))}
-                  aria-expanded={open}
-                  className={`w-full ${navLinkClass({ isActive: inGroup && !open })}`}
-                >
-                  <Icon className="w-[18px] h-[18px]" />
-                  <span className="flex-1 text-left">{item.label}</span>
-                  {!open && count > 0 && (
-                    <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
-                      {count}
-                    </span>
-                  )}
-                  <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-                </button>
-                {open && (
-                  <div className="mt-1 ml-6 pl-3 border-l border-stone-200 space-y-1">
-                    {item.members.map((m) => {
-                      const n = pageBadge(m);
-                      return (
-                        <NavLink
-                          key={m.to}
-                          to={m.to}
-                          onClick={() => setDrawerOpen(false)}
-                          className={({ isActive }) =>
-                            `flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-bold transition-all ${
-                              isActive
-                                ? 'bg-gradient-to-r from-[#2b1206] via-[#481f0d] to-[#200d05] text-white shadow-md shadow-[#2b1206]/20'
-                                : 'text-stone-500 hover:bg-[#faf6f2] hover:text-[#542813]'
-                            }`
-                          }
-                        >
-                          <span className="flex-1">{TAB_LABEL[pageKey(m.to)] || m.label}</span>
-                          {n > 0 && (
-                            <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
-                              {n}
-                            </span>
-                          )}
-                        </NavLink>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )];
-          }
-          return [heading, (
-            <NavLink
-              key={item.groupKey || item.to}
-              to={item.to}
-              end={item.end}
-              className={(state) => navLinkClass({ isActive: state.isActive || inGroup })}
-              onClick={() => setDrawerOpen(false)}
-            >
-              <Icon className="w-[18px] h-[18px]" />
-              <span className="flex-1">{item.label}</span>
-              {count > 0 && (
-                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
-                  {count}
-                </span>
-              )}
-            </NavLink>
-          )];
-        })}
+        {visibleNav.length <= 6 ? visibleNav.map(renderEntry) : (
+          <>
+            {/* Overview stays a plain link; every section opens as a dropdown of its pages. */}
+            {visibleNav.filter((item) => item.to === '/vendor-dashboard').map(renderEntry)}
+            {[...new Set(visibleNav.filter((item) => item.to !== '/vendor-dashboard').map((item) => item.section))].map((section) => {
+              const entries = visibleNav.filter((item) => item.to !== '/vendor-dashboard' && item.section === section);
+              const name = sectionName(section, vendor?.service === 'grocery');
+              const SectionIcon = SECTION_ICON[SECTIONS[section]?.[0] || 'Settings'] || Settings;
+              const inside = entries.some((item) => [item, ...(item.members || [])].some((x) => pathname === x.to || pathname.startsWith(`${x.to}/`)));
+              const open = openSections[section] ?? inside;
+              const total = entries.reduce((sum, item) => sum + badgeValue(item), 0);
+              return (
+                <div key={`s-${section}`}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenSections((prev) => ({ ...prev, [section]: !open }))}
+                    aria-expanded={open}
+                    className={`w-full ${navLinkClass({ isActive: inside && !open })}`}
+                  >
+                    <SectionIcon className="w-[18px] h-[18px]" />
+                    <span className="flex-1 text-left">{name}</span>
+                    {!open && total > 0 && (
+                      <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-400 text-[#3d1b0c] text-[11px] font-black flex items-center justify-center">
+                        {total}
+                      </span>
+                    )}
+                    <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+                  </button>
+                  {open && <div className="mt-1 ml-5 pl-2 border-l border-stone-200 space-y-1">{entries.map(renderEntry)}</div>}
+                </div>
+              );
+            })}
+          </>
+        )}
       </nav>
 
       <div className="pt-4 mt-4 border-t border-stone-100 space-y-1.5">

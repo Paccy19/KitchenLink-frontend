@@ -1196,6 +1196,7 @@ const customerPhrases = {
   'e.g. Kimironko neighbours': 'urugero: Abaturanyi b\'i Kimironko',
   'Add people': 'Ongeramo abantu',
   'Create the group': 'Kora itsinda',
+  'Give the group a name first (2 letters or more).': 'Banza uhe itsinda izina (inyuguti 2 cyangwa zirenga).',
   'Creating…': 'Birimo gukorwa…',
   'Group info': 'Amakuru y\'itsinda',
   'Rename': 'Hindura izina',

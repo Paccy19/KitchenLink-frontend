@@ -55,9 +55,9 @@ The header switch (EN / RW, remembered in `localStorage.kl_language`) shows the 
 
 ## Kitchen dashboard menu
 
-`VendorLayout.jsx` keeps one `NAV` entry per page (its permission or server route decides who sees it). `GROUPS` puts related pages under one menu entry with a row of tabs over the page (`GroupTabs`, names in `TAB_LABEL`); each page keeps its own address and permission, and someone who may open only one page of a group sees that page under its own name. In the sidebar a group opens as a dropdown of its pages (the one holding the open page starts open). A new page: add it to `NAV`, and to a group if it belongs with others.
+`VendorLayout.jsx` keeps one `NAV` entry per page (its permission or server route decides who sees it). `GROUPS` puts related pages under one menu entry with a row of tabs over the page (`GroupTabs`, names in `TAB_LABEL`); each page keeps its own address and permission, and someone who may open only one page of a group sees that page under its own name. In the sidebar, Overview is a plain link and each section (`SECTIONS`: Today, Money, Menu & stock, Guests, Team, Settings) is a dropdown; inside it a group opens as a dropdown of its pages (whatever holds the open page starts open). A new page: add it to `NAV`, and to a group if it belongs with others.
 
-The admin panel works the same way: `ADMIN_TABS` in `components/admin-dashboard/adminNav.js` lists each tabbed section's pages once; `App.jsx` builds the tab rows from it (`adminTabs`) and the sidebar shows them as dropdowns, like Settings.
+The admin panel works the same way: `ADMIN_TABS` in `components/admin-dashboard/adminNav.js` lists each tabbed section's pages once; `App.jsx` builds the tab rows from it (`adminTabs`) and the sidebar shows them as dropdowns, like Settings. At the top level the admin sidebar shows only Overview and the section dropdowns of `ADMIN_SECTIONS` (Operations, Support, Money, Partnerships, Owner, Account); a section with one item that has its own pages (Support, Account) lists those pages directly.
 
 ## Rules from the contract
 

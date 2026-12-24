@@ -14,6 +14,7 @@ import {
   UsersRound,
   Puzzle,
   Handshake,
+  Crown,
 } from 'lucide-react';
 
 /**
@@ -87,6 +88,7 @@ export const ADMIN_SECTIONS = [
   },
   {
     id: 'operations',
+    icon: ClipboardList,
     label: 'Operations',
     items: [
       { to: '/admin-dashboard/orders', label: 'Orders', icon: ClipboardList, permission: 'orders:read' },
@@ -104,12 +106,14 @@ export const ADMIN_SECTIONS = [
   },
   {
     id: 'support',
+    icon: MessageSquareWarning,
     label: 'Support',
     // Help requests and customer–kitchen chats (tabs).
     items: [{ to: '/admin-dashboard/support', label: 'Support', icon: MessageSquareWarning, anyOf: ['complaints:read', 'chats:read', 'neighbour:read'], ...tabbed('support') }],
   },
   {
     id: 'finance',
+    icon: CreditCard,
     label: 'Money',
     items: [
       // Payments, refunds, payouts and the platform books (tabs).
@@ -119,11 +123,13 @@ export const ADMIN_SECTIONS = [
   },
   {
     id: 'partnerships',
+    icon: Handshake,
     label: 'Partnerships',
     items: [{ to: '/admin-dashboard/partnerships', label: 'Hosts & events', icon: Handshake, permission: 'hosts:read' }],
   },
   {
     id: 'owner',
+    icon: Crown,
     label: 'Owner',
     items: [
       { to: '/admin-dashboard/team', label: 'Team', icon: UsersRound, permission: 'team:manage', owner: true },
@@ -133,6 +139,7 @@ export const ADMIN_SECTIONS = [
   },
   {
     id: 'account',
+    icon: Settings,
     label: 'Account',
     items: [
       {

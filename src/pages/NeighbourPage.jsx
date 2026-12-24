@@ -998,6 +998,8 @@ function NewGroup({ onClose, onCreated }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [chosen, setChosen] = useState([]);
+  const [nameMissing, setNameMissing] = useState(false);
+  const nameInput = useRef(null);
   const create = useMutation({
     mutationFn: () => neighbourApi.createGroup({ name: name.trim(), handles: chosen.map((p) => p.handle) }),
     onSuccess: (data) => {
@@ -1015,19 +1017,26 @@ function NewGroup({ onClose, onCreated }) {
         className="flex-1 overflow-y-auto p-4 space-y-4 max-w-lg"
         onSubmit={(event) => {
           event.preventDefault();
+          // Without a name the server refuses the group: say so instead of a dead button.
+          if (name.trim().length < 2) {
+            setNameMissing(true);
+            nameInput.current?.focus();
+            return;
+          }
           create.mutate();
         }}
       >
         <label className="block">
           <span className="text-xs font-bold text-stone-600">Group name</span>
-          <input value={name} onChange={(event) => setName(event.target.value.slice(0, 60))} required autoFocus placeholder="e.g. Kimironko neighbours" className="mt-1 w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm outline-none focus:border-[#542813]" />
+          <input ref={nameInput} value={name} onChange={(event) => { setName(event.target.value.slice(0, 60)); setNameMissing(false); }} autoFocus placeholder="e.g. Kimironko neighbours" className="mt-1 w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm outline-none focus:border-[#542813]" />
+          {nameMissing && <span className="mt-1 block text-xs font-semibold text-red-600">Give the group a name first (2 letters or more).</span>}
         </label>
         <div>
           <p className="text-xs font-bold text-stone-600 mb-1">Add people</p>
           <PeoplePicker chosen={chosen} onToggle={(p) => setChosen((list) => toggleIn(list, p))} />
         </div>
         {create.error && <p className="text-xs font-semibold text-red-600">{create.error.message}</p>}
-        <button type="submit" disabled={name.trim().length < 2 || create.isPending} className="w-full py-2.5 rounded-xl bg-[#542813] text-white text-sm font-bold disabled:opacity-40">
+        <button type="submit" disabled={create.isPending} className="w-full py-2.5 rounded-xl bg-[#542813] text-white text-sm font-bold disabled:opacity-40">
           {create.isPending ? 'Creating…' : chosen.length ? `Create the group (${chosen.length + 1})` : 'Create the group'}
         </button>
       </form>

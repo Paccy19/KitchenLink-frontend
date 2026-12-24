@@ -56,6 +56,52 @@ export default function AdminLayout() {
         : 'text-stone-600 hover:bg-stone-100 hover:text-[#1f2937]'
     }`;
 
+  // One page inside a dropdown.
+  const childLink = (child) => (
+    <NavLink
+      key={child.to}
+      to={child.to}
+      onClick={() => setDrawerOpen(false)}
+      className={({ isActive }) =>
+        `block px-3 py-2 rounded-lg text-[13px] font-bold transition ${
+          isActive ? 'bg-stone-100 text-gray-900' : 'text-stone-500 hover:bg-stone-100 hover:text-[#1f2937]'
+        }`
+      }
+    >
+      {child.label}
+    </NavLink>
+  );
+
+  // A menu item: a link, or a dropdown of its own pages (People, Money, Settings…).
+  const renderItem = (item) => {
+    const Icon = item.icon;
+    if (item.children) {
+      const inside = pathname === item.to || pathname.startsWith(`${item.to}/`);
+      const open = openMenus[item.to] ?? inside;
+      return (
+        <div key={item.to}>
+          <button
+            type="button"
+            onClick={() => setOpenMenus((prev) => ({ ...prev, [item.to]: !open }))}
+            aria-expanded={open}
+            className={`w-full ${navLinkClass({ isActive: inside && !open })}`}
+          >
+            <Icon className="w-[18px] h-[18px]" />
+            <span className="flex-1 text-left">{item.label}</span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+          {open && <div className="mt-1 ml-6 pl-3 border-l border-stone-200 space-y-1">{item.children.map(childLink)}</div>}
+        </div>
+      );
+    }
+    return (
+      <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass} onClick={() => setDrawerOpen(false)}>
+        <Icon className="w-[18px] h-[18px]" />
+        <span className="flex-1">{item.label}</span>
+      </NavLink>
+    );
+  };
+
   // Rendered in place ({SidebarContent()}), not as <SidebarContent />: a component made
   // inside this one is a new type on every refresh, so React rebuilt the sidebar and
   // its scroll jumped back to the top every few seconds.
@@ -82,65 +128,36 @@ export default function AdminLayout() {
         )}
       </div>
 
-      <nav className="space-y-4 flex-1 overflow-y-auto">
-        {sections.map((section) => (
-          <div key={section.id}>
-            <p className="px-4 mb-1 text-[10px] font-black uppercase tracking-wider text-stone-400">{section.label}</p>
-            <div className="space-y-1">
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                if (item.children) {
-                  const inside = pathname === item.to || pathname.startsWith(`${item.to}/`);
-                  const open = openMenus[item.to] ?? inside;
-                  return (
-                    <div key={item.to}>
-                      <button
-                        type="button"
-                        onClick={() => setOpenMenus((prev) => ({ ...prev, [item.to]: !open }))}
-                        aria-expanded={open}
-                        className={`w-full ${navLinkClass({ isActive: inside && !open })}`}
-                      >
-                        <Icon className="w-[18px] h-[18px]" />
-                        <span className="flex-1 text-left">{item.label}</span>
-                        <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-                      </button>
-                      {open && (
-                        <div className="mt-1 ml-6 pl-3 border-l border-stone-200 space-y-1">
-                          {item.children.map((child) => (
-                            <NavLink
-                              key={child.to}
-                              to={child.to}
-                              onClick={() => setDrawerOpen(false)}
-                              className={({ isActive }) =>
-                                `block px-3 py-2 rounded-lg text-[13px] font-bold transition ${
-                                  isActive ? 'bg-stone-100 text-gray-900' : 'text-stone-500 hover:bg-stone-100 hover:text-[#1f2937]'
-                                }`
-                              }
-                            >
-                              {child.label}
-                            </NavLink>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                }
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={navLinkClass}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    <Icon className="w-[18px] h-[18px]" />
-                    <span className="flex-1">{item.label}</span>
-                  </NavLink>
-                );
-              })}
+      <nav className="space-y-1 flex-1 overflow-y-auto">
+        {sections.map((section) => {
+          // Overview is one page: a plain link. Every other section opens as a dropdown of its pages.
+          if (section.id === 'overview') return <div key={section.id}>{section.items.map(renderItem)}</div>;
+          const SectionIcon = section.icon;
+          const inside = section.items.some((item) => [item, ...(item.children || [])].some((x) => (x.end ? pathname === x.to : pathname === x.to || pathname.startsWith(`${x.to}/`))));
+          const key = `section:${section.id}`;
+          const open = openMenus[key] ?? inside;
+          // A section holding one item with its own pages (Support, Account) lists those pages directly.
+          const only = section.items.length === 1 && section.items[0].children ? section.items[0] : null;
+          return (
+            <div key={section.id}>
+              <button
+                type="button"
+                onClick={() => setOpenMenus((prev) => ({ ...prev, [key]: !open }))}
+                aria-expanded={open}
+                className={`w-full ${navLinkClass({ isActive: inside && !open })}`}
+              >
+                <SectionIcon className="w-[18px] h-[18px]" />
+                <span className="flex-1 text-left">{section.label}</span>
+                <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+              </button>
+              {open && (
+                <div className="mt-1 ml-5 pl-2 border-l border-stone-200 space-y-1">
+                  {only ? only.children.map(childLink) : section.items.map(renderItem)}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div className="pt-4 mt-4 border-t border-stone-100 space-y-1">
