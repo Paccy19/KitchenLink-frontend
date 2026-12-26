@@ -15,6 +15,9 @@ const customerPhrases = {
   // Nearby services: discounts.
   "Discount (optional)": "Igabanyirizwa (si ngombwa)",
   "No discount": "Nta gabanyirizwa",
+  // Nearby services: prices also in another currency.
+  "Also show prices in": "Erekana ibiciro no mu",
+  "RWF only": "RWF gusa",
   "A percentage off": "Igabanuka ku ijanisha",
   "An amount off (RWF)": "Amafaranga akurwaho (RWF)",
   "Percent off": "Ijanisha rikurwaho",
@@ -1519,6 +1522,9 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
+  // Nearby services: prices also in another currency.
+  [/^From (≈ .+)$/, (m) => `Guhera kuri ${m[1]}`],
+  [/^1 ([A-Z]{3}) ≈ RWF ([\d,.]+)\. You always pay in RWF\.$/, (m) => `1 ${m[1]} ≈ RWF ${m[2]}. Wishyura buri gihe muri RWF.`],
   // Nearby services: discounts.
   [/^(\d+)% off$/, (m) => `Igabanuka rya ${m[1]}%`],
   [/^RWF ([\d,]+) off$/, (m) => `RWF ${m[1]} zikuweho`],

@@ -226,7 +226,63 @@ function Switches({ settings, canEdit }) {
       </ul>
       {!canEdit && <p className="text-xs text-stone-500">Only the owner can change these.</p>}
       <ErrorNote error={save.error} />
+      <Currencies saved={settings.currencies || []} canEdit={canEdit} />
     </div>
+  );
+}
+
+// The currencies the server accepts (serviceCurrencies.js KNOWN).
+const CURRENCY_NAMES = {
+  USD: 'US dollar', EUR: 'Euro', GBP: 'British pound', KES: 'Kenyan shilling', UGX: 'Ugandan shilling', TZS: 'Tanzanian shilling',
+  BIF: 'Burundian franc', CDF: 'Congolese franc', ZAR: 'South African rand', AED: 'UAE dirham', CNY: 'Chinese yuan', INR: 'Indian rupee',
+};
+
+/** Prices also shown in other currencies, at the rate set here (display only: money stays RWF). */
+function Currencies({ saved, canEdit }) {
+  const [rows, setRows] = useState(null);
+  const list = rows || saved.map((c) => ({ ...c, rwf_per_unit: String(c.rwf_per_unit) }));
+  const save = useSave((body) => adminApi.updateServiceSettings(body), () => setRows(null));
+  const change = (i, patch) => setRows(list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const unused = Object.keys(CURRENCY_NAMES).filter((code) => !list.some((r) => r.code === code));
+  const fieldError = (i, key) => save.error?.details?.[`currencies.${i}.${key}`];
+  return (
+    <section className="max-w-2xl rounded-2xl border border-stone-200 bg-white p-4 space-y-3">
+      <div>
+        <p className="font-bold text-gray-900">Prices in other currencies</p>
+        <p className="text-xs text-stone-500">Customers can choose to see prices also in these currencies, for example “≈ $5.52”. Everything is still booked and paid in RWF.</p>
+      </div>
+      {list.length === 0 && <p className="text-xs text-stone-500">None yet: prices show in RWF only.</p>}
+      {list.map((r, i) => (
+        <div key={r.code} className="flex flex-wrap items-end gap-2">
+          <Field label="Currency" hint={fieldError(i, 'code')}>
+            <Select value={r.code} disabled={!canEdit} onChange={(e) => change(i, { code: e.target.value })}>
+              {[r.code, ...unused].map((code) => <option key={code} value={code}>{code} · {CURRENCY_NAMES[code] || code}</option>)}
+            </Select>
+          </Field>
+          <Field label={`RWF for 1 ${r.code}`} hint={fieldError(i, 'rwf_per_unit')}>
+            <Input value={r.rwf_per_unit} inputMode="decimal" disabled={!canEdit} onChange={(e) => change(i, { rwf_per_unit: e.target.value.replace(/[^\d.]/g, '').slice(0, 12) })} className="w-32" />
+          </Field>
+          <label className="flex items-center gap-2 pb-2.5 text-sm font-bold">
+            <input type="checkbox" checked={r.active !== false} disabled={!canEdit} onChange={(e) => change(i, { active: e.target.checked })} />
+            {r.active !== false ? 'Shown' : 'Hidden'}
+          </label>
+          {canEdit && <Button variant="ghost" onClick={() => setRows(list.filter((_, j) => j !== i))}>Remove</Button>}
+          {r.updated_at && !rows && <p className="w-full text-[11px] text-stone-500">Rate set {formatDate(r.updated_at)}</p>}
+        </div>
+      ))}
+      {canEdit && (
+        <div className="flex flex-wrap gap-2">
+          {unused.length > 0 && list.length < 10 && <Button variant="secondary" onClick={() => setRows([...list, { code: unused[0], rwf_per_unit: '', active: true }])}><Plus className="w-4 h-4" /> Add a currency</Button>}
+          {rows && (
+            <>
+              <Button disabled={save.isPending} onClick={() => save.mutate({ currencies: list.map((r) => ({ code: r.code, rwf_per_unit: Number(r.rwf_per_unit), active: r.active !== false })) })}>Save currencies</Button>
+              <Button variant="ghost" onClick={() => { setRows(null); save.reset(); }}>Cancel</Button>
+            </>
+          )}
+        </div>
+      )}
+      <ErrorNote error={save.error} />
+    </section>
   );
 }
 

@@ -5879,3 +5879,26 @@ In src/i18n/rw.js (the switch in rw-admin.js). Patterns: "N% off", "RWF … off"
 | Discount | Igabanyirizwa |  |
 | Discounts | Amagabanyirizwa |  |
 | Off: discounts stop applying and providers cannot add new ones. Bookings already made keep their price. | Bifunze: amagabanyirizwa ntiyongera gukurikizwa kandi abatanga serivisi ntibashobora kongeramo andi. Ibyatumijwe mbere bigumana igiciro cyabyo. |  |
+
+## Nearby services: prices in other currencies (added December 2026)
+
+| English | Kinyarwanda | Checked |
+| --- | --- | --- |
+| Also show prices in | Erekana ibiciro no mu |  |
+| RWF only | RWF gusa |  |
+| From ≈ $3.45 | Guhera kuri ≈ $3.45 |  |
+| 1 USD ≈ RWF 1,450. You always pay in RWF. | 1 USD ≈ RWF 1,450. Wishyura buri gihe muri RWF. |  |
+| Prices in other currencies | Ibiciro mu yandi mafaranga |  |
+| Customers can choose to see prices also in these currencies, for example “≈ $5.52”. Everything is still booked and paid in RWF. | Abakiriya bashobora guhitamo kubona ibiciro no muri aya mafaranga, urugero “≈ $5.52”. Byose biracyatumizwa kandi byishyurwa muri RWF. |  |
+| None yet: prices show in RWF only. | Nta na rimwe: ibiciro bigaragara muri RWF gusa. |  |
+| Add a currency | Ongeraho ifaranga |  |
+| Save currencies | Bika amafaranga |  |
+| Currency | Ifaranga |  |
+| Hidden | Byahishwe |  |
+| Remove | Kuraho |  |
+| RWF for 1 USD | RWF kuri 1 USD |  |
+| Rate set 26 Dec 2026 | Igipimo cyashyizweho 26 Dec 2026 |  |
+| Check the currencies. | Reba amafaranga. |  |
+| Choose a currency from the list. | Hitamo ifaranga ku rutonde. |  |
+| This currency is in the list twice. | Iri faranga riri ku rutonde kabiri. |  |
+| Enter how many RWF one unit is worth. | Andika RWF zingana n'igice kimwe. |  |

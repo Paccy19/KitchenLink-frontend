@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -89,6 +89,50 @@ const hoursText = (hours = []) => {
 const inputClass = 'w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm outline-none focus:border-[#542813] bg-white';
 const btnPrimary = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#542813] text-white text-sm font-bold disabled:opacity-50';
 const btnSoft = 'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold hover:bg-stone-200 disabled:opacity-50';
+
+/*
+ * Prices also in another currency (display only: everything is paid in RWF).
+ * KitchenLink turns currencies on; the server writes each "≈" text
+ * (`price_equivalents`, `total_equivalents`); the customer's choice stays in
+ * this browser.
+ */
+const CURRENCY_KEY = 'kl_service_currency';
+const currencyListeners = new Set();
+const readCurrency = () => { try { return localStorage.getItem(CURRENCY_KEY) || ''; } catch { return ''; } };
+const subscribeCurrency = (fn) => {
+  currencyListeners.add(fn);
+  window.addEventListener('storage', fn);
+  return () => { currencyListeners.delete(fn); window.removeEventListener('storage', fn); };
+};
+const setShownCurrency = (code) => {
+  try { if (code) localStorage.setItem(CURRENCY_KEY, code); else localStorage.removeItem(CURRENCY_KEY); } catch { /* private mode */ }
+  currencyListeners.forEach((fn) => fn());
+};
+const useShownCurrency = () => useSyncExternalStore(subscribeCurrency, readCurrency, () => '');
+
+/** The "≈" text for the chosen currency, when there is one. */
+function Equivalent({ of: map, className = 'block text-[11px] font-semibold text-stone-500' }) {
+  const code = useShownCurrency();
+  const text = code && map ? map[code] : null;
+  return text ? <span className={className}>{text}</span> : null;
+}
+
+/** "Also show prices in": only when KitchenLink turned on other currencies. */
+function CurrencyPicker({ currencies = [] }) {
+  const code = useShownCurrency();
+  if (!currencies.length) return null;
+  const chosen = currencies.find((c) => c.code === code);
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
+      <span className="font-bold text-stone-700">Also show prices in</span>
+      <select value={chosen ? code : ''} onChange={(e) => setShownCurrency(e.target.value)} className="px-2 py-1 rounded-lg border border-stone-200 bg-white text-xs font-semibold">
+        <option value="">RWF only</option>
+        {currencies.map((c) => <option key={c.code} value={c.code} data-no-translate>{c.code} · {c.name}</option>)}
+      </select>
+      {chosen && <span>{`${chosen.rate_label}. You always pay in RWF.`}</span>}
+    </label>
+  );
+}
 
 const TABS = [
   ['find', 'Find'],
@@ -211,6 +255,7 @@ function FindServices({ onOpen }) {
         <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 60))} placeholder="Search services or places" aria-label="Search services or places" className="flex-1 bg-transparent outline-none text-sm min-w-0" />
       </label>
       {!here && <p className="text-xs text-stone-500">Share your location (top of the page) to see the nearest first.</p>}
+      <CurrencyPicker currencies={list.data?.currencies || cats.data?.settings?.currencies || []} />
       {list.isLoading ? (
         <p className="text-sm text-stone-400 py-6">Loading…</p>
       ) : list.error ? (
@@ -251,6 +296,7 @@ function ServiceCard({ service: s, onOpen, children }) {
           <p className="mt-1 text-xs text-stone-600 flex flex-wrap gap-x-3 gap-y-0.5">
             <span className="font-bold text-[#542813]">{s.regular_price_label && <s className="mr-1 font-semibold text-stone-400">{s.regular_price_label}</s>}{s.price_label || rwf(s.price_rwf)}</span>
             {s.discount_active && <span className="rounded-full bg-emerald-50 px-1.5 font-bold text-emerald-700" data-no-translate={s.discount_label && !/off$/.test(s.discount_label) ? '' : undefined}>{s.discount_label}</span>}
+            <Equivalent of={s.price_equivalents} className="font-semibold text-stone-500" />
             <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{durationText(s.duration_minutes)}</span>
             <span className="inline-flex items-center gap-1 min-w-0"><MapPin className="w-3 h-3 flex-shrink-0" /><span className="truncate" data-no-translate>{s.location.label}</span>{s.distance_km != null && <span>· {s.distance_km} km</span>}</span>
           </p>
@@ -395,7 +441,9 @@ function ServiceSheet({ id, onClose, onBooked }) {
           <div className="text-sm text-stone-700 space-y-1">
             <p className="text-xs text-stone-500">{service.category_label}{service.provider ? <> · <span data-no-translate>{service.provider.display_name}</span></> : null}</p>
             <p className="text-lg font-black text-[#542813]">{service.regular_price_label && <s className="mr-1.5 text-sm font-semibold text-stone-400">{service.regular_price_label}</s>}{service.price_label || rwf(service.price_rwf)} <span className="text-xs font-semibold text-stone-500">· {durationText(service.duration_minutes)}</span></p>
+            <Equivalent of={service.price_equivalents} className="block text-xs font-semibold text-stone-500" />
             {service.discount_active && <p className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700" data-no-translate={service.discount_label && !/off$/.test(service.discount_label) ? '' : undefined}>{service.discount_label}</p>}
+            <CurrencyPicker currencies={settings.currencies || []} />
             <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span data-no-translate>{service.location.label}</span></p>
             <p className="flex items-start gap-1.5"><Clock className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span>{hoursText(service.hours)}</span></p>
             {service.description && <p className="text-stone-600" data-no-translate>{service.description}</p>}
@@ -479,6 +527,7 @@ function ServiceSheet({ id, onClose, onBooked }) {
               <button type="button" disabled={!slot || !phone || !ready || book.isPending} onClick={() => { setError(''); book.mutate(); }} className={`${btnPrimary} w-full`}>
                 {book.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarCheck className="w-4 h-4" />} <span>{price.data?.ready ? `Book and pay ${rwf(price.data.total_rwf)}` : 'Book and pay'}</span>
               </button>
+              {price.data?.ready && <Equivalent of={price.data.total_equivalents} className="block text-center text-[11px] font-semibold text-stone-500" />}
             </>
           )}
         </div>
@@ -619,10 +668,10 @@ function BookingSheet({ id, onClose }) {
                   </div>
                   );
                 })}
-                <p className="flex justify-between gap-3 pt-1 border-t border-stone-200 font-bold"><span>{b.price_status === 'estimated' ? 'Estimated total' : 'Total'}</span><span>{b.price_status === 'quote' ? 'By quotation' : rwf(b.price_rwf)}</span></p>
+                <p className="flex justify-between gap-3 pt-1 border-t border-stone-200 font-bold"><span>{b.price_status === 'estimated' ? 'Estimated total' : 'Total'}</span><span className="text-right">{b.price_status === 'quote' ? 'By quotation' : rwf(b.price_rwf)}{b.price_status !== 'quote' && <Equivalent of={b.price_equivalents} className="block text-[11px] font-semibold text-stone-500" />}</span></p>
               </div>
             ) : (
-              <p>Price: <span className="font-bold">{rwf(b.price_rwf)}</span></p>
+              <p>Price: <span className="font-bold">{rwf(b.price_rwf)}</span> <Equivalent of={b.price_equivalents} className="text-[11px] font-semibold text-stone-500" /></p>
             )}
             {b.note && <p className="text-stone-500" data-no-translate>“{b.note}”</p>}
           </div>

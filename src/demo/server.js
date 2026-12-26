@@ -20,6 +20,7 @@ import { ensureModuleData, moduleRoutes } from './modules';
 import { HttpError } from './serviceMenus/errors';
 import { MODELS as SVC_MODELS, parseServiceConfig, parseDiscount } from './serviceMenus/config';
 import { fromPrice, priceBooking, priceLabel, activeDiscount, discountedFromPrice, rwandaToday } from './serviceMenus/pricing';
+import { equivalents, amountEquivalents, publicCurrencies, parseCurrencies } from './serviceMenus/currencies';
 import { CATEGORIES as SVC_DEFAULT_CATEGORIES, TEMPLATES as SVC_DEFAULT_TEMPLATES } from './serviceMenus/catalogue';
 import { bigEventDeliveryRoutes, priceBigEventDelivery, pendingDelivery, agreementFor, useAgreement } from './bigEventDelivery';
 
@@ -4296,7 +4297,7 @@ const svcCatalog = () => {
         id: `svt-${i + 1}`, key: t.key, category_key: t.category_key, name: t.name, description: t.description || '',
         duration_minutes: t.duration_minutes, sort: t.sort || 100, active: true, version: 1,
       })).map((t) => (t.pricing?.model === 'DURATION' ? { ...t, duration_minutes: Math.min(...t.pricing.durations.map((d) => d.minutes)) } : t)),
-      settings: { custom_services: true, quotations: true, multi_service: true, teams: true, discounts: true },
+      settings: { custom_services: true, quotations: true, multi_service: true, teams: true, discounts: true, currencies: [] },
     };
   }
   return store.serviceCatalog;
@@ -4317,7 +4318,9 @@ const svcMenu = (owner) => {
   store.menus[owner] = store.menus[owner] || { published: true, title: '', about: '', buffer_minutes: 0, team: [] };
   return store.menus[owner];
 };
-const svcSwitches = () => { const s = svcCatalog().settings; return { multi_service: s.multi_service !== false, teams: s.teams !== false, quotations: s.quotations !== false, discounts: s.discounts !== false }; };
+// The currencies prices are also shown in (display only), like the server.
+const svcCurrencies = () => (svcCatalog().settings.currencies || []).filter((c) => c.active !== false);
+const svcSwitches = () => { const s = svcCatalog().settings; return { multi_service: s.multi_service !== false, teams: s.teams !== false, quotations: s.quotations !== false, discounts: s.discounts !== false, currencies: publicCurrencies(svcCurrencies()) }; };
 const svcTeamFor = (s) => {
   if (svcCatalog().settings.teams === false) return [];
   const allowed = s.team_member_ids || [];
@@ -4348,6 +4351,7 @@ const svcPriceView = (s, mine) => {
     price_label: shown, from_price_rwf: discountedFromPrice(s, opts), regular_price_label: running && shown !== regular ? regular : null,
     discount_active: Boolean(running),
     discount_label: running ? (running.label || (running.kind === 'percent' ? `${running.value}% off` : `RWF ${running.value.toLocaleString('en-US')} off`)) : null,
+    price_equivalents: equivalents(shown, svcCurrencies()),
     ...(mine ? { discount: s.discount || null } : {}),
   };
 };
@@ -4419,7 +4423,7 @@ const svcBookingView = (b, me) => {
   return {
     id: b.id, reference: b.reference, listing_id: b.listing_id, role: isCustomer ? 'customer' : 'provider', status: b.status, payment_status: b.payment_status,
     service: { name: b.name, category_label: b.category_label, location_label: b.location_label, lat: null, lng: null },
-    price_rwf: b.price_rwf, items: b.items || [], subtotal_rwf: b.subtotal_rwf ?? b.price_rwf, discount_rwf: b.discount_rwf || 0, currency: 'RWF', price_status: b.price_status || 'confirmed',
+    price_rwf: b.price_rwf, items: b.items || [], subtotal_rwf: b.subtotal_rwf ?? b.price_rwf, discount_rwf: b.discount_rwf || 0, currency: 'RWF', price_equivalents: amountEquivalents(b.price_rwf, svcCurrencies()), price_status: b.price_status || 'confirmed',
     team_member: b.team_member?.id ? b.team_member : null,
     duration_minutes: b.duration_minutes, starts_at: b.starts_at, ends_at: b.ends_at, note: b.note || '',
     provider: { handle: provider?.handle || null, display_name: provider?.display_name || 'Someone' },
@@ -4591,7 +4595,7 @@ const nearbyRoutes = [
     if (!mine && (s.status !== 'active' || svcHidden(s))) fail(404, 'This service is not available.');
     const priced = svcPrice(s, r.body || {}, { mineOk: mine });
     return {
-      items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, discount_rwf: priced.discount_rwf, total_rwf: priced.total_rwf, currency: 'RWF',
+      items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, discount_rwf: priced.discount_rwf, total_rwf: priced.total_rwf, currency: 'RWF', total_equivalents: amountEquivalents(priced.total_rwf, svcCurrencies()),
       duration_minutes: priced.duration_minutes, buffer_minutes: svcMenu(s.owner).buffer_minutes, price_status: priced.price_status, missing: priced.missing,
       ready: priced.missing.length === 0 && priced.price_status !== 'quote' && priced.total_rwf >= 100,
     };
@@ -4606,7 +4610,7 @@ const nearbyRoutes = [
         return { ...svcCategoryView(c, active.filter((s) => s.category === c.key).length), suggestions: templates.map((t) => t.name), templates_count: templates.length };
       }),
       other_categories: custom.map((name) => ({ key: 'other', name, count: active.filter((s) => s.category_name === name).length })),
-      settings: svcCatalog().settings,
+      settings: { ...svcCatalog().settings, currencies: publicCurrencies(svcCurrencies()) },
       policy: SVC_POLICY,
     };
   }],
@@ -4645,7 +4649,7 @@ const nearbyRoutes = [
       .filter((s) => !r.query.category_name || s.category_name.toLowerCase() === String(r.query.category_name).toLowerCase())
       .filter((s) => !q || `${s.name} ${svcLabel(s)} ${s.description} ${s.location.label}`.toLowerCase().includes(q))
       .map((s) => svcView(s, me));
-    return { services: items, meta: { page: 1, limit: 20, total: items.length } };
+    return { services: items, meta: { page: 1, limit: 20, total: items.length }, currencies: publicCurrencies(svcCurrencies()) };
   }],
   ['POST', '/neighbour/services', (r) => {
     const me = nbMe(r);
@@ -4906,6 +4910,11 @@ const nearbyRoutes = [
     admin(r);
     const s = svcCatalog().settings;
     for (const k of ['custom_services', 'quotations', 'multi_service', 'teams', 'discounts']) if (r.body?.[k] !== undefined) s[k] = Boolean(r.body[k]);
+    if (r.body?.currencies !== undefined) {
+      const parsed = parseCurrencies(r.body.currencies, s.currencies || [], new Date());
+      if (parsed.error) fail(400, 'Check the currencies.', 'VALIDATION_ERROR', parsed.error);
+      s.currencies = parsed.value.map((c) => ({ ...c, updated_at: new Date(c.updated_at).toISOString() }));
+    }
     return { settings: s };
   }],
   ['GET', '/admin/neighbour/custom-services', (r) => {
