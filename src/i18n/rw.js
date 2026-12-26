@@ -12,6 +12,22 @@ import { driverPhrases, driverPatterns } from './rw-driver.js';
 import { adminPhrases, adminPatterns } from './rw-admin.js';
 
 const customerPhrases = {
+  // Nearby services: discounts.
+  "Discount (optional)": "Igabanyirizwa (si ngombwa)",
+  "No discount": "Nta gabanyirizwa",
+  "A percentage off": "Igabanuka ku ijanisha",
+  "An amount off (RWF)": "Amafaranga akurwaho (RWF)",
+  "Percent off": "Ijanisha rikurwaho",
+  "RWF off": "RWF zikurwaho",
+  "Shown to customers (optional)": "Ibyerekwa abakiriya (si ngombwa)",
+  "e.g. Holiday price": "urugero: Igiciro cy'iminsi mikuru",
+  "e.g. 500": "urugero: 500",
+  "From (optional)": "Guhera (si ngombwa)",
+  "Until (optional)": "Kugeza (si ngombwa)",
+  "KitchenLink takes it off the price; customers see the old price crossed out. Bookings already made keep their price.": "KitchenLink irikura ku giciro; abakiriya babona igiciro cya kera gisibye. Ibyatumijwe mbere bigumana igiciro cyabyo.",
+  "Discount ended": "Igabanyirizwa ryarangiye",
+  "Discount paused by KitchenLink": "Igabanyirizwa ryahagaritswe na KitchenLink",
+  "Discount": "Igabanyirizwa",
   // Nearby services: quotations and price changes.
   "Waiting for a price": "Hategerejwe igiciro",
   "Price sent": "Igiciro cyoherejwe",
@@ -1503,6 +1519,12 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
+  // Nearby services: discounts.
+  [/^(\d+)% off$/, (m) => `Igabanuka rya ${m[1]}%`],
+  [/^RWF ([\d,]+) off$/, (m) => `RWF ${m[1]} zikuweho`],
+  [/^Discount (\d+)%$/, (m) => `Igabanyirizwa rya ${m[1]}%`],
+  [/^Discount from (\d\d\/\d\d\/\d{4})$/, (m) => `Igabanyirizwa guhera ${m[1]}`],
+  [/^Open (.+)\. Photo, hours, who does it and a discount are under More details\.$/, (m, translate) => `Bifungura ${m[1].replace(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/g, (d) => translate(d) || d)}. Ifoto, amasaha, ubikora n'igabanyirizwa biri muri Ibisobanuro birambuye.`],
   [/^(\d+) days$/, (m) => `Iminsi ${m[1]}`],
   [/^Quotation: (RWF [\d,]+) · (.+)$/, (m) => `Igiciro cyatanzwe: ${m[1]} · ${m[2]}`],
   [/^Valid until (.+)$/, (m) => `Kirakora kugeza ${m[1]}`],

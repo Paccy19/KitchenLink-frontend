@@ -4,6 +4,8 @@
  * (permission keys like orders:read, service names, web addresses) stay as they are.
  */
 export const adminPhrases = {
+  "Discounts": "Amagabanyirizwa",
+  "Off: discounts stop applying and providers cannot add new ones. Bookings already made keep their price.": "Bifunze: amagabanyirizwa ntiyongera gukurikizwa kandi abatanga serivisi ntibashobora kongeramo andi. Ibyatumijwe mbere bigumana igiciro cyabyo.",
   // Nearby services catalogue (categories, default services, review, switches).
   "Service categories": "Ibyiciro bya serivisi",
   "What providers list their services under. Switching a category off hides it and its services.": "Aho abatanga serivisi bashyira serivisi zabo. Kuzimya icyiciro bigihisha hamwe na serivisi zacyo.",

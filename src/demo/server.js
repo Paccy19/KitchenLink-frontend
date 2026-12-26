@@ -18,8 +18,8 @@ import { kitchenOpsRoutes } from './kitchenOps';
 import { identityAndHostRoutes } from './hosts';
 import { ensureModuleData, moduleRoutes } from './modules';
 import { HttpError } from './serviceMenus/errors';
-import { MODELS as SVC_MODELS, parseServiceConfig } from './serviceMenus/config';
-import { fromPrice, priceBooking, priceLabel } from './serviceMenus/pricing';
+import { MODELS as SVC_MODELS, parseServiceConfig, parseDiscount } from './serviceMenus/config';
+import { fromPrice, priceBooking, priceLabel, activeDiscount, discountedFromPrice, rwandaToday } from './serviceMenus/pricing';
 import { CATEGORIES as SVC_DEFAULT_CATEGORIES, TEMPLATES as SVC_DEFAULT_TEMPLATES } from './serviceMenus/catalogue';
 import { bigEventDeliveryRoutes, priceBigEventDelivery, pendingDelivery, agreementFor, useAgreement } from './bigEventDelivery';
 
@@ -4296,7 +4296,7 @@ const svcCatalog = () => {
         id: `svt-${i + 1}`, key: t.key, category_key: t.category_key, name: t.name, description: t.description || '',
         duration_minutes: t.duration_minutes, sort: t.sort || 100, active: true, version: 1,
       })).map((t) => (t.pricing?.model === 'DURATION' ? { ...t, duration_minutes: Math.min(...t.pricing.durations.map((d) => d.minutes)) } : t)),
-      settings: { custom_services: true, quotations: true, multi_service: true, teams: true },
+      settings: { custom_services: true, quotations: true, multi_service: true, teams: true, discounts: true },
     };
   }
   return store.serviceCatalog;
@@ -4317,7 +4317,7 @@ const svcMenu = (owner) => {
   store.menus[owner] = store.menus[owner] || { published: true, title: '', about: '', buffer_minutes: 0, team: [] };
   return store.menus[owner];
 };
-const svcSwitches = () => { const s = svcCatalog().settings; return { multi_service: s.multi_service !== false, teams: s.teams !== false, quotations: s.quotations !== false }; };
+const svcSwitches = () => { const s = svcCatalog().settings; return { multi_service: s.multi_service !== false, teams: s.teams !== false, quotations: s.quotations !== false, discounts: s.discounts !== false }; };
 const svcTeamFor = (s) => {
   if (svcCatalog().settings.teams === false) return [];
   const allowed = s.team_member_ids || [];
@@ -4337,10 +4337,24 @@ const svc = () => {
   }
   return store;
 };
+// Today's discounts, like the server: Rwanda's date and the platform switch.
+const svcPricingOpts = () => ({ today: rwandaToday(), discounts: svcCatalog().settings.discounts !== false });
+const svcPriceView = (s, mine) => {
+  const opts = svcPricingOpts();
+  const running = activeDiscount(s, opts);
+  const regular = priceLabel(s);
+  const shown = priceLabel(s, opts);
+  return {
+    price_label: shown, from_price_rwf: discountedFromPrice(s, opts), regular_price_label: running && shown !== regular ? regular : null,
+    discount_active: Boolean(running),
+    discount_label: running ? (running.label || (running.kind === 'percent' ? `${running.value}% off` : `RWF ${running.value.toLocaleString('en-US')} off`)) : null,
+    ...(mine ? { discount: s.discount || null } : {}),
+  };
+};
 const svcLabel = (s) => (s.category === 'other' ? s.category_name || 'Other' : svcCatalog().categories.find((c) => c.key === s.category)?.name || 'Other');
 const svcView = (s, mine) => ({
   id: s.id, category: s.category, category_name: s.category === 'other' ? s.category_name : '', category_label: svcLabel(s), name: s.name,
-  description: s.description || '', price_rwf: s.price_rwf, price_label: priceLabel(s), from_price_rwf: fromPrice(s), duration_minutes: s.duration_minutes,
+  description: s.description || '', price_rwf: s.price_rwf, ...svcPriceView(s, Boolean(mine) && s.owner === mine.key), duration_minutes: s.duration_minutes,
   pricing: s.pricing || { model: 'FIXED', price_rwf: s.price_rwf }, option_groups: s.option_groups || [], add_ons: s.add_ons || [], quantities: s.quantities || [], requirements: s.requirements || [],
   image_url: s.image_url || '', template_key: s.template_key || '', template_version: s.template_version ?? null, team_member_ids: s.team_member_ids || [],
   location: s.location, hours: s.hours, status: s.status,
@@ -4405,7 +4419,7 @@ const svcBookingView = (b, me) => {
   return {
     id: b.id, reference: b.reference, listing_id: b.listing_id, role: isCustomer ? 'customer' : 'provider', status: b.status, payment_status: b.payment_status,
     service: { name: b.name, category_label: b.category_label, location_label: b.location_label, lat: null, lng: null },
-    price_rwf: b.price_rwf, items: b.items || [], subtotal_rwf: b.subtotal_rwf ?? b.price_rwf, discount_rwf: 0, currency: 'RWF', price_status: b.price_status || 'confirmed',
+    price_rwf: b.price_rwf, items: b.items || [], subtotal_rwf: b.subtotal_rwf ?? b.price_rwf, discount_rwf: b.discount_rwf || 0, currency: 'RWF', price_status: b.price_status || 'confirmed',
     team_member: b.team_member?.id ? b.team_member : null,
     duration_minutes: b.duration_minutes, starts_at: b.starts_at, ends_at: b.ends_at, note: b.note || '',
     provider: { handle: provider?.handle || null, display_name: provider?.display_name || 'Someone' },
@@ -4471,6 +4485,11 @@ const svcCheck = (body, existing) => {
     if (category?.pricing_models?.length && !category.pricing_models.includes(model)) fail(400, 'This category does not allow that way of pricing.');
     if (model === 'QUOTATION' && cat.settings.quotations === false) fail(403, 'Quotations are not open right now. Choose another way of pricing.', 'QUOTATIONS_CLOSED');
   }
+  if (body.discount !== undefined) {
+    const discount = parseDiscount(body.discount, { model });
+    if (discount && cat.settings.discounts === false) fail(403, 'Discounts are not open right now.', 'DISCOUNTS_CLOSED');
+    out.discount = discount;
+  } else if (model === 'QUOTATION' && out.discount) out.discount = null;
   if (model === 'DURATION') out.duration_minutes = Math.min(...out.pricing.durations.map((d) => d.minutes));
   else if (!saved || body.duration_minutes !== undefined) out.duration_minutes = Number(body.duration_minutes) || 30;
   if (String(out.location?.label || '').trim().length < 2) fail(400, 'Say where you offer the service.');
@@ -4491,7 +4510,7 @@ const svcMenuView = (me) => ({
 });
 const svcPrice = (s, body, opts) => {
   const { services, selections } = svcBookingServices(s, body, opts);
-  return priceBooking(services, selections, { strict: Boolean(opts?.strict) });
+  return priceBooking(services, selections, { strict: Boolean(opts?.strict), ...svcPricingOpts() });
 };
 const nearbyRoutes = [
   ['GET', '/neighbour/services/templates', (r) => {
@@ -4572,9 +4591,9 @@ const nearbyRoutes = [
     if (!mine && (s.status !== 'active' || svcHidden(s))) fail(404, 'This service is not available.');
     const priced = svcPrice(s, r.body || {}, { mineOk: mine });
     return {
-      items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, discount_rwf: 0, total_rwf: priced.subtotal_rwf, currency: 'RWF',
+      items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, discount_rwf: priced.discount_rwf, total_rwf: priced.total_rwf, currency: 'RWF',
       duration_minutes: priced.duration_minutes, buffer_minutes: svcMenu(s.owner).buffer_minutes, price_status: priced.price_status, missing: priced.missing,
-      ready: priced.missing.length === 0 && priced.price_status !== 'quote' && priced.subtotal_rwf >= 100,
+      ready: priced.missing.length === 0 && priced.price_status !== 'quote' && priced.total_rwf >= 100,
     };
   }],
   ['GET', '/neighbour/services/categories', (r) => {
@@ -4676,7 +4695,7 @@ const nearbyRoutes = [
     // What is booked and its price come from the service's menu, never from the client.
     const priced = svcPrice(s, r.body || {}, { strict: true });
     if (priced.price_status === 'quote') fail(409, 'This service is priced by quotation: send your request and the provider will answer with a price.', 'QUOTE_REQUIRED');
-    if (priced.subtotal_rwf < 100) fail(400, 'Choose what you want so the service has a price.');
+    if (priced.total_rwf < 100) fail(400, 'Choose what you want so the service has a price.');
     if (priced.duration_minutes > 720) fail(400, 'One booking can last up to 12 hours. Book the rest separately.');
     const startsAt = String(r.body?.starts_at || '');
     const team = svcTeamFor(s);
@@ -4692,11 +4711,11 @@ const nearbyRoutes = [
     const { services } = svcBookingServices(s, r.body || {});
     const b = {
       id: nextId('nbb'), reference: `SV-${String(Date.now()).slice(-6)}`, listing_id: s.id, owner: s.owner, customer: me.key, name: services.map((x) => x.name).join(' + '), category_label: svcLabel(s),
-      location_label: s.location.label, items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, price_status: priced.price_status,
-      price_rwf: priced.subtotal_rwf, duration_minutes: minutes, starts_at: startsAt, ends_at: endsAt.toISOString(),
+      location_label: s.location.label, items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, discount_rwf: priced.discount_rwf, price_status: priced.price_status,
+      price_rwf: priced.total_rwf, duration_minutes: minutes, starts_at: startsAt, ends_at: endsAt.toISOString(),
       block_end: new Date(endsAt.getTime() + (svcMenu(s.owner).buffer_minutes || 0) * 60000).toISOString(),
       team_member: member ? { id: member.id, name: member.name } : null, slot_member: memberId, note: String(r.body.note || ''),
-      status: 'confirmed', payment_status: 'paid', paid_rwf: priced.subtotal_rwf, code: String(1000 + Math.floor(Math.random() * 9000)), created_at: nowIso(),
+      status: 'confirmed', payment_status: 'paid', paid_rwf: priced.total_rwf, code: String(1000 + Math.floor(Math.random() * 9000)), created_at: nowIso(),
     };
     svc().serviceBookings.unshift(b);
     return { booking: svcBookingView(b, me), payment: { payment_status: 'paid' } };
@@ -4886,7 +4905,7 @@ const nearbyRoutes = [
   ['PUT', '/admin/neighbour/service-settings', (r) => {
     admin(r);
     const s = svcCatalog().settings;
-    for (const k of ['custom_services', 'quotations', 'multi_service', 'teams']) if (r.body?.[k] !== undefined) s[k] = Boolean(r.body[k]);
+    for (const k of ['custom_services', 'quotations', 'multi_service', 'teams', 'discounts']) if (r.body?.[k] !== undefined) s[k] = Boolean(r.body[k]);
     return { settings: s };
   }],
   ['GET', '/admin/neighbour/custom-services', (r) => {

@@ -202,6 +202,7 @@ const SWITCHES = [
   ['quotations', 'Quotations', 'Off: providers cannot price a service by quotation.'],
   ['multi_service', 'Several services in one booking', 'Off: customers book one service at a time.'],
   ['teams', 'Teams', 'Off: providers cannot add team members, and customers cannot choose who serves them.'],
+  ['discounts', 'Discounts', 'Off: discounts stop applying and providers cannot add new ones. Bookings already made keep their price.'],
 ];
 
 function Switches({ settings, canEdit }) {

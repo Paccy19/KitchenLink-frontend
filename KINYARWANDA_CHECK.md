@@ -5855,3 +5855,27 @@ In src/i18n/rw.js. Patterns: "N days", "Quotation: RWF … · …", "Valid until
 | New price (RWF) | Igiciro gishya (RWF) |  |
 | Why? | Kubera iki? |  |
 | Send | Ohereza |  |
+
+## Nearby services: discounts (added December 2026)
+
+In src/i18n/rw.js (the switch in rw-admin.js). Patterns: "N% off", "RWF … off", "Discount N%", "Discount from DD/MM/YYYY", "Open …. Photo, hours, who does it and a discount are under More details.".
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Discount (optional) | Igabanyirizwa (si ngombwa) |  |
+| No discount | Nta gabanyirizwa |  |
+| A percentage off | Igabanuka ku ijanisha |  |
+| An amount off (RWF) | Amafaranga akurwaho (RWF) |  |
+| Percent off | Ijanisha rikurwaho |  |
+| RWF off | RWF zikurwaho |  |
+| Shown to customers (optional) | Ibyerekwa abakiriya (si ngombwa) |  |
+| e.g. Holiday price | urugero: Igiciro cy'iminsi mikuru |  |
+| e.g. 500 | urugero: 500 |  |
+| From (optional) | Guhera (si ngombwa) |  |
+| Until (optional) | Kugeza (si ngombwa) |  |
+| KitchenLink takes it off the price; customers see the old price crossed out. Bookings already made keep their price. | KitchenLink irikura ku giciro; abakiriya babona igiciro cya kera gisibye. Ibyatumijwe mbere bigumana igiciro cyabyo. |  |
+| Discount ended | Igabanyirizwa ryarangiye |  |
+| Discount paused by KitchenLink | Igabanyirizwa ryahagaritswe na KitchenLink |  |
+| Discount | Igabanyirizwa |  |
+| Discounts | Amagabanyirizwa |  |
+| Off: discounts stop applying and providers cannot add new ones. Bookings already made keep their price. | Bifunze: amagabanyirizwa ntiyongera gukurikizwa kandi abatanga serivisi ntibashobora kongeramo andi. Ibyatumijwe mbere bigumana igiciro cyabyo. |  |

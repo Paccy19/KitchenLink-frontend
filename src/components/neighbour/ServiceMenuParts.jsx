@@ -196,7 +196,7 @@ export function ServiceChoices({ service, value, onChange }) {
  * own heading only when the first line does not already carry its name.
  */
 export function itemLines(it, many) {
-  const lines = (it.lines || []).filter((l) => l.amount_rwf > 0 || l.kind === 'option' || l.kind === 'quantity' || (many && l.kind === 'base'));
+  const lines = (it.lines || []).filter((l) => l.amount_rwf > 0 || l.kind === 'option' || l.kind === 'quantity' || l.kind === 'discount' || (many && l.kind === 'base'));
   const first = lines[0];
   const heading = many && !(first && first.kind === 'base' && first.quantity === 1 && first.name === it.name);
   return { lines, heading };
@@ -212,12 +212,17 @@ export function PriceSummary({ price, loading }) {
         return (
         <div key={`${it.listing_id}-${i}`}>
           {heading && <p className="text-xs font-bold text-stone-700" data-no-translate>{it.name}</p>}
-          {lines.map((l) => (
+          {lines.map((l) => (l.kind === 'discount' ? (
+            <div key={`${l.kind}-${l.id}`} className="flex justify-between gap-3 font-semibold text-emerald-700">
+              <span data-no-translate={/^Discount( \d+%)?$/.test(l.name) ? undefined : ''}>{l.name}</span>
+              <span className="whitespace-nowrap">{`− ${rwf(-l.amount_rwf)}`}</span>
+            </div>
+          ) : (
             <div key={`${l.kind}-${l.id}`} className="flex justify-between gap-3 text-stone-700">
               <span data-no-translate>{l.kind === 'base' && price.items.length === 1 && l.quantity === 1 ? it.name : l.name}{l.quantity > 1 ? ` × ${l.quantity}${l.unit ? ` ${l.unit}` : ''}` : ''}{l.included ? ` (${l.included} included)` : ''}</span>
               <span className="whitespace-nowrap">{rwf(l.amount_rwf)}</span>
             </div>
-          ))}
+          )))}
         </div>
         );
       })}

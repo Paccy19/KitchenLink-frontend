@@ -249,7 +249,8 @@ function ServiceCard({ service: s, onOpen, children }) {
           <p className="font-bold text-gray-900 truncate" data-no-translate>{s.name}</p>
           <p className="text-xs text-stone-500 truncate"><span data-no-translate={s.category === 'other' ? '' : undefined}>{s.category_label}</span>{s.provider ? <> · <span data-no-translate>{s.provider.display_name}</span></> : null}</p>
           <p className="mt-1 text-xs text-stone-600 flex flex-wrap gap-x-3 gap-y-0.5">
-            <span className="font-bold text-[#542813]">{s.price_label || rwf(s.price_rwf)}</span>
+            <span className="font-bold text-[#542813]">{s.regular_price_label && <s className="mr-1 font-semibold text-stone-400">{s.regular_price_label}</s>}{s.price_label || rwf(s.price_rwf)}</span>
+            {s.discount_active && <span className="rounded-full bg-emerald-50 px-1.5 font-bold text-emerald-700" data-no-translate={s.discount_label && !/off$/.test(s.discount_label) ? '' : undefined}>{s.discount_label}</span>}
             <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{durationText(s.duration_minutes)}</span>
             <span className="inline-flex items-center gap-1 min-w-0"><MapPin className="w-3 h-3 flex-shrink-0" /><span className="truncate" data-no-translate>{s.location.label}</span>{s.distance_km != null && <span>· {s.distance_km} km</span>}</span>
           </p>
@@ -393,7 +394,8 @@ function ServiceSheet({ id, onClose, onBooked }) {
           {service.image_url && <img src={service.image_url} alt="" className="w-full max-h-56 object-cover rounded-2xl bg-stone-100" />}
           <div className="text-sm text-stone-700 space-y-1">
             <p className="text-xs text-stone-500">{service.category_label}{service.provider ? <> · <span data-no-translate>{service.provider.display_name}</span></> : null}</p>
-            <p className="text-lg font-black text-[#542813]">{service.price_label || rwf(service.price_rwf)} <span className="text-xs font-semibold text-stone-500">· {durationText(service.duration_minutes)}</span></p>
+            <p className="text-lg font-black text-[#542813]">{service.regular_price_label && <s className="mr-1.5 text-sm font-semibold text-stone-400">{service.regular_price_label}</s>}{service.price_label || rwf(service.price_rwf)} <span className="text-xs font-semibold text-stone-500">· {durationText(service.duration_minutes)}</span></p>
+            {service.discount_active && <p className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700" data-no-translate={service.discount_label && !/off$/.test(service.discount_label) ? '' : undefined}>{service.discount_label}</p>}
             <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span data-no-translate>{service.location.label}</span></p>
             <p className="flex items-start gap-1.5"><Clock className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span>{hoursText(service.hours)}</span></p>
             {service.description && <p className="text-stone-600" data-no-translate>{service.description}</p>}
@@ -607,9 +609,11 @@ function BookingSheet({ id, onClose }) {
                   const { lines, heading } = itemLines(it, b.items.length > 1);
                   return (
                   <div key={i}>
-                    {(heading || b.items.length === 1) && <p className="text-xs font-bold text-stone-700" data-no-translate>{it.name}</p>}
-                    {lines.filter((l) => b.items.length > 1 || l.kind !== 'base' || l.quantity > 1).map((l) => (
-                      <p key={`${l.kind}-${l.id}`} className="flex justify-between gap-3 text-xs text-stone-600"><span data-no-translate>{l.name}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span>{rwf(l.amount_rwf)}</span></p>
+                    {(heading || (b.items.length === 1 && !lines.some((x) => x.kind === 'discount'))) && <p className="text-xs font-bold text-stone-700" data-no-translate>{it.name}</p>}
+                    {lines.filter((l) => b.items.length > 1 || l.kind !== 'base' || l.quantity > 1 || lines.some((x) => x.kind === 'discount')).map((l) => (
+                      l.kind === 'discount'
+                        ? <p key={`${l.kind}-${l.id}`} className="flex justify-between gap-3 text-xs font-semibold text-emerald-700"><span data-no-translate={/^Discount( \d+%)?$/.test(l.name) ? undefined : ''}>{l.name}</span><span>{`− ${rwf(-l.amount_rwf)}`}</span></p>
+                        : <p key={`${l.kind}-${l.id}`} className="flex justify-between gap-3 text-xs text-stone-600"><span data-no-translate>{l.name}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span>{rwf(l.amount_rwf)}</span></p>
                     ))}
                     {it.answers.map((a) => <p key={a.id} className="text-xs text-stone-500" data-no-translate>{a.label}: {a.value === true ? 'Yes' : a.value === false ? 'No' : String(a.value)}</p>)}
                   </div>
@@ -830,6 +834,14 @@ function MyServices() {
     if (s.status !== 'active') return <span className="px-2 py-1 rounded-full bg-stone-100 text-[11px] font-bold text-stone-600">Paused</span>;
     return null;
   };
+  // A saved discount that is not running now: why (the server decides when it runs).
+  const discountChip = (s) => {
+    if (!s.discount || s.discount_active) return null;
+    const today = new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10);
+    const text = s.discount.starts_on && s.discount.starts_on > today ? `Discount from ${s.discount.starts_on.split('-').reverse().join('/')}`
+      : s.discount.ends_on && s.discount.ends_on < today ? 'Discount ended' : 'Discount paused by KitchenLink';
+    return <span className="px-2 py-1 rounded-full bg-stone-100 text-[11px] font-bold text-stone-600">{text}</span>;
+  };
   return (
     <div className="space-y-4">
       {menu.data && <MenuSettings menu={menu.data.menu} settings={settings} onSaved={refresh} />}
@@ -849,6 +861,7 @@ function MyServices() {
             <ServiceCard key={s.id} service={s} onOpen={() => setEditing({ service: s })}>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {statusChip(s)}
+                {discountChip(s)}
                 <button type="button" onClick={() => setEditing({ service: s })} className={btnSoft}><Pencil className="w-3.5 h-3.5" /> Edit</button>
                 {s.review?.status !== 'paused' && (
                   <button type="button" onClick={() => toggle.mutate(s)} disabled={toggle.isPending} className={btnSoft}>{s.status === 'active' ? <><Pause className="w-3.5 h-3.5" /> Pause</> : <><Play className="w-3.5 h-3.5" /> {s.status === 'draft' ? 'Publish' : 'Turn on'}</>}</button>
@@ -997,6 +1010,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
   const [close, setClose] = useState(firstHours?.close || '18:00');
   const [who, setWho] = useState(new Set(service?.team_member_ids || []));
   const [photo, setPhoto] = useState(null); // a data URI to upload
+  const [disc, setDisc] = useState(() => ({ kind: service?.discount?.kind || '', value: service?.discount?.value ? String(service.discount.value) : '', starts_on: service?.discount?.starts_on || '', ends_on: service?.discount?.ends_on || '', label: service?.discount?.label || '' }));
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const models = categories.find((c) => c.key === category)?.pricing_models;
@@ -1012,6 +1026,10 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
         ...(photo ? { image_base64: photo } : {}),
         ...(status ? { status } : {}),
       };
+      // The discount: sent when set, or null to end one the service had. Never for a quotation.
+      if (config.pricing?.model !== 'QUOTATION' && (disc.kind || service?.discount)) {
+        body.discount = disc.kind ? { kind: disc.kind, value: Number(disc.value) || 0, starts_on: disc.starts_on || null, ends_on: disc.ends_on || null, label: disc.label } : null;
+      }
       if (label) body.location = { label, lat: coords?.lat ? Number(coords.lat) : null, lng: coords?.lng ? Number(coords.lng) : null };
       if (template) return neighbourApi.addServiceTemplate({ template_id: template.id, ...body });
       const own = { ...body, category, category_name: category === 'other' ? categoryName : undefined };
@@ -1115,9 +1133,34 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
             <span className="text-xs font-bold text-stone-700">Description (optional)</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
           </label>
+          {config.pricing?.model !== 'QUOTATION' && (settings.discounts !== false || service?.discount) && (
+            <div className="space-y-2">
+              <label className="block">
+                <span className="text-xs font-bold text-stone-700">Discount (optional)</span>
+                <select value={disc.kind} onChange={(e) => setDisc({ ...disc, kind: e.target.value })} className={`${inputClass} mt-1`}>
+                  <option value="">No discount</option>
+                  {(settings.discounts !== false || disc.kind === 'percent') && <option value="percent">A percentage off</option>}
+                  {(settings.discounts !== false || disc.kind === 'amount') && <option value="amount">An amount off (RWF)</option>}
+                </select>
+              </label>
+              {disc.kind && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block"><span className="text-xs font-bold text-stone-700">{disc.kind === 'percent' ? 'Percent off' : 'RWF off'}</span><input value={disc.value} onChange={(e) => setDisc({ ...disc, value: e.target.value.replace(/\D/g, '').slice(0, 7) })} inputMode="numeric" placeholder={disc.kind === 'percent' ? '1-90' : 'e.g. 500'} className={`${inputClass} mt-1`} /></label>
+                    <label className="block"><span className="text-xs font-bold text-stone-700">Shown to customers (optional)</span><input value={disc.label} onChange={(e) => setDisc({ ...disc, label: e.target.value.slice(0, 40) })} placeholder="e.g. Holiday price" className={`${inputClass} mt-1`} /></label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block"><span className="text-xs font-bold text-stone-700">From (optional)</span><input type="date" value={disc.starts_on} onChange={(e) => setDisc({ ...disc, starts_on: e.target.value })} className={`${inputClass} mt-1`} /></label>
+                    <label className="block"><span className="text-xs font-bold text-stone-700">Until (optional)</span><input type="date" value={disc.ends_on} onChange={(e) => setDisc({ ...disc, ends_on: e.target.value })} className={`${inputClass} mt-1`} /></label>
+                  </div>
+                  <p className="text-[11px] text-stone-500">KitchenLink takes it off the price; customers see the old price crossed out. Bookings already made keep their price.</p>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
-      {!more && <p className="text-[11px] text-stone-500">Open {hoursText([...days].map((day) => ({ day, open, close })))}. Photo, hours and who does it are under More details.</p>}
+      {!more && <p className="text-[11px] text-stone-500">Open {hoursText([...days].map((day) => ({ day, open, close })))}. Photo, hours, who does it and a discount are under More details.</p>}
       {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
       <div className="flex gap-2">
         {isDraft ? (
