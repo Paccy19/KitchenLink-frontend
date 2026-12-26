@@ -17,6 +17,10 @@ import { groceryItemFields, quantityLabel, unitPrice } from './units';
 import { kitchenOpsRoutes } from './kitchenOps';
 import { identityAndHostRoutes } from './hosts';
 import { ensureModuleData, moduleRoutes } from './modules';
+import { HttpError } from './serviceMenus/errors';
+import { MODELS as SVC_MODELS, parseServiceConfig } from './serviceMenus/config';
+import { fromPrice, priceBooking, priceLabel } from './serviceMenus/pricing';
+import { CATEGORIES as SVC_DEFAULT_CATEGORIES, TEMPLATES as SVC_DEFAULT_TEMPLATES } from './serviceMenus/catalogue';
 import { bigEventDeliveryRoutes, priceBigEventDelivery, pendingDelivery, agreementFor, useAgreement } from './bigEventDelivery';
 
 const STATE_KEY = 'ofk_demo_state';
@@ -77,14 +81,6 @@ const nowIso = () => new Date().toISOString();
 
 /* -------------------------------- helpers -------------------------------- */
 
-class HttpError extends Error {
-  constructor(status, message, code = '', details = undefined) {
-    super(message);
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
 
 const fail = (status, message, code, details) => {
   throw new HttpError(status, message, code, details);
@@ -4286,16 +4282,48 @@ const nbMessage = (chat, m) => ({
 });
 /* ------------------- My Neighbour: nearby services (demo) ------------------- */
 // Providers list services; customers book a free time and pay (simulated here).
-const SVC_CATEGORIES = [
-  { key: 'barbershop', name: 'Barbershop', suggestions: ['Haircut', 'Shaving', 'Beard trimming', 'Hair washing'] },
-  { key: 'beauty_salon', name: 'Beauty & Salon', suggestions: ['Hair styling', 'Manicure', 'Pedicure', 'Makeup'] },
-  { key: 'laundry', name: 'Laundry Services', suggestions: ['Washing', 'Ironing', 'Dry cleaning', 'Clothes collection'] },
-  { key: 'car_wash', name: 'Car Wash', suggestions: ['Basic wash', 'Premium wash', 'Interior cleaning'] },
-  { key: 'home_cleaning', name: 'Home Cleaning', suggestions: ['House cleaning', 'Office cleaning', 'Deep cleaning'] },
-  { key: 'spa_massage', name: 'Spa & Massage', suggestions: ['Full body massage', 'Facial', 'Body treatment'] },
-];
 const SVC_POLICY = { platform_fee_percent: 10, free_cancel_minutes: 60, late_cancel_fee_percent: 50, pay_within_minutes: 15, booking_days_ahead: 14, min_payout_rwf: 1000, payment_methods: ['mobile_money'] };
 const svcWeek = (open = '08:00', close = '18:00', days = [1, 2, 3, 4, 5, 6]) => days.map((day) => ({ day, open, close }));
+// Service menus (backend NEARBY_SERVICES_MENU.md): categories, default services and switches.
+const svcCatalog = () => {
+  const store = nb();
+  if (!store.serviceCatalog) {
+    store.serviceCatalog = {
+      categories: SVC_DEFAULT_CATEGORIES.map((c) => ({ ...c, description: '', active: true, allow_custom: true, pricing_models: [] })),
+      templates: SVC_DEFAULT_TEMPLATES.map((t, i) => ({
+        option_groups: [], add_ons: [], quantities: [], requirements: [],
+        ...parseServiceConfig({ ...t }),
+        id: `svt-${i + 1}`, key: t.key, category_key: t.category_key, name: t.name, description: t.description || '',
+        duration_minutes: t.duration_minutes, sort: t.sort || 100, active: true, version: 1,
+      })).map((t) => (t.pricing?.model === 'DURATION' ? { ...t, duration_minutes: Math.min(...t.pricing.durations.map((d) => d.minutes)) } : t)),
+      settings: { custom_services: true, quotations: true, multi_service: true, teams: true },
+    };
+  }
+  return store.serviceCatalog;
+};
+const svcCategoryView = (c, count) => ({
+  key: c.key, name: c.name, icon: c.icon || '', description: c.description || '', sort: c.sort, active: c.active !== false,
+  pricing_models: c.pricing_models?.length ? c.pricing_models : SVC_MODELS, allow_custom: c.allow_custom !== false, ...(count !== undefined ? { count } : {}),
+});
+const svcTemplateView = (t) => ({
+  id: t.id, key: t.key, category: t.category_key, name: t.name, description: t.description || '', duration_minutes: t.duration_minutes,
+  pricing: t.pricing, option_groups: t.option_groups || [], add_ons: t.add_ons || [], quantities: t.quantities || [], requirements: t.requirements || [],
+  price_label: priceLabel(t), from_price_rwf: fromPrice(t), version: t.version || 1, sort: t.sort, active: t.active !== false,
+});
+const svcActiveCategories = () => svcCatalog().categories.filter((c) => c.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+const svcMenu = (owner) => {
+  const store = svc();
+  store.menus = store.menus || {};
+  store.menus[owner] = store.menus[owner] || { published: true, title: '', about: '', buffer_minutes: 0, team: [] };
+  return store.menus[owner];
+};
+const svcSwitches = () => { const s = svcCatalog().settings; return { multi_service: s.multi_service !== false, teams: s.teams !== false, quotations: s.quotations !== false }; };
+const svcTeamFor = (s) => {
+  if (svcCatalog().settings.teams === false) return [];
+  const allowed = s.team_member_ids || [];
+  return svcMenu(s.owner).team.filter((t) => t.active && (!allowed.length || allowed.includes(t.id)));
+};
+const svcHidden = (s) => !svcMenu(s.owner).published || (s.category !== 'other' && !svcActiveCategories().some((c) => c.key === s.category));
 const svc = () => {
   const store = nb();
   if (!store.services) {
@@ -4309,31 +4337,65 @@ const svc = () => {
   }
   return store;
 };
-const svcLabel = (s) => (s.category === 'other' ? s.category_name || 'Other' : SVC_CATEGORIES.find((c) => c.key === s.category)?.name || 'Other');
+const svcLabel = (s) => (s.category === 'other' ? s.category_name || 'Other' : svcCatalog().categories.find((c) => c.key === s.category)?.name || 'Other');
 const svcView = (s, mine) => ({
   id: s.id, category: s.category, category_name: s.category === 'other' ? s.category_name : '', category_label: svcLabel(s), name: s.name,
-  description: s.description || '', price_rwf: s.price_rwf, duration_minutes: s.duration_minutes, location: s.location, hours: s.hours, status: s.status,
+  description: s.description || '', price_rwf: s.price_rwf, price_label: priceLabel(s), from_price_rwf: fromPrice(s), duration_minutes: s.duration_minutes,
+  pricing: s.pricing || { model: 'FIXED', price_rwf: s.price_rwf }, option_groups: s.option_groups || [], add_ons: s.add_ons || [], quantities: s.quantities || [], requirements: s.requirements || [],
+  image_url: s.image_url || '', template_key: s.template_key || '', template_version: s.template_version ?? null, team_member_ids: s.team_member_ids || [],
+  location: s.location, hours: s.hours, status: s.status,
   provider: { handle: (nbPerson(s.owner) || mine)?.handle || null, display_name: (nbPerson(s.owner) || mine)?.display_name || 'Someone' },
-  is_mine: Boolean(mine) && s.owner === mine.key, distance_km: null, created_at: s.created_at,
+  is_mine: Boolean(mine) && s.owner === mine.key,
+  ...(Boolean(mine) && s.owner === mine.key ? { review: s.review?.status ? { status: s.review.status, note: s.review.note || '' } : null } : {}),
+  distance_km: null, created_at: s.created_at,
 });
 const svcFind = (id) => svc().services.find((s) => s.id === id && s.status !== 'removed') || fail(404, 'This service is not available.');
+const svcActive = (id) => {
+  const s = svcFind(id);
+  if (s.status !== 'active' || svcHidden(s)) fail(404, 'This service is not available.');
+  return s;
+};
 const svcRwanda = (date) => { const d = new Date(new Date(date).getTime() + 7200000); return { date: d.toISOString().slice(0, 10), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
-const svcSlots = (s, date) => {
+// Two different team members never block each other; no member (a solo provider) blocks everyone.
+const svcBlocks = (b, member) => !b.slot_member || !member || b.slot_member === member;
+const svcSlots = (s, date, { minutes = s.duration_minutes, member = null } = {}) => {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay();
   const out = [];
+  const team = svcTeamFor(s);
+  const people = (member ? team.filter((t) => t.id === member) : team).filter((t) => !t.days?.length || t.days.includes(day));
+  if (team.length && !people.length) return out;
+  const resources = team.length ? people.map((t) => t.id) : [''];
+  const buffer = svcMenu(s.owner).buffer_minutes || 0;
   const holds = svc().serviceBookings.filter((b) => b.owner === s.owner && ['pending_payment', 'confirmed', 'completed'].includes(b.status));
   for (const w of s.hours.filter((h) => h.day === day)) {
     const [oh, om] = w.open.split(':').map(Number);
     const [ch, cm] = w.close.split(':').map(Number);
-    for (let t = oh * 60 + om; t + s.duration_minutes <= ch * 60 + cm; t += 30) {
+    for (let t = oh * 60 + om; t + minutes <= ch * 60 + cm; t += 30) {
       const start = new Date(Date.parse(`${date}T00:00:00Z`) + t * 60000 - 7200000);
-      const end = new Date(start.getTime() + s.duration_minutes * 60000);
+      const blockEnd = new Date(start.getTime() + (minutes + buffer) * 60000);
       if (start.getTime() < Date.now() + 30 * 60000) continue;
-      if (holds.some((b) => new Date(b.starts_at) < end && new Date(b.ends_at) > start)) continue;
-      out.push({ starts_at: start.toISOString(), time: `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` });
+      const free = resources.filter((r) => !holds.some((b) => svcBlocks(b, r) && new Date(b.starts_at) < blockEnd && new Date(b.block_end || b.ends_at) > start));
+      if (!free.length) continue;
+      out.push({ starts_at: start.toISOString(), time: `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, team_member_ids: free.filter(Boolean) });
     }
   }
   return out;
+};
+// The services of one booking: the one booked plus up to four more of the same provider's.
+const svcBookingServices = (s, body, { mineOk = false } = {}) => {
+  const more = Array.isArray(body.more_services) ? body.more_services : [];
+  if (more.length && svcCatalog().settings.multi_service === false) fail(403, 'Book one service at a time for now.', 'MULTI_SERVICE_CLOSED');
+  if (more.length > 4) fail(400, 'Up to 5 services in one booking.');
+  const services = [s];
+  const selections = [body.selection || {}];
+  for (const m of more) {
+    const other = svc().services.find((x) => x.id === String(m?.service_id) && x.status !== 'removed' && (mineOk || x.status === 'active'));
+    if (!other || other.owner !== s.owner) fail(400, 'Add services from the same provider.');
+    if (services.includes(other)) fail(400, 'Each service once per booking: choose the quantity instead.');
+    services.push(other);
+    selections.push(m?.selection || {});
+  }
+  return { services, selections };
 };
 const svcFee = (b) => (b.status === 'confirmed' && (new Date(b.starts_at).getTime() - Date.now()) / 60000 < 60 ? Math.round(b.price_rwf * 0.5) : 0);
 const svcBookingView = (b, me) => {
@@ -4343,7 +4405,9 @@ const svcBookingView = (b, me) => {
   return {
     id: b.id, reference: b.reference, listing_id: b.listing_id, role: isCustomer ? 'customer' : 'provider', status: b.status, payment_status: b.payment_status,
     service: { name: b.name, category_label: b.category_label, location_label: b.location_label, lat: null, lng: null },
-    price_rwf: b.price_rwf, duration_minutes: b.duration_minutes, starts_at: b.starts_at, ends_at: b.ends_at, note: b.note || '',
+    price_rwf: b.price_rwf, items: b.items || [], subtotal_rwf: b.subtotal_rwf ?? b.price_rwf, discount_rwf: 0, currency: 'RWF', price_status: b.price_status || 'confirmed',
+    team_member: b.team_member?.id ? b.team_member : null,
+    duration_minutes: b.duration_minutes, starts_at: b.starts_at, ends_at: b.ends_at, note: b.note || '',
     provider: { handle: provider?.handle || null, display_name: provider?.display_name || 'Someone' },
     customer: { handle: customer?.handle || null, display_name: customer?.display_name || 'Someone' },
     paid_rwf: b.paid_rwf, refunded_rwf: b.refunded_rwf || 0, fee_rwf: b.fee_rwf || 0, expires_at: null, cancelled_by: b.cancelled_by || null, cancel_reason: b.cancel_reason || '', created_at: b.created_at,
@@ -4368,26 +4432,149 @@ const svcCredit = (b, amount) => {
   w.total_earned_rwf += amount - fee;
 };
 const svcCheck = (body, existing) => {
+  const cat = svcCatalog();
+  const saved = existing?.id ? existing : null;
   const out = { ...(existing || {}) };
-  for (const key of ['category', 'category_name', 'name', 'description', 'price_rwf', 'duration_minutes', 'location', 'hours', 'status']) if (body[key] !== undefined) out[key] = body[key];
-  if (!['other', ...SVC_CATEGORIES.map((c) => c.key)].includes(out.category)) fail(400, 'Choose a category.');
+  for (const key of ['category', 'category_name', 'name', 'description', 'location', 'hours', 'status', 'team_member_ids']) if (body[key] !== undefined) out[key] = body[key];
+  const categories = svcActiveCategories();
+  if (!['other', ...categories.map((c) => c.key)].includes(out.category)) fail(400, 'Choose a category.');
+  if (out.category === 'other' && cat.settings.custom_services === false && out.category !== saved?.category) fail(403, 'New categories are not open right now. Choose one of the categories.', 'CUSTOM_SERVICES_CLOSED');
   if (out.category === 'other' && String(out.category_name || '').trim().length < 2) fail(400, 'Name your category (for example Tailoring).');
+  if (out.category !== 'other') out.category_name = '';
   if (String(out.name || '').trim().length < 2) fail(400, 'Give the service a name.');
-  if (!Number.isInteger(Number(out.price_rwf)) || Number(out.price_rwf) < 100) fail(400, 'Set a fixed price from 100 to 5000000 RWF.');
+  Object.assign(out, parseServiceConfig(body, saved));
+  const model = out.pricing?.model || 'FIXED';
+  if (!out.pricing) {
+    if (!saved || body.price_rwf !== undefined) {
+      if (!Number.isInteger(Number(body.price_rwf)) || Number(body.price_rwf) < 100) fail(400, 'Set a fixed price from 100 to 5000000 RWF.');
+      out.price_rwf = Number(body.price_rwf);
+    }
+  } else if (body.price_rwf !== undefined && !body.pricing) {
+    if (model !== 'FIXED') fail(400, 'This service is priced by its choices: change the prices there.');
+    out.pricing = { ...out.pricing, price_rwf: Number(body.price_rwf) };
+  }
+  if (out.pricing && body.pricing) {
+    const category = categories.find((c) => c.key === out.category);
+    if (category?.pricing_models?.length && !category.pricing_models.includes(model)) fail(400, 'This category does not allow that way of pricing.');
+    if (model === 'QUOTATION' && cat.settings.quotations === false) fail(403, 'Quotations are not open right now. Choose another way of pricing.', 'QUOTATIONS_CLOSED');
+  }
+  if (model === 'DURATION') out.duration_minutes = Math.min(...out.pricing.durations.map((d) => d.minutes));
+  else if (!saved || body.duration_minutes !== undefined) out.duration_minutes = Number(body.duration_minutes) || 30;
   if (String(out.location?.label || '').trim().length < 2) fail(400, 'Say where you offer the service.');
-  out.price_rwf = Number(out.price_rwf);
-  out.duration_minutes = Number(out.duration_minutes) || 30;
+  if (!['draft', 'active', 'paused'].includes(out.status || 'active')) fail(400, 'Choose draft, active or paused.');
+  if ((out.team_member_ids || []).some((id) => !svcMenu(out.owner || '').team.some((t) => t.id === id))) fail(400, 'Choose people from your team.');
+  if (out.pricing) out.price_rwf = fromPrice(out);
   out.hours = out.hours?.length ? out.hours : svcWeek();
+  // Demo: a chosen photo is kept as it is (the server stores a file).
+  if (body.image_base64) out.image_url = String(body.image_base64).startsWith('data:') ? body.image_base64 : `data:image/jpeg;base64,${body.image_base64}`;
+  else if (body.image_url !== undefined) out.image_url = body.image_url || '';
+  delete out.image_base64;
   return out;
 };
+const svcMenuView = (me) => ({
+  menu: { ...svcMenu(me.key), handle: me.handle },
+  services: svc().services.filter((s) => s.owner === me.key && s.status !== 'removed').slice().reverse().map((s) => svcView(s, me)),
+  settings: svcCatalog().settings,
+});
+const svcPrice = (s, body, opts) => {
+  const { services, selections } = svcBookingServices(s, body, opts);
+  return priceBooking(services, selections, { strict: Boolean(opts?.strict) });
+};
 const nearbyRoutes = [
+  ['GET', '/neighbour/services/templates', (r) => {
+    nbMe(r);
+    const active = new Set(svcActiveCategories().map((c) => c.key));
+    const list = svcCatalog().templates.filter((t) => t.active !== false && active.has(t.category_key) && (!r.query.category || t.category_key === r.query.category));
+    return { templates: list.sort((a, b) => (a.sort || 0) - (b.sort || 0)).map(svcTemplateView) };
+  }],
+  ['POST', '/neighbour/services/from-template', (r) => {
+    const me = nbMe(r);
+    const t = svcCatalog().templates.find((x) => x.id === String(r.body?.template_id) && x.active !== false) || fail(404, 'This template is not available.');
+    const latest = svc().services.find((s) => s.owner === me.key && s.status !== 'removed');
+    const copy = {
+      category: t.category_key, name: t.name, description: t.description, duration_minutes: t.duration_minutes, pricing: t.pricing,
+      option_groups: t.option_groups, add_ons: t.add_ons, quantities: t.quantities, requirements: t.requirements,
+      location: latest?.location, hours: latest?.hours, status: 'draft',
+    };
+    const overrides = Object.fromEntries(Object.entries(r.body || {}).filter(([k]) => !['template_id', 'category'].includes(k)));
+    const s = { ...svcCheck({ ...copy, ...overrides }, { owner: me.key }), id: nextId('nbs'), owner: me.key, template_key: t.key, template_version: t.version || 1, created_at: nowIso() };
+    svc().services.unshift(s);
+    return { service: svcView(s, me) };
+  }],
+  ['GET', '/neighbour/services/menu', (r) => svcMenuView(nbMe(r))],
+  ['PUT', '/neighbour/services/menu', (r) => {
+    const me = nbMe(r);
+    const menu = svcMenu(me.key);
+    const body = r.body || {};
+    if (body.published !== undefined) menu.published = Boolean(body.published);
+    if (body.title !== undefined) menu.title = String(body.title || '').slice(0, 60);
+    if (body.about !== undefined) menu.about = String(body.about || '').slice(0, 300);
+    if (body.buffer_minutes !== undefined) {
+      const n = Number(body.buffer_minutes);
+      if (!Number.isInteger(n) || n < 0 || n > 120 || n % 5) fail(400, 'The break between bookings is 0 to 120 minutes, in steps of 5.');
+      menu.buffer_minutes = n;
+    }
+    if (body.team !== undefined) {
+      if (svcCatalog().settings.teams === false) fail(403, 'Teams are not open right now.', 'TEAMS_CLOSED');
+      menu.team = (body.team || []).slice(0, 20).map((t) => {
+        if (String(t?.name || '').trim().length < 2) fail(400, 'Each team member needs a name.');
+        const known = menu.team.find((x) => x.id === t.id);
+        return { id: known?.id || nextId('tm'), name: String(t.name).trim().slice(0, 40), active: t.active !== false, days: Array.isArray(t.days) ? t.days.map(Number) : [] };
+      });
+    }
+    return svcMenuView(me);
+  }],
+  ['GET', '/neighbour/services/providers/:handle', (r, p) => {
+    const me = nbMe(r);
+    const person = [...nb().people, ...Object.values(nb().profiles)].find((x) => x.handle === String(p.handle).toLowerCase()) || fail(404, 'This provider is not available.');
+    const menu = svcMenu(person.key);
+    if (!menu.published && person.key !== me.key) fail(404, 'This provider is not available.');
+    const sections = [];
+    for (const s of svc().services.filter((x) => x.owner === person.key && x.status === 'active' && (x.category === 'other' || svcActiveCategories().some((c) => c.key === x.category))).slice().reverse()) {
+      const view = svcView(s, me);
+      let section = sections.find((x) => x.label === view.category_label);
+      if (!section) sections.push((section = { key: view.category, label: view.category_label, services: [] }));
+      section.services.push(view);
+    }
+    return {
+      provider: { handle: person.handle, display_name: person.display_name },
+      menu: { title: menu.title, about: menu.about, buffer_minutes: menu.buffer_minutes },
+      team: svcCatalog().settings.teams === false ? [] : menu.team.filter((t) => t.active).map((t) => ({ id: t.id, name: t.name })),
+      sections, settings: svcSwitches(), policy: SVC_POLICY,
+    };
+  }],
+  ['PUT', '/neighbour/services/:id/image', (r, p) => {
+    const me = nbMe(r);
+    const s = svcFind(p.id);
+    if (s.owner !== me.key) fail(404, 'Service not found.');
+    if (r.body?.image_base64) s.image_url = String(r.body.image_base64).startsWith('data:') ? r.body.image_base64 : `data:image/jpeg;base64,${r.body.image_base64}`;
+    else if (r.body?.image_url !== undefined) s.image_url = r.body.image_url || '';
+    else fail(400, 'Choose a photo.');
+    return { service: svcView(s, me) };
+  }],
+  ['POST', '/neighbour/services/:id/price', (r, p) => {
+    const me = nbMe(r);
+    const s = svcFind(p.id);
+    const mine = s.owner === me.key;
+    if (!mine && (s.status !== 'active' || svcHidden(s))) fail(404, 'This service is not available.');
+    const priced = svcPrice(s, r.body || {}, { mineOk: mine });
+    return {
+      items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, discount_rwf: 0, total_rwf: priced.subtotal_rwf, currency: 'RWF',
+      duration_minutes: priced.duration_minutes, buffer_minutes: svcMenu(s.owner).buffer_minutes, price_status: priced.price_status, missing: priced.missing,
+      ready: priced.missing.length === 0 && priced.price_status !== 'quote' && priced.subtotal_rwf >= 100,
+    };
+  }],
   ['GET', '/neighbour/services/categories', (r) => {
     nbMe(r);
-    const active = svc().services.filter((s) => s.status === 'active');
+    const active = svc().services.filter((s) => s.status === 'active' && !svcHidden(s));
     const custom = [...new Set(active.filter((s) => s.category === 'other').map((s) => s.category_name))];
     return {
-      categories: SVC_CATEGORIES.map((c) => ({ ...c, count: active.filter((s) => s.category === c.key).length })),
+      categories: svcActiveCategories().map((c) => {
+        const templates = svcCatalog().templates.filter((t) => t.active !== false && t.category_key === c.key);
+        return { ...svcCategoryView(c, active.filter((s) => s.category === c.key).length), suggestions: templates.map((t) => t.name), templates_count: templates.length };
+      }),
       other_categories: custom.map((name) => ({ key: 'other', name, count: active.filter((s) => s.category_name === name).length })),
+      settings: svcCatalog().settings,
       policy: SVC_POLICY,
     };
   }],
@@ -4421,7 +4608,7 @@ const nearbyRoutes = [
     const me = nbMe(r);
     const q = String(r.query.q || '').toLowerCase();
     const items = svc().services
-      .filter((s) => s.status === 'active')
+      .filter((s) => s.status === 'active' && !svcHidden(s))
       .filter((s) => !r.query.category || s.category === r.query.category)
       .filter((s) => !r.query.category_name || s.category_name.toLowerCase() === String(r.query.category_name).toLowerCase())
       .filter((s) => !q || `${s.name} ${svcLabel(s)} ${s.description} ${s.location.label}`.toLowerCase().includes(q))
@@ -4430,19 +4617,26 @@ const nearbyRoutes = [
   }],
   ['POST', '/neighbour/services', (r) => {
     const me = nbMe(r);
-    const s = { ...svcCheck(r.body || {}), id: nextId('nbs'), owner: me.key, status: 'active', created_at: nowIso() };
+    const cat = svcCatalog();
+    if (cat.settings.custom_services === false) fail(403, 'Add services from the list of services for now.', 'CUSTOM_SERVICES_CLOSED');
+    if (cat.categories.find((c) => c.key === r.body?.category)?.allow_custom === false) fail(403, 'In this category, add services from the list of services.', 'CUSTOM_SERVICES_CLOSED');
+    const s = { status: 'active', ...svcCheck(r.body || {}, { owner: me.key }), id: nextId('nbs'), owner: me.key, review: { status: 'pending', note: '', at: null }, created_at: nowIso() };
     svc().services.unshift(s);
     return { service: svcView(s, me) };
   }],
   ['GET', '/neighbour/services/:id', (r, p) => {
     const me = nbMe(r);
-    return { service: svcView(svcFind(p.id), me), policy: SVC_POLICY };
+    const s = svcFind(p.id);
+    if (s.owner !== me.key && (s.status !== 'active' || svcHidden(s))) fail(404, 'This service is not available.');
+    return { service: svcView(s, me), team: svcTeamFor(s).map((t) => ({ id: t.id, name: t.name })), buffer_minutes: svcMenu(s.owner).buffer_minutes, settings: svcSwitches(), policy: SVC_POLICY };
   }],
   ['PUT', '/neighbour/services/:id', (r, p) => {
     const me = nbMe(r);
     const s = svcFind(p.id);
     if (s.owner !== me.key) fail(404, 'Service not found.');
-    Object.assign(s, svcCheck(r.body || {}, s));
+    const next = svcCheck(r.body || {}, s);
+    if (next.status === 'active' && s.review?.status === 'paused') fail(403, `KitchenLink paused this service${s.review.note ? `: ${s.review.note}` : '.'} Change it and contact support.`, 'SERVICE_PAUSED_BY_ADMIN');
+    Object.assign(s, next);
     return { service: svcView(s, me) };
   }],
   ['DELETE', '/neighbour/services/:id', (r, p) => {
@@ -4454,23 +4648,42 @@ const nearbyRoutes = [
   }],
   ['GET', '/neighbour/services/:id/slots', (r, p) => {
     nbMe(r);
-    const s = svcFind(p.id);
+    const s = svcActive(p.id);
     const today = svcRwanda(Date.now()).date;
     const date = r.query.date || today;
-    return { date, slots: svcSlots(s, date), first_date: today, last_date: svcRwanda(Date.now() + 13 * 86400000).date };
+    const minutes = Number(r.query.duration_minutes) || s.duration_minutes;
+    const member = r.query.team_member_id || null;
+    if (member && !svcTeamFor(s).some((t) => t.id === member)) fail(400, 'Choose someone from the team.');
+    return { date, slots: svcSlots(s, date, { minutes, member }), first_date: today, last_date: svcRwanda(Date.now() + 13 * 86400000).date, duration_minutes: minutes };
   }],
   ['POST', '/neighbour/services/:id/bookings', (r, p) => {
     const me = nbMe(r);
-    const s = svcFind(p.id);
+    const s = svcActive(p.id);
     if (s.owner === me.key) fail(400, 'You cannot book your own service.');
+    // What is booked and its price come from the service's menu, never from the client.
+    const priced = svcPrice(s, r.body || {}, { strict: true });
+    if (priced.price_status === 'quote') fail(409, 'This service is priced by quotation: send your request and the provider will answer with a price.', 'QUOTE_REQUIRED');
+    if (priced.subtotal_rwf < 100) fail(400, 'Choose what you want so the service has a price.');
+    if (priced.duration_minutes > 720) fail(400, 'One booking can last up to 12 hours. Book the rest separately.');
     const startsAt = String(r.body?.starts_at || '');
-    if (!svcSlots(s, svcRwanda(startsAt).date).some((x) => x.starts_at === startsAt)) fail(409, 'This time is no longer free. Choose another time.', 'SLOT_TAKEN');
+    const team = svcTeamFor(s);
+    const wanted = r.body?.team_member_id || null;
+    if (wanted && !team.some((t) => t.id === wanted)) fail(400, 'Choose someone from the team.');
+    const minutes = priced.duration_minutes;
+    const slot = svcSlots(s, svcRwanda(startsAt).date, { minutes, member: wanted }).find((x) => x.starts_at === startsAt);
+    if (!slot) fail(409, 'This time is no longer free. Choose another time.', 'SLOT_TAKEN');
     if (!r.body?.phone) fail(400, 'Enter the mobile money number to pay with.');
+    const memberId = team.length ? wanted || slot.team_member_ids[0] : '';
+    const member = team.find((t) => t.id === memberId) || null;
+    const endsAt = new Date(Date.parse(startsAt) + minutes * 60000);
+    const { services } = svcBookingServices(s, r.body || {});
     const b = {
-      id: nextId('nbb'), reference: `SV-${String(Date.now()).slice(-6)}`, listing_id: s.id, owner: s.owner, customer: me.key, name: s.name, category_label: svcLabel(s),
-      location_label: s.location.label, price_rwf: s.price_rwf, duration_minutes: s.duration_minutes, starts_at: startsAt,
-      ends_at: new Date(Date.parse(startsAt) + s.duration_minutes * 60000).toISOString(), note: String(r.body.note || ''),
-      status: 'confirmed', payment_status: 'paid', paid_rwf: s.price_rwf, code: String(1000 + Math.floor(Math.random() * 9000)), created_at: nowIso(),
+      id: nextId('nbb'), reference: `SV-${String(Date.now()).slice(-6)}`, listing_id: s.id, owner: s.owner, customer: me.key, name: services.map((x) => x.name).join(' + '), category_label: svcLabel(s),
+      location_label: s.location.label, items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: priced.subtotal_rwf, price_status: priced.price_status,
+      price_rwf: priced.subtotal_rwf, duration_minutes: minutes, starts_at: startsAt, ends_at: endsAt.toISOString(),
+      block_end: new Date(endsAt.getTime() + (svcMenu(s.owner).buffer_minutes || 0) * 60000).toISOString(),
+      team_member: member ? { id: member.id, name: member.name } : null, slot_member: memberId, note: String(r.body.note || ''),
+      status: 'confirmed', payment_status: 'paid', paid_rwf: priced.subtotal_rwf, code: String(1000 + Math.floor(Math.random() * 9000)), created_at: nowIso(),
     };
     svc().serviceBookings.unshift(b);
     return { booking: svcBookingView(b, me), payment: { payment_status: 'paid' } };
@@ -4513,6 +4726,90 @@ const nearbyRoutes = [
     b.status = 'completed';
     svcCredit(b, b.paid_rwf);
     return { booking: svcBookingView(b, me) };
+  }],
+  ['GET', '/admin/neighbour/service-catalog', (r) => {
+    admin(r);
+    const cat = svcCatalog();
+    return { categories: cat.categories.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)).map((c) => svcCategoryView(c)), templates: cat.templates.map(svcTemplateView), settings: cat.settings, pricing_models: SVC_MODELS };
+  }],
+  ['POST', '/admin/neighbour/service-categories', (r) => {
+    admin(r);
+    const b = r.body || {};
+    if (!/^[a-z][a-z0-9_]{1,39}$/.test(String(b.key || ''))) fail(400, 'Give the category a short key: small letters, numbers and _ (for example tailoring).');
+    if (b.key === 'other' || svcCatalog().categories.some((c) => c.key === b.key)) fail(409, 'A category with this key already exists.', 'CATEGORY_EXISTS');
+    if (String(b.name || '').trim().length < 2) fail(400, 'Name the category.');
+    const c = { key: b.key, name: String(b.name).trim(), icon: b.icon || '', description: b.description || '', sort: Number(b.sort) || 100, active: b.active !== false, allow_custom: b.allow_custom !== false, pricing_models: (b.pricing_models || []).filter((m) => SVC_MODELS.includes(m)) };
+    svcCatalog().categories.push(c);
+    return { category: svcCategoryView(c) };
+  }],
+  ['PUT', '/admin/neighbour/service-categories/:key', (r, p) => {
+    admin(r);
+    const c = svcCatalog().categories.find((x) => x.key === p.key) || fail(404, 'Category not found.');
+    const b = r.body || {};
+    if (b.name !== undefined && String(b.name).trim().length < 2) fail(400, 'Name the category.');
+    for (const k of ['name', 'icon', 'description', 'sort', 'active', 'allow_custom']) if (b[k] !== undefined) c[k] = k === 'sort' ? Number(b[k]) || 0 : b[k];
+    if (b.pricing_models !== undefined) {
+      const models = b.pricing_models.filter((m) => SVC_MODELS.includes(m));
+      if (!models.length) fail(400, 'Allow at least one way of pricing.');
+      c.pricing_models = models;
+    }
+    return { category: svcCategoryView(c) };
+  }],
+  ['POST', '/admin/neighbour/service-templates', (r) => {
+    admin(r);
+    const b = r.body || {};
+    if (!svcCatalog().categories.some((c) => c.key === b.category)) fail(400, 'Choose a category.');
+    if (String(b.name || '').trim().length < 2) fail(400, 'Give the service a name.');
+    const config = parseServiceConfig(b, null);
+    const t = {
+      option_groups: [], add_ons: [], quantities: [], requirements: [], ...config,
+      id: nextId('svt'), key: `${b.category}.${String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`, category_key: b.category,
+      name: String(b.name).trim(), description: b.description || '', duration_minutes: config.pricing?.model === 'DURATION' ? Math.min(...config.pricing.durations.map((d) => d.minutes)) : Number(b.duration_minutes) || 30,
+      sort: Number(b.sort) || 100, active: b.active !== false, version: 1,
+    };
+    const base = t.key.slice(0, 50);
+    for (let i = 2; svcCatalog().templates.some((x) => x.key === t.key); i += 1) t.key = `${base}_${i}`;
+    svcCatalog().templates.push(t);
+    return { template: svcTemplateView(t) };
+  }],
+  ['PUT', '/admin/neighbour/service-templates/:id', (r, p) => {
+    admin(r);
+    const t = svcCatalog().templates.find((x) => x.id === p.id) || fail(404, 'Template not found.');
+    const b = r.body || {};
+    const config = parseServiceConfig(b, t);
+    const changed = ['pricing', 'option_groups', 'add_ons', 'quantities', 'requirements', 'duration_minutes', 'name'].some((k) => b[k] !== undefined);
+    Object.assign(t, config);
+    for (const k of ['name', 'description', 'sort', 'active']) if (b[k] !== undefined) t[k] = b[k];
+    if (b.category !== undefined) t.category_key = b.category;
+    if (b.duration_minutes !== undefined) t.duration_minutes = Number(b.duration_minutes) || t.duration_minutes;
+    if (t.pricing?.model === 'DURATION') t.duration_minutes = Math.min(...t.pricing.durations.map((d) => d.minutes));
+    if (changed) t.version = (t.version || 1) + 1;
+    return { template: svcTemplateView(t) };
+  }],
+  ['PUT', '/admin/neighbour/service-settings', (r) => {
+    admin(r);
+    const s = svcCatalog().settings;
+    for (const k of ['custom_services', 'quotations', 'multi_service', 'teams']) if (r.body?.[k] !== undefined) s[k] = Boolean(r.body[k]);
+    return { settings: s };
+  }],
+  ['GET', '/admin/neighbour/custom-services', (r) => {
+    admin(r);
+    const items = svc().services
+      .filter((s) => s.status !== 'removed' && !s.template_key)
+      .filter((s) => !r.query.review || (s.review?.status || 'pending') === r.query.review)
+      .map((s) => ({ ...svcView(s, null), review: { status: s.review?.status || 'pending', note: s.review?.note || '', at: s.review?.at || null } }));
+    return { services: items, meta: { page: 1, limit: 50, total: items.length } };
+  }],
+  ['POST', '/admin/neighbour/custom-services/:id/review', (r, p) => {
+    admin(r);
+    const s = svcFind(p.id);
+    const decision = r.body?.decision;
+    if (!['keep', 'pause'].includes(decision)) fail(400, 'Choose keep or pause.');
+    const note = String(r.body?.note || '').trim();
+    if (decision === 'pause' && note.length < 3) fail(400, 'Say why the service is paused: the provider sees it.');
+    s.review = { status: decision === 'keep' ? 'kept' : 'paused', note: decision === 'pause' ? note : '', at: nowIso() };
+    if (decision === 'pause' && s.status === 'active') s.status = 'paused';
+    return { service: { ...svcView(s, null), review: s.review } };
   }],
   ['GET', '/admin/neighbour/service-bookings', (r) => {
     admin(r);

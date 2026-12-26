@@ -4,6 +4,38 @@
  * (permission keys like orders:read, service names, web addresses) stay as they are.
  */
 export const adminPhrases = {
+  // Nearby services catalogue (categories, default services, review, switches).
+  "Service categories": "Ibyiciro bya serivisi",
+  "What providers list their services under. Switching a category off hides it and its services.": "Aho abatanga serivisi bashyira serivisi zabo. Kuzimya icyiciro bigihisha hamwe na serivisi zacyo.",
+  "Add a category": "Ongeraho icyiciro",
+  "Key": "Urufunguzo",
+  "Ways of pricing allowed": "Uburyo bwo kugena ibiciro bwemewe",
+  "Every way of pricing": "Uburyo bwose bwo kugena ibiciro",
+  "Providers may add their own services": "Abatanga serivisi bashobora kongeraho izabo bwite",
+  "Default services only": "Serivisi zisanzweho gusa",
+  "Default services": "Serivisi zisanzweho",
+  "What providers start from when they add a service. Changing one never changes the services providers already added.": "Aho abatanga serivisi bahera bongeraho serivisi. Guhindura imwe ntibihindura serivisi bamaze kongeraho.",
+  "Add a default service": "Ongeraho serivisi isanzweho",
+  "No default services here yet": "Nta serivisi zisanzweho zirahari",
+  "What providers can use": "Ibyo abatanga serivisi bashobora gukoresha",
+  "Switches for every provider of nearby services.": "Utubuto tureba abatanga serivisi bose bo hafi.",
+  "Off: providers add services from the default list only.": "Bizimije: abatanga serivisi bongeramo serivisi zo ku rutonde gusa.",
+  "Quotations": "Ibiciro bitangwa nyuma yo gusobanura",
+  "Off: providers cannot price a service by quotation.": "Bizimije: abatanga serivisi ntibashobora kugena igiciro nyuma yo gusobanurirwa.",
+  "Several services in one booking": "Serivisi nyinshi mu gufatisha kumwe",
+  "Off: customers book one service at a time.": "Bizimije: abakiriya bafata serivisi imwe imwe.",
+  "Teams": "Amatsinda",
+  "Off: providers cannot add team members, and customers cannot choose who serves them.": "Bizimije: abatanga serivisi ntibashobora kongeraho abagize itsinda, n'abakiriya ntibahitamo ubakorera.",
+  "Only the owner can change these.": "Nyir'urubuga wenyine ni we ushobora kubihindura.",
+  "Services providers made": "Serivisi abatanga serivisi bikoreye",
+  "To review": "Izo gusuzuma",
+  "Kept": "Zemejwe",
+  "Keep": "Emeza",
+  "Pause it": "Yihagarike",
+  "Why? The provider sees this.": "Kubera iki? Utanga serivisi arabibona.",
+  "Nearby services": "Serivisi zo hafi",
+  "Categories": "Ibyiciro",
+  "Services to review": "Serivisi zo gusuzuma",
   // Hosts & events.
   'Owed to hosts': 'Ibyo abahuza bagomba kwishyurwa',
   'Paid in by businesses': 'Byishyuwe n’ubucuruzi',
@@ -786,6 +818,8 @@ export const adminPhrases = {
 
 /** Admin phrases with a number or a name inside. */
 export const adminPatterns = [
+  // Nearby services catalogue.
+  [/^Pause (.+)$/, (m) => `Hagarika ${m[1]}`],
   [/^Fields of (.+)$/, (m) => `Ibisabwa muri ${m[1]}`],
   [/^(\d+) products$/, (m) => `Ibicuruzwa ${m[1]}`],
   [/^Version (\d+)\. (.+)$/, (m) => `Verisiyo ${m[1]}. Ibisabwa byanditseho "biva ku cyiciro kibikubiye" bituruka ku byiciro biri hejuru; kubihindura hano bihindura gusa iki cyiciro n’ibikirimo.`],

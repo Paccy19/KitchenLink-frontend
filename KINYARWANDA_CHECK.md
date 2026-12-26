@@ -5716,3 +5716,115 @@ Categories, filters and product options for customers; the product form for shop
 | Ask the shop for more | Saba iduka ibindi |  |
 | Message to the shop | Ubutumwa ku iduka |  |
 | Message to the shop (optional) | Ubutumwa ku iduka (si ngombwa) |  |
+
+## Nearby service menus (added December 2026)
+
+Customer and provider wording is in src/i18n/rw.js, the admin catalogue in src/i18n/rw-admin.js. Patterns: "Takes about …", "Book and pay …", "Paused by KitchenLink: …", "From RWF …", "Quotation (from RWF …)", "Price per … (RWF)", "Answer n", "Pause …".
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| The package includes | Iyi pake irimo |  |
+| How long | Igihe bimara |  |
+| This is a starting price. If the job turns out bigger, the provider asks you before changing it. | Iki ni igiciro cyo gutangiriraho. Niba akazi kabaye kanini, utanga serivisi azakubaza mbere yo guhindura igiciro. |  |
+| Estimated total | Igiteranyo kigereranyijwe |  |
+| Tell us about the job | Tubwire iby'akazi |  |
+| This service is priced by quotation. Message the provider with your answers above and they will send you a price. | Iyi serivisi igenerwa igiciro nyuma yo kuyisobanura. Andikira utanga serivisi ukoresheje ibisubizo biri hejuru, akoherereze igiciro. |  |
+| Who would you like? | Ni nde wifuza? |  |
+| With: | Na: |  |
+| Anyone | Uwo ari we wese |  |
+| Answer | Igisubizo |  |
+| No extra time | Nta gihe cyiyongera |  |
+| My service menu | Urutonde rwa serivisi zanjye |  |
+| Customers can see and book your services. | Abakiriya babona serivisi zawe kandi bashobora kuzifata. |  |
+| Hidden: customers cannot see your services. | Byahishwe: abakiriya ntibabona serivisi zawe. |  |
+| Name, break between bookings and team | Izina, ikiruhuko hagati y'amasaha yafashwe n'itsinda |  |
+| Break after each booking | Ikiruhuko nyuma ya buri gufatisha |  |
+| No break | Nta kiruhuko |  |
+| With a team, customers can choose who serves them and two people can be booked at the same time. | Ufite itsinda, abakiriya bahitamo ubakorera, kandi abantu babiri bashobora gufatirwa igihe kimwe. |  |
+| Team member | Umwe mu itsinda |  |
+| Remove from the team | Kura mu itsinda |  |
+| Your services, with your own prices. | Serivisi zawe, n'ibiciro byawe. |  |
+| Add from the list | Ongeramo uhereye ku rutonde |  |
+| Add your own | Ongeraho iyawe |  |
+| Add your own service | Ongeraho serivisi yawe |  |
+| You have not added a service yet. Start from the list: prices and choices are ready for you to change. | Ntaraongeraho serivisi. Hera ku rutonde: ibiciro n'amahitamo biriteguye, ukabihindura uko ubishaka. |  |
+| Adding your own services is closed right now: add from the list. | Kongeraho serivisi zawe bwite byafunzwe ubu: ongeramo uhereye ku rutonde. |  |
+| Save as draft | Bika nk'umushinga |  |
+| Draft | Umushinga |  |
+| This photo could not be used. | Iyi foto ntiyashobotse gukoreshwa. |  |
+| How is it priced? | Igiciro kigenwa gute? |  |
+| One fixed price | Igiciro kimwe kidahinduka |  |
+| Price depends on choices | Igiciro giterwa n'amahitamo |  |
+| Price per kg, item, room… | Igiciro kuri kg, ikintu, icyumba… |  |
+| Price depends on how long | Igiciro giterwa n'igihe bimara |  |
+| Starting price, extras added | Igiciro cyo gutangiriraho, hiyongeraho ibindi |  |
+| By quotation | Igiciro gitangwa nyuma yo gusobanura |  |
+| Sold per | Bigurishwa kuri |  |
+| Lengths and their prices | Ibihe n'ibiciro byabyo |  |
+| Remove this length | Kuraho iki gihe |  |
+| What the package includes | Ibiri muri pake |  |
+| Choice name | Izina ry'ihitamo |  |
+| Must choose | Agomba guhitamo |  |
+| Can pick several | Ashobora guhitamo byinshi |  |
+| Vehicle type, style, length… the customer picks | Ubwoko bw'imodoka, imisokoreze, uburebure… umukiriya ahitamo |  |
+| Remove this choice | Kuraho iri hitamo |  |
+| Option | Ihitamo |  |
+| Remove this option | Kuraho iri hitamo |  |
+| Fewest | Bike cyane |  |
+| Most | Byinshi cyane |  |
+| Extras | Ibyongerwaho |  |
+| Optional things customers can add | Ibyo abakiriya bashobora kongeraho babishaka |  |
+| Extra | Icyongerwaho |  |
+| Extra time | Igihe cyiyongera |  |
+| Remove this extra | Kuraho iki cyongerwaho |  |
+| Counted items | Ibintu bibarwa |  |
+| Bedrooms, shirts, suits… priced each | Ibyumba, amashati, amakositimu… buri kimwe gifite igiciro |  |
+| Item | Ikintu |  |
+| Included free | Birimo ku buntu |  |
+| Remove this item | Kuraho iki kintu |  |
+| Questions before booking | Ibibazo mbere yo gufatisha |  |
+| Question | Ikibazo |  |
+| Answer type | Ubwoko bw'igisubizo |  |
+| Text | Inyandiko |  |
+| Number | Umubare |  |
+| Choose one | Hitamo kimwe |  |
+| Yes or no | Yego cyangwa oya |  |
+| Remove this question | Kuraho iki kibazo |  |
+| What you need to know to price the job | Ibyo ukeneye kumenya kugira ngo ugene igiciro cy'akazi |  |
+| Address, sizes, anything you need to know | Aderesi, ingano, ikindi cyose ukeneye kumenya |  |
+| Service categories | Ibyiciro bya serivisi |  |
+| What providers list their services under. Switching a category off hides it and its services. | Aho abatanga serivisi bashyira serivisi zabo. Kuzimya icyiciro bigihisha hamwe na serivisi zacyo. |  |
+| Add a category | Ongeraho icyiciro |  |
+| Key | Urufunguzo |  |
+| Ways of pricing allowed | Uburyo bwo kugena ibiciro bwemewe |  |
+| Every way of pricing | Uburyo bwose bwo kugena ibiciro |  |
+| Providers may add their own services | Abatanga serivisi bashobora kongeraho izabo bwite |  |
+| Default services only | Serivisi zisanzweho gusa |  |
+| Default services | Serivisi zisanzweho |  |
+| What providers start from when they add a service. Changing one never changes the services providers already added. | Aho abatanga serivisi bahera bongeraho serivisi. Guhindura imwe ntibihindura serivisi bamaze kongeraho. |  |
+| Add a default service | Ongeraho serivisi isanzweho |  |
+| No default services here yet | Nta serivisi zisanzweho zirahari |  |
+| What providers can use | Ibyo abatanga serivisi bashobora gukoresha |  |
+| Switches for every provider of nearby services. | Utubuto tureba abatanga serivisi bose bo hafi. |  |
+| Off: providers add services from the default list only. | Bizimije: abatanga serivisi bongeramo serivisi zo ku rutonde gusa. |  |
+| Quotations | Ibiciro bitangwa nyuma yo gusobanura |  |
+| Off: providers cannot price a service by quotation. | Bizimije: abatanga serivisi ntibashobora kugena igiciro nyuma yo gusobanurirwa. |  |
+| Several services in one booking | Serivisi nyinshi mu gufatisha kumwe |  |
+| Off: customers book one service at a time. | Bizimije: abakiriya bafata serivisi imwe imwe. |  |
+| Teams | Amatsinda |  |
+| Off: providers cannot add team members, and customers cannot choose who serves them. | Bizimije: abatanga serivisi ntibashobora kongeraho abagize itsinda, n'abakiriya ntibahitamo ubakorera. |  |
+| Only the owner can change these. | Nyir'urubuga wenyine ni we ushobora kubihindura. |  |
+| Services providers made | Serivisi abatanga serivisi bikoreye |  |
+| To review | Izo gusuzuma |  |
+| Kept | Zemejwe |  |
+| Keep | Emeza |  |
+| Pause it | Yihagarike |  |
+| Why? The provider sees this. | Kubera iki? Utanga serivisi arabibona. |  |
+| Nearby services | Serivisi zo hafi |  |
+| Categories | Ibyiciro |  |
+| Services to review | Serivisi zo gusuzuma |  |
+| The times show once the price is worked out. | Amasaha agaragara igiciro kimaze kubarwa. |  |
+| Too many price checks. Wait a moment and try again. | Wabajije ibiciro inshuro nyinshi. Tegereza gato wongere ugerageze. |  |
+| (choose one) | (hitamo kimwe) |  |
+| (optional) | (si ngombwa) |  |
+| Extras (optional) | Ibyongerwaho (si ngombwa) |  |

@@ -109,6 +109,7 @@ const AdminDeliveriesPage = lazy(() => import('./pages/admin/AdminDeliveriesPage
 const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
 const AdminPayoutsPage = lazy(() => import('./pages/admin/AdminPayoutsPage'));
 const AdminNeighbourServicesPage = lazy(() => import('./pages/admin/AdminNeighbourServicesPage'));
+const AdminServiceCatalogPage = lazy(() => import('./pages/admin/AdminServiceCatalogPage'));
 const AdminPlatformWalletPage = lazy(() => import('./pages/admin/AdminPlatformWalletPage'));
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
 const AdminMarketplaceCatalogPage = lazy(() => import('./pages/admin/AdminMarketplaceCatalogPage'));
@@ -266,6 +267,12 @@ export default function App() {
                   'categories': <AdminMarketplaceCatalogPage tab="categories" />,
                   'attributes': <AdminMarketplaceCatalogPage tab="attributes" />,
                   'requests': <AdminMarketplaceCatalogPage tab="requests" />,
+                })} />} />
+                <Route path="nearby-services/:tab?" element={<TabbedAdminPage base="nearby-services" tabs={adminTabs('nearby-services', {
+                  'categories': <AdminServiceCatalogPage tab="categories" />,
+                  'templates': <AdminServiceCatalogPage tab="templates" />,
+                  'custom': <AdminServiceCatalogPage tab="custom" />,
+                  'switches': <AdminServiceCatalogPage tab="switches" />,
                 })} />} />
                 <Route path="support/:tab?" element={<TabbedAdminPage base="support" tabs={adminTabs('support', {
                   'requests': <AdminComplaintsPage />,

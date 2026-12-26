@@ -48,7 +48,17 @@ export const neighbourApi = {
   createService: (body) => send('POST', '/neighbour/services', body),
   updateService: (id, body) => send('PUT', `/neighbour/services/${encodeURIComponent(id)}`, body),
   deleteService: (id) => send('DELETE', `/neighbour/services/${encodeURIComponent(id)}`),
-  serviceSlots: (id, date) => get(`/neighbour/services/${encodeURIComponent(id)}/slots`, { date }),
+  // `extra`: { duration_minutes, team_member_id } from the live price (several services, extras, who serves).
+  serviceSlots: (id, date, extra = {}) => get(`/neighbour/services/${encodeURIComponent(id)}/slots`, { date, ...extra }),
+  // Service menus: templates, the provider's menu, a provider's public menu, the live price.
+  serviceTemplates: (category) => get('/neighbour/services/templates', category ? { category } : undefined),
+  addServiceTemplate: (body) => send('POST', '/neighbour/services/from-template', body),
+  myServiceMenu: () => get('/neighbour/services/menu'),
+  updateServiceMenu: (body) => send('PUT', '/neighbour/services/menu', body),
+  providerServiceMenu: (handle) => get(`/neighbour/services/providers/${encodeURIComponent(handle)}`),
+  setServiceImage: (id, body) => send('PUT', `/neighbour/services/${encodeURIComponent(id)}/image`, body),
+  /** What the server charges for a selection: `{ selection, more_services }`. Nothing is saved. */
+  priceService: (id, body) => send('POST', `/neighbour/services/${encodeURIComponent(id)}/price`, body),
   bookService: (id, body) => send('POST', `/neighbour/services/${encodeURIComponent(id)}/bookings`, body),
   bookings: (params) => get('/neighbour/bookings', params),
   booking: (id) => get(`/neighbour/bookings/${encodeURIComponent(id)}`),

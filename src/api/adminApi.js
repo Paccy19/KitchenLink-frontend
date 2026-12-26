@@ -160,6 +160,15 @@ export const adminApi = {
   liftNeighbourRestriction: (id) => adminRequest(`/admin/neighbour/reports/${encodeURIComponent(id)}/lift-restriction`, { method: 'POST', body: {} }),
   // My Neighbour nearby services: bookings, and provider payouts (sent with a reference).
   serviceBookings: (params) => adminRequest(`/admin/neighbour/service-bookings${qs(params)}`),
+  // Nearby service menus: the catalogue (categories, default services, switches) and custom services.
+  serviceCatalog: () => adminRequest('/admin/neighbour/service-catalog'),
+  createServiceCategory: (body) => adminRequest('/admin/neighbour/service-categories', { method: 'POST', body }),
+  updateServiceCategory: (key, body) => adminRequest(`/admin/neighbour/service-categories/${encodeURIComponent(key)}`, { method: 'PUT', body }),
+  createServiceTemplate: (body) => adminRequest('/admin/neighbour/service-templates', { method: 'POST', body }),
+  updateServiceTemplate: (id, body) => adminRequest(`/admin/neighbour/service-templates/${encodeURIComponent(id)}`, { method: 'PUT', body }),
+  updateServiceSettings: (body) => adminRequest('/admin/neighbour/service-settings', { method: 'PUT', body }),
+  customServices: (params) => adminRequest(`/admin/neighbour/custom-services${qs(params)}`),
+  reviewCustomService: (id, body) => adminRequest(`/admin/neighbour/custom-services/${encodeURIComponent(id)}/review`, { method: 'POST', body }),
   servicePayouts: (params) => adminRequest(`/admin/neighbour/service-payouts${qs(params)}`),
   completeServicePayout: (id, reference) => adminRequest(`/admin/neighbour/service-payouts/${encodeURIComponent(id)}/complete`, { method: 'POST', body: { reference } }),
   failServicePayout: (id, reason) => adminRequest(`/admin/neighbour/service-payouts/${encodeURIComponent(id)}/fail`, { method: 'POST', body: { reason } }),

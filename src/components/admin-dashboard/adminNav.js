@@ -15,6 +15,7 @@ import {
   Puzzle,
   Handshake,
   Crown,
+  Scissors,
 } from 'lucide-react';
 
 /**
@@ -22,6 +23,12 @@ import {
  * App.jsx shows them as tabs over the page; the sidebar lists them in a dropdown.
  */
 export const ADMIN_TABS = {
+  'nearby-services': [
+    { key: 'categories', label: 'Categories', permission: 'neighbour:read' },
+    { key: 'templates', label: 'Default services', permission: 'neighbour:read' },
+    { key: 'custom', label: 'Services to review', permission: 'neighbour:read' },
+    { key: 'switches', label: 'What providers can use', permission: 'neighbour:read' },
+  ],
   deliveries: [
     { key: 'live', label: 'Live deliveries', permission: 'deliveries:read' },
     { key: 'big-events', label: 'Big events', permission: 'deliveries:read' },
@@ -102,6 +109,8 @@ export const ADMIN_SECTIONS = [
       { to: '/admin-dashboard/kitchen-setup', label: 'Kitchen setup', icon: Puzzle, anyOf: ['categories:read', 'vendors:read'], ...tabbed('kitchen-setup') },
       // MARKETPLACE: the global product categories, attributes and shops' requests (tabs).
       { to: '/admin-dashboard/marketplace', label: 'Marketplace catalogue', icon: ListTree, permission: 'categories:read', ...tabbed('marketplace') },
+      // MY NEIGHBOUR: nearby service categories, default services, custom services to review, switches (tabs).
+      { to: '/admin-dashboard/nearby-services', label: 'Nearby services', icon: Scissors, permission: 'neighbour:read', ...tabbed('nearby-services') },
     ],
   },
   {

@@ -28,6 +28,8 @@ import { neighbourApi, neighbourToken } from '../api/neighbourApi';
 import { useAuth } from '../context/AuthContext';
 import { useLocation as useUserLocation } from '../context/LocationContext';
 import KitchenLocationFields from '../components/vendor-dashboard/KitchenLocationFields';
+import { ServiceChoices, PriceSummary, ServiceConfigEditor, configBody, itemLines, MODEL_LABEL } from '../components/neighbour/ServiceMenuParts';
+import { shrinkImage } from '../utils/shrinkImage';
 
 /**
  * MY NEIGHBOUR → NEARBY SERVICES. People book a barber, a salon, laundry, a
@@ -233,13 +235,17 @@ function ServiceCard({ service: s, onOpen, children }) {
   const Icon = CATEGORY_ICON[s.category] || Wrench;
   return (
     <li className="rounded-2xl border border-stone-200 bg-white p-3 flex gap-3">
-      <div className="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0"><Icon className="w-5 h-5 text-[#8a5332]" /></div>
+      {s.image_url ? (
+        <img src={s.image_url} alt="" className="w-14 h-14 rounded-xl object-cover flex-shrink-0 bg-stone-100" loading="lazy" />
+      ) : (
+        <div className="w-14 h-14 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0"><Icon className="w-5 h-5 text-[#8a5332]" /></div>
+      )}
       <div className="flex-1 min-w-0">
         <button type="button" onClick={onOpen} className="text-left w-full">
           <p className="font-bold text-gray-900 truncate" data-no-translate>{s.name}</p>
           <p className="text-xs text-stone-500 truncate"><span data-no-translate={s.category === 'other' ? '' : undefined}>{s.category_label}</span>{s.provider ? <> · <span data-no-translate>{s.provider.display_name}</span></> : null}</p>
           <p className="mt-1 text-xs text-stone-600 flex flex-wrap gap-x-3 gap-y-0.5">
-            <span className="font-bold text-[#542813]">{rwf(s.price_rwf)}</span>
+            <span className="font-bold text-[#542813]">{s.price_label || rwf(s.price_rwf)}</span>
             <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{durationText(s.duration_minutes)}</span>
             <span className="inline-flex items-center gap-1 min-w-0"><MapPin className="w-3 h-3 flex-shrink-0" /><span className="truncate" data-no-translate>{s.location.label}</span>{s.distance_km != null && <span>· {s.distance_km} km</span>}</span>
           </p>
@@ -258,6 +264,16 @@ const nextDates = (days) => {
   return out;
 };
 
+/** Waits `ms` after the last change before using a value (the live price). */
+function useSettled(value, ms = 300) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
 function ServiceSheet({ id, onClose, onBooked }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -265,24 +281,50 @@ function ServiceSheet({ id, onClose, onBooked }) {
   const detail = useQuery({ queryKey: ['neighbour', 'service', id], queryFn: () => neighbourApi.service(id) });
   const service = detail.data?.service;
   const policy = detail.data?.policy;
+  const team = detail.data?.team || [];
+  const settings = detail.data?.settings || {};
+  const quotation = service?.pricing?.model === 'QUOTATION';
   const dates = useMemo(() => nextDates(policy?.booking_days_ahead || 14), [policy?.booking_days_ahead]);
   const openDays = new Set((service?.hours || []).map((h) => h.day));
   const [date, setDate] = useState('');
   const firstOpen = dates.find((d) => openDays.has(d.day))?.date || dates[0]?.date;
   const day = date || firstOpen;
+  const [selection, setSelection] = useState({});
+  const [more, setMore] = useState([]); // other services of the same provider: [{ service, selection }]
+  const [member, setMember] = useState('');
+  const body = useMemo(() => ({ selection, more_services: more.map((m) => ({ service_id: m.service.id, selection: m.selection })) }), [selection, more]);
+  const settledBody = useSettled(JSON.stringify(body));
+  const price = useQuery({
+    queryKey: ['neighbour', 'service-price', id, settledBody],
+    queryFn: () => neighbourApi.priceService(id, JSON.parse(settledBody)),
+    enabled: Boolean(service && !service.is_mine),
+    placeholderData: (previous) => previous,
+  });
+  // No times from a stale length: when the preview fails, wait for a good one.
+  const minutes = price.isError ? null : price.data?.duration_minutes || service?.duration_minutes;
   const slots = useQuery({
-    queryKey: ['neighbour', 'service-slots', id, day],
-    queryFn: () => neighbourApi.serviceSlots(id, day),
-    enabled: Boolean(service && day && !service.is_mine),
+    queryKey: ['neighbour', 'service-slots', id, day, minutes, member],
+    queryFn: () => neighbourApi.serviceSlots(id, day, { duration_minutes: minutes, team_member_id: member || undefined }),
+    enabled: Boolean(service && day && !service.is_mine && minutes && !quotation),
     refetchInterval: 60000,
   });
+  const providerMenu = useQuery({
+    queryKey: ['neighbour', 'provider-menu', service?.provider?.handle],
+    queryFn: () => neighbourApi.providerServiceMenu(service.provider.handle),
+    enabled: Boolean(service?.provider?.handle && !service.is_mine && settings.multi_service !== false && !quotation),
+    staleTime: 60000,
+  });
+  const others = (providerMenu.data?.sections || []).flatMap((x) => x.services).filter((x) => x.id !== id && x.pricing?.model !== 'QUOTATION' && !more.some((m) => m.service.id === x.id));
+  const [adding, setAdding] = useState(false);
   const [slot, setSlot] = useState('');
   const [phone, setPhone] = useState(user?.phone || '');
   const [note, setNote] = useState('');
-  const [more, setMore] = useState(false);
+  const [details, setDetails] = useState(false);
   const [error, setError] = useState('');
+  // A change to what is chosen can change how long it takes: pick the time again.
+  useEffect(() => { setSlot(''); }, [minutes, member]);
   const book = useMutation({
-    mutationFn: () => neighbourApi.bookService(id, { starts_at: slot, phone, note: note || undefined }),
+    mutationFn: () => neighbourApi.bookService(id, { ...body, starts_at: slot, phone, note: note || undefined, team_member_id: member || undefined }),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['neighbour', 'bookings'] });
       onBooked(data.booking.id);
@@ -297,13 +339,15 @@ function ServiceSheet({ id, onClose, onBooked }) {
     onSuccess: (data) => navigate(`/neighbour?c=${data.conversation.id}`),
     onError: (err) => setError(err.message),
   });
+  const ready = price.data?.ready && !price.isFetching;
   return (
     <Sheet title={service?.name || 'Service'} onClose={onClose}>
       {detail.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : detail.error ? <p className="text-sm text-red-600">{detail.error.message}</p> : (
         <div className="space-y-4">
+          {service.image_url && <img src={service.image_url} alt="" className="w-full max-h-56 object-cover rounded-2xl bg-stone-100" />}
           <div className="text-sm text-stone-700 space-y-1">
             <p className="text-xs text-stone-500">{service.category_label}{service.provider ? <> · <span data-no-translate>{service.provider.display_name}</span></> : null}</p>
-            <p className="text-lg font-black text-[#542813]">{rwf(service.price_rwf)} <span className="text-xs font-semibold text-stone-500">· {durationText(service.duration_minutes)}</span></p>
+            <p className="text-lg font-black text-[#542813]">{service.price_label || rwf(service.price_rwf)} <span className="text-xs font-semibold text-stone-500">· {durationText(service.duration_minutes)}</span></p>
             <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span data-no-translate>{service.location.label}</span></p>
             <p className="flex items-start gap-1.5"><Clock className="w-4 h-4 mt-0.5 flex-shrink-0 text-stone-400" /><span>{hoursText(service.hours)}</span></p>
             {service.description && <p className="text-stone-600" data-no-translate>{service.description}</p>}
@@ -313,8 +357,50 @@ function ServiceSheet({ id, onClose, onBooked }) {
           )}
           {service.is_mine ? (
             <p className="text-sm text-stone-500">This is your service. People book it here.</p>
+          ) : quotation ? (
+            <div className="space-y-3">
+              <ServiceChoices service={service} value={selection} onChange={setSelection} />
+              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">This service is priced by quotation. Message the provider with your answers above and they will send you a price.</p>
+            </div>
           ) : (
             <>
+              <ServiceChoices service={service} value={selection} onChange={setSelection} />
+              {more.map((m, i) => (
+                <div key={m.service.id} className="rounded-2xl border border-stone-200 p-3 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-bold text-gray-900" data-no-translate>{m.service.name}</p>
+                    <button type="button" onClick={() => setMore(more.filter((_, j) => j !== i))} className="text-xs font-bold text-red-600">Remove</button>
+                  </div>
+                  <ServiceChoices service={m.service} value={m.selection} onChange={(sel) => setMore(more.map((x, j) => (j === i ? { ...x, selection: sel } : x)))} />
+                </div>
+              ))}
+              {others.length > 0 && more.length < 4 && (
+                <div>
+                  <button type="button" onClick={() => setAdding(!adding)} className="text-xs font-bold text-[#542813]">{adding ? 'Close' : '+ Add another service from this provider'}</button>
+                  {adding && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {others.map((o) => (
+                        <button key={o.id} type="button" onClick={() => { setMore([...more, { service: o, selection: {} }]); setAdding(false); }} className="px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs font-bold text-left">
+                          <span className="block" data-no-translate>{o.name}</span>
+                          <span className="block font-semibold text-stone-500">{o.price_label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {team.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold text-stone-700 mb-1.5">Who would you like?</p>
+                  <div className="flex flex-wrap gap-1.5" role="radiogroup">
+                    {[{ id: '', name: 'Anyone' }, ...team].map((t) => (
+                      <button key={t.id || 'any'} type="button" role="radio" aria-checked={member === t.id} onClick={() => setMember(t.id)} className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${member === t.id ? 'bg-[#542813] text-white border-[#542813]' : 'bg-white border-stone-200 text-gray-900'}`}>
+                        {t.id ? <span data-no-translate>{t.name}</span> : t.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div>
                 <p className="text-xs font-bold text-stone-700 mb-1.5">Choose a day</p>
                 <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -332,7 +418,7 @@ function ServiceSheet({ id, onClose, onBooked }) {
               </div>
               <div>
                 <p className="text-xs font-bold text-stone-700 mb-1.5">Choose a time</p>
-                {slots.isLoading ? <p className="text-xs text-stone-400">Loading…</p> : slots.error ? <p className="text-xs text-red-600">{slots.error.message}</p> : (slots.data?.slots || []).length === 0 ? (
+                {!minutes ? <p className="text-xs text-stone-500">The times show once the price is worked out.</p> : slots.isLoading ? <p className="text-xs text-stone-400">Loading…</p> : slots.error ? <p className="text-xs text-red-600">{slots.error.message}</p> : (slots.data?.slots || []).length === 0 ? (
                   <p className="text-xs text-stone-500">No free times this day. Try another day.</p>
                 ) : (
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
@@ -342,12 +428,14 @@ function ServiceSheet({ id, onClose, onBooked }) {
                   </div>
                 )}
               </div>
+              <PriceSummary price={price.data} loading={price.isFetching} />
+              {price.isError && <p className="text-xs font-semibold text-red-600">{price.error.message}</p>}
               <label className="block">
                 <span className="text-xs font-bold text-stone-700">Mobile money number to pay with</span>
                 <input value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} inputMode="tel" placeholder="07..." className={`${inputClass} mt-1`} />
               </label>
-              <button type="button" onClick={() => setMore(!more)} className="text-xs font-bold text-[#542813]">{more ? 'Fewer details' : 'More details'}</button>
-              {more && (
+              <button type="button" onClick={() => setDetails(!details)} className="text-xs font-bold text-[#542813]">{details ? 'Fewer details' : 'More details'}</button>
+              {details && (
                 <label className="block">
                   <span className="text-xs font-bold text-stone-700">Note for the provider (optional)</span>
                   <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
@@ -357,8 +445,8 @@ function ServiceSheet({ id, onClose, onBooked }) {
                 <p className="text-[11px] text-stone-500">Free to cancel until {policy.free_cancel_minutes} minutes before. Later, {policy.late_cancel_fee_percent}% goes to the provider.</p>
               )}
               {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
-              <button type="button" disabled={!slot || !phone || book.isPending} onClick={() => { setError(''); book.mutate(); }} className={`${btnPrimary} w-full`}>
-                {book.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarCheck className="w-4 h-4" />} Book and pay {rwf(service.price_rwf)}
+              <button type="button" disabled={!slot || !phone || !ready || book.isPending} onClick={() => { setError(''); book.mutate(); }} className={`${btnPrimary} w-full`}>
+                {book.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarCheck className="w-4 h-4" />} <span>{price.data?.ready ? `Book and pay ${rwf(price.data.total_rwf)}` : 'Book and pay'}</span>
               </button>
             </>
           )}
@@ -483,7 +571,26 @@ function BookingSheet({ id, onClose }) {
             <p className="flex items-center gap-1.5"><CalendarCheck className="w-4 h-4 text-stone-400" />{whenText(b.starts_at)} · {durationText(b.duration_minutes)}</p>
             <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 text-stone-400 flex-shrink-0" /><span data-no-translate>{b.service.location_label}</span></p>
             <p>{b.role === 'customer' ? 'Provider' : 'Customer'}: <span className="font-bold" data-no-translate>{other?.display_name}</span></p>
-            <p>Price: <span className="font-bold">{rwf(b.price_rwf)}</span></p>
+            {b.team_member && <p>With: <span className="font-bold" data-no-translate>{b.team_member.name}</span></p>}
+            {(b.items || []).length > 0 ? (
+              <div className="rounded-xl bg-stone-50 p-2.5 space-y-1">
+                {b.items.map((it, i) => {
+                  const { lines, heading } = itemLines(it, b.items.length > 1);
+                  return (
+                  <div key={i}>
+                    {(heading || b.items.length === 1) && <p className="text-xs font-bold text-stone-700" data-no-translate>{it.name}</p>}
+                    {lines.filter((l) => b.items.length > 1 || l.kind !== 'base' || l.quantity > 1).map((l) => (
+                      <p key={`${l.kind}-${l.id}`} className="flex justify-between gap-3 text-xs text-stone-600"><span data-no-translate>{l.name}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span>{rwf(l.amount_rwf)}</span></p>
+                    ))}
+                    {it.answers.map((a) => <p key={a.id} className="text-xs text-stone-500" data-no-translate>{a.label}: {a.value === true ? 'Yes' : a.value === false ? 'No' : String(a.value)}</p>)}
+                  </div>
+                  );
+                })}
+                <p className="flex justify-between gap-3 pt-1 border-t border-stone-200 font-bold"><span>{b.price_status === 'estimated' ? 'Estimated total' : 'Total'}</span><span>{rwf(b.price_rwf)}</span></p>
+              </div>
+            ) : (
+              <p>Price: <span className="font-bold">{rwf(b.price_rwf)}</span></p>
+            )}
             {b.note && <p className="text-stone-500" data-no-translate>“{b.note}”</p>}
           </div>
 
@@ -553,35 +660,54 @@ function BookingSheet({ id, onClose }) {
 
 function MyServices() {
   const queryClient = useQueryClient();
-  const [editing, setEditing] = useState(null); // null | 'new' | service
+  const [editing, setEditing] = useState(null); // null | { service } | { template } | { own: true }
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState('');
-  const mine = useQuery({ queryKey: ['neighbour', 'my-services'], queryFn: neighbourApi.myServices });
+  const menu = useQuery({ queryKey: ['neighbour', 'my-menu'], queryFn: neighbourApi.myServiceMenu });
   const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['neighbour', 'my-menu'] });
     queryClient.invalidateQueries({ queryKey: ['neighbour', 'my-services'] });
     queryClient.invalidateQueries({ queryKey: ['neighbour', 'services'] });
     queryClient.invalidateQueries({ queryKey: ['neighbour', 'service-categories'] });
   };
   const toggle = useMutation({ mutationFn: (s) => neighbourApi.updateService(s.id, { status: s.status === 'active' ? 'paused' : 'active' }), onSuccess: refresh, onError: (e) => setError(e.message) });
   const remove = useMutation({ mutationFn: (s) => neighbourApi.deleteService(s.id), onSuccess: refresh, onError: (e) => setError(e.message) });
-  if (editing) return <ServiceForm service={editing === 'new' ? null : editing} onDone={() => { setEditing(null); refresh(); }} onCancel={() => setEditing(null)} />;
-  const services = mine.data?.services || [];
+  const team = menu.data?.menu?.team || [];
+  const settings = menu.data?.settings || {};
+  if (editing) {
+    return <ServiceForm service={editing.service} template={editing.template} team={team} settings={settings} onDone={() => { setEditing(null); refresh(); }} onCancel={() => setEditing(null)} />;
+  }
+  if (picking) return <TemplatePicker onPick={(template) => { setPicking(false); setEditing({ template }); }} onCancel={() => setPicking(false)} />;
+  const services = menu.data?.services || [];
+  const statusChip = (s) => {
+    if (s.review?.status === 'paused') return <span className="px-2 py-1 rounded-full bg-red-50 text-[11px] font-bold text-red-700">{s.review.note ? `Paused by KitchenLink: ${s.review.note}` : 'Paused by KitchenLink'}</span>;
+    if (s.status === 'draft') return <span className="px-2 py-1 rounded-full bg-amber-50 text-[11px] font-bold text-amber-800">Draft</span>;
+    if (s.status !== 'active') return <span className="px-2 py-1 rounded-full bg-stone-100 text-[11px] font-bold text-stone-600">Paused</span>;
+    return null;
+  };
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-stone-600">Offer a service and get booked and paid in the app.</p>
-        <button type="button" onClick={() => setEditing('new')} className={btnPrimary}><Plus className="w-4 h-4" /> Add a service</button>
+    <div className="space-y-4">
+      {menu.data && <MenuSettings menu={menu.data.menu} settings={settings} onSaved={refresh} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-stone-600">Your services, with your own prices.</p>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setPicking(true)} className={btnPrimary}><Plus className="w-4 h-4" /> Add from the list</button>
+          {settings.custom_services !== false && <button type="button" onClick={() => setEditing({})} className={btnSoft}><Plus className="w-4 h-4" /> Add your own</button>}
+        </div>
       </div>
       {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
-      {mine.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : mine.error ? <p className="text-sm text-red-600">{mine.error.message}</p> : services.length === 0 ? (
-        <p className="py-10 text-center text-sm text-stone-500">You have not added a service yet.</p>
+      {menu.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : menu.error ? <p className="text-sm text-red-600">{menu.error.message}</p> : services.length === 0 ? (
+        <p className="py-10 text-center text-sm text-stone-500">You have not added a service yet. Start from the list: prices and choices are ready for you to change.</p>
       ) : (
         <ul className="grid sm:grid-cols-2 gap-3">
           {services.map((s) => (
-            <ServiceCard key={s.id} service={s} onOpen={() => setEditing(s)}>
+            <ServiceCard key={s.id} service={s} onOpen={() => setEditing({ service: s })}>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {s.status !== 'active' && <span className="px-2 py-1 rounded-full bg-stone-100 text-[11px] font-bold text-stone-600">Paused</span>}
-                <button type="button" onClick={() => setEditing(s)} className={btnSoft}><Pencil className="w-3.5 h-3.5" /> Edit</button>
-                <button type="button" onClick={() => toggle.mutate(s)} disabled={toggle.isPending} className={btnSoft}>{s.status === 'active' ? <><Pause className="w-3.5 h-3.5" /> Pause</> : <><Play className="w-3.5 h-3.5" /> Turn on</>}</button>
+                {statusChip(s)}
+                <button type="button" onClick={() => setEditing({ service: s })} className={btnSoft}><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                {s.review?.status !== 'paused' && (
+                  <button type="button" onClick={() => toggle.mutate(s)} disabled={toggle.isPending} className={btnSoft}>{s.status === 'active' ? <><Pause className="w-3.5 h-3.5" /> Pause</> : <><Play className="w-3.5 h-3.5" /> {s.status === 'draft' ? 'Publish' : 'Turn on'}</>}</button>
+                )}
                 <button type="button" onClick={() => { if (window.confirm('Remove this service? Bookings already made stay.')) remove.mutate(s); }} disabled={remove.isPending} className={`${btnSoft} text-red-600`}><Trash2 className="w-3.5 h-3.5" /> Remove</button>
               </div>
             </ServiceCard>
@@ -592,41 +718,159 @@ function MyServices() {
   );
 }
 
-const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
+/** The menu as a whole: on or off, its name, the break kept after each booking, and the team. */
+function MenuSettings({ menu, settings, onSaved }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(menu.title || '');
+  const [buffer, setBuffer] = useState(menu.buffer_minutes || 0);
+  const [team, setTeam] = useState(menu.team || []);
+  const [error, setError] = useState('');
+  const save = useMutation({
+    mutationFn: (patch) => neighbourApi.updateServiceMenu(patch),
+    onSuccess: (data) => { setTeam(data.menu.team); setError(''); onSaved(); },
+    onError: (e) => setError(e.message),
+  });
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white p-3 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-bold text-gray-900 truncate">{menu.title || 'My service menu'}</p>
+          <p className="text-xs text-stone-500">{menu.published ? 'Customers can see and book your services.' : 'Hidden: customers cannot see your services.'}</p>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-bold">
+          <input type="checkbox" checked={menu.published} onChange={(e) => save.mutate({ published: e.target.checked })} className="accent-[#542813] w-4 h-4" />
+          {menu.published ? 'On' : 'Off'}
+        </label>
+      </div>
+      <button type="button" onClick={() => setOpen(!open)} className="text-xs font-bold text-[#542813]">{open ? 'Close' : 'Name, break between bookings and team'}</button>
+      {open && (
+        <div className="space-y-3">
+          <label className="block">
+            <span className="text-xs font-bold text-stone-700">Business name (optional)</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 60))} placeholder="e.g. Kimironko Cuts" className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block">
+            <span className="text-xs font-bold text-stone-700">Break after each booking</span>
+            <select value={buffer} onChange={(e) => setBuffer(Number(e.target.value))} className={`${inputClass} mt-1`}>
+              {[0, 5, 10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m ? durationText(m) : 'No break'}</option>)}
+            </select>
+          </label>
+          {settings.teams !== false && (
+            <div>
+              <p className="text-xs font-bold text-stone-700">Team (optional)</p>
+              <p className="text-[11px] text-stone-500">With a team, customers can choose who serves them and two people can be booked at the same time.</p>
+              <div className="mt-1.5 space-y-1.5">
+                {team.map((t, i) => (
+                  <div key={t.id || i} className="flex gap-2 items-center">
+                    <input value={t.name} aria-label="Team member" onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, name: e.target.value.slice(0, 40) } : x)))} className={inputClass} />
+                    <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={t.active !== false} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, active: e.target.checked } : x)))} className="accent-[#542813]" /> Working</label>
+                    <button type="button" aria-label="Remove from the team" onClick={() => setTeam(team.filter((_, j) => j !== i))} className="p-1.5 text-red-600"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => setTeam([...team, { name: '', active: true }])} className="text-xs font-bold text-[#542813]">+ Add someone</button>
+              </div>
+            </div>
+          )}
+          {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+          <button
+            type="button"
+            disabled={save.isPending}
+            onClick={() => save.mutate({ title, buffer_minutes: buffer, ...(settings.teams !== false ? { team: team.filter((t) => t.name.trim()) } : {}) })}
+            className={btnPrimary}
+          >
+            {save.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Save
+          </button>
+        </div>
+      )}
+      {!open && error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+    </div>
+  );
+}
 
-function ServiceForm({ service, onDone, onCancel }) {
+/** The default services of each category, ready to be added and changed. */
+function TemplatePicker({ onPick, onCancel }) {
+  const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
+  const [category, setCategory] = useState('');
+  const key = category || cats.data?.categories?.[0]?.key || '';
+  const templates = useQuery({ queryKey: ['neighbour', 'service-templates', key], queryFn: () => neighbourApi.serviceTemplates(key), enabled: Boolean(key) });
+  return (
+    <div className="rounded-3xl border border-stone-200 bg-white p-4 space-y-3 max-w-2xl">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-black text-gray-900">Add from the list</h2>
+        <button type="button" onClick={onCancel} aria-label="Close" className="p-1.5 rounded-full hover:bg-stone-100"><X className="w-5 h-5" /></button>
+      </div>
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {(cats.data?.categories || []).map((c) => (
+          <button key={c.key} type="button" onClick={() => setCategory(c.key)} className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${key === c.key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-700'}`}>{c.name}</button>
+        ))}
+      </div>
+      {templates.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : templates.error ? <p className="text-sm text-red-600">{templates.error.message}</p> : (
+        <ul className="grid sm:grid-cols-2 gap-2">
+          {(templates.data?.templates || []).map((t) => (
+            <li key={t.id}>
+              <button type="button" onClick={() => onPick(t)} className="w-full text-left rounded-2xl border border-stone-200 p-3 hover:border-[#542813]">
+                <p className="font-bold text-gray-900">{t.name}</p>
+                <p className="text-xs text-stone-500">{MODEL_LABEL[t.pricing.model]} · {durationText(t.duration_minutes)}</p>
+                <p className="mt-1 text-xs font-bold text-[#542813]">{t.price_label}</p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const configOf = (x) => ({
+  pricing: x?.pricing || { model: 'FIXED', price_rwf: x?.price_rwf || 0 },
+  duration_minutes: x?.duration_minutes || 30,
+  option_groups: x?.option_groups || [],
+  add_ons: x?.add_ons || [],
+  quantities: x?.quantities || [],
+  requirements: x?.requirements || [],
+});
+
+/**
+ * One service: from a template (`template`), an existing one (`service`) or
+ * the provider's own. Name, price and place first; the rest under More details.
+ */
+function ServiceForm({ service, template, team = [], settings = {}, onDone, onCancel }) {
   const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
   const categories = cats.data?.categories || [];
-  const [category, setCategory] = useState(service?.category || 'barbershop');
+  const start = service || template;
+  const [category, setCategory] = useState(service?.category || template?.category || 'barbershop');
   const [categoryName, setCategoryName] = useState(service?.category_name || '');
-  const [name, setName] = useState(service?.name || '');
-  const [price, setPrice] = useState(service ? String(service.price_rwf) : '');
-  const [duration, setDuration] = useState(service ? String(service.duration_minutes) : '30');
+  const [name, setName] = useState(start?.name || '');
+  const [config, setConfig] = useState(configOf(start));
   const [area, setArea] = useState('');
   const [address, setAddress] = useState(service?.location?.label || '');
   const [coords, setCoords] = useState(service?.location?.lat != null ? { lat: String(service.location.lat), lng: String(service.location.lng) } : { lat: '', lng: '' });
-  const [description, setDescription] = useState(service?.description || '');
+  const [description, setDescription] = useState(start?.description || '');
   const firstHours = service?.hours?.[0];
   const [days, setDays] = useState(new Set(service ? service.hours.map((h) => h.day) : [1, 2, 3, 4, 5, 6]));
   const [open, setOpen] = useState(firstHours?.open || '08:00');
   const [close, setClose] = useState(firstHours?.close || '18:00');
+  const [who, setWho] = useState(new Set(service?.team_member_ids || []));
+  const [photo, setPhoto] = useState(null); // a data URI to upload
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
-  const suggestions = categories.find((c) => c.key === category)?.suggestions || [];
+  const models = categories.find((c) => c.key === category)?.pricing_models;
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: (status) => {
       const label = [address.trim(), area.trim()].filter(Boolean).join(', ');
       const body = {
-        category,
-        category_name: category === 'other' ? categoryName : undefined,
         name,
-        price_rwf: Number(price),
-        duration_minutes: Number(duration),
-        location: { label, lat: coords?.lat ? Number(coords.lat) : null, lng: coords?.lng ? Number(coords.lng) : null },
+        ...configBody(config),
         description,
         hours: [...days].sort().map((day) => ({ day, open, close })),
+        ...(team.length ? { team_member_ids: [...who] } : {}),
+        ...(photo ? { image_base64: photo } : {}),
+        ...(status ? { status } : {}),
       };
-      return service ? neighbourApi.updateService(service.id, body) : neighbourApi.createService(body);
+      if (label) body.location = { label, lat: coords?.lat ? Number(coords.lat) : null, lng: coords?.lng ? Number(coords.lng) : null };
+      if (template) return neighbourApi.addServiceTemplate({ template_id: template.id, ...body });
+      const own = { ...body, category, category_name: category === 'other' ? categoryName : undefined };
+      return service ? neighbourApi.updateService(service.id, own) : neighbourApi.createService(own);
     },
     onSuccess: onDone,
     onError: (err) => setError(err.message),
@@ -637,20 +881,27 @@ function ServiceForm({ service, onDone, onCancel }) {
     else next.add(d);
     return next;
   });
+  const pickPhoto = async (file) => {
+    if (!file) return;
+    try { setPhoto(await shrinkImage(file)); } catch (e) { setError(e.message || 'This photo could not be used.'); }
+  };
+  const isDraft = !service || service.status === 'draft';
   return (
-    <form onSubmit={(e) => { e.preventDefault(); setError(''); save.mutate(); }} className="rounded-3xl border border-stone-200 bg-white p-4 space-y-3 max-w-xl">
+    <form onSubmit={(e) => { e.preventDefault(); setError(''); save.mutate(isDraft ? 'active' : undefined); }} className="rounded-3xl border border-stone-200 bg-white p-4 space-y-3 max-w-xl">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-black text-gray-900">{service ? 'Edit service' : 'Add a service'}</h2>
+        <h2 className="text-lg font-black text-gray-900">{service ? 'Edit service' : template ? `Add ${template.name}` : 'Add your own service'}</h2>
         <button type="button" onClick={onCancel} aria-label="Close" className="p-1.5 rounded-full hover:bg-stone-100"><X className="w-5 h-5" /></button>
       </div>
-      <label className="block">
-        <span className="text-xs font-bold text-stone-700">Category</span>
-        <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${inputClass} mt-1`}>
-          {categories.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
-          <option value="other">Something else (add your own)</option>
-        </select>
-      </label>
-      {category === 'other' && (
+      {!template && !service?.template_key && (
+        <label className="block">
+          <span className="text-xs font-bold text-stone-700">Category</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${inputClass} mt-1`}>
+            {categories.filter((c) => c.allow_custom !== false || c.key === category).map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+            <option value="other">Something else (add your own)</option>
+          </select>
+        </label>
+      )}
+      {category === 'other' && !template && (
         <label className="block">
           <span className="text-xs font-bold text-stone-700">Your category</span>
           <input value={categoryName} onChange={(e) => setCategoryName(e.target.value.slice(0, 40))} placeholder="e.g. Tailoring, Plumbing" className={`${inputClass} mt-1`} />
@@ -660,25 +911,9 @@ function ServiceForm({ service, onDone, onCancel }) {
         <span className="text-xs font-bold text-stone-700">Service name</span>
         <input value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} placeholder="e.g. Haircut" className={`${inputClass} mt-1`} />
       </label>
-      {suggestions.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 -mt-1">
-          {suggestions.map((s) => <button key={s} type="button" onClick={() => setName(s)} className={`px-2.5 py-1 rounded-full text-xs font-bold ${name === s ? 'bg-[#542813] text-white' : 'bg-amber-50 text-[#542813]'}`}>{s}</button>)}
-        </div>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        <label className="block">
-          <span className="text-xs font-bold text-stone-700">Fixed price (RWF)</span>
-          <input value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))} inputMode="numeric" placeholder="3000" className={`${inputClass} mt-1`} />
-        </label>
-        <label className="block">
-          <span className="text-xs font-bold text-stone-700">How long it takes</span>
-          <select value={duration} onChange={(e) => setDuration(e.target.value)} className={`${inputClass} mt-1`}>
-            {[...new Set([...DURATIONS, Number(duration)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{durationText(m)}</option>)}
-          </select>
-        </label>
-      </div>
+      <ServiceConfigEditor value={config} onChange={setConfig} models={models} />
       <div>
-        <span className="text-xs font-bold text-stone-700">Where you offer it</span>
+        <span className="text-xs font-bold text-stone-700">Where you offer it{template ? ' (empty: where your other services are)' : ''}</span>
         <div className="mt-1">
           <KitchenLocationFields
             area={area}
@@ -702,6 +937,11 @@ function ServiceForm({ service, onDone, onCancel }) {
       <button type="button" onClick={() => setMore(!more)} className="text-xs font-bold text-[#542813]">{more ? 'Fewer details' : 'More details'}</button>
       {more && (
         <div className="space-y-3">
+          <label className="block">
+            <span className="text-xs font-bold text-stone-700">Photo (optional)</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0])} className="block mt-1 text-xs" />
+            {(photo || service?.image_url) && <img src={photo || service.image_url} alt="" className="mt-2 w-24 h-24 rounded-xl object-cover" />}
+          </label>
           <div>
             <span className="text-xs font-bold text-stone-700">Days you work</span>
             <div className="mt-1 flex flex-wrap gap-1.5">
@@ -714,18 +954,35 @@ function ServiceForm({ service, onDone, onCancel }) {
             <label className="block"><span className="text-xs font-bold text-stone-700">Opens</span><input type="time" value={open} onChange={(e) => setOpen(e.target.value)} className={`${inputClass} mt-1`} /></label>
             <label className="block"><span className="text-xs font-bold text-stone-700">Closes</span><input type="time" value={close} onChange={(e) => setClose(e.target.value)} className={`${inputClass} mt-1`} /></label>
           </div>
+          {team.length > 0 && (
+            <div>
+              <span className="text-xs font-bold text-stone-700">Who does it (none ticked: anyone on the team)</span>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {team.map((t) => (
+                  <button key={t.id} type="button" aria-pressed={who.has(t.id)} onClick={() => setWho((prev) => { const next = new Set(prev); if (next.has(t.id)) next.delete(t.id); else next.add(t.id); return next; })} className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${who.has(t.id) ? 'bg-[#542813] text-white border-[#542813]' : 'bg-white border-stone-200 text-stone-600'}`}>
+                    <span data-no-translate>{t.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="block">
             <span className="text-xs font-bold text-stone-700">Description (optional)</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
           </label>
         </div>
       )}
-      {!more && <p className="text-[11px] text-stone-500">Open {hoursText([...days].map((day) => ({ day, open, close })))}. Change it under More details.</p>}
+      {!more && <p className="text-[11px] text-stone-500">Open {hoursText([...days].map((day) => ({ day, open, close })))}. Photo, hours and who does it are under More details.</p>}
       {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
       <div className="flex gap-2">
-        <button type="button" onClick={onCancel} className={`${btnSoft} flex-1`}>Cancel</button>
-        <button type="submit" disabled={save.isPending} className={`${btnPrimary} flex-1`}>{save.isPending && <Loader2 className="w-4 h-4 animate-spin" />} {service ? 'Save' : 'Add service'}</button>
+        {isDraft ? (
+          <button type="button" disabled={save.isPending} onClick={() => { setError(''); save.mutate('draft'); }} className={`${btnSoft} flex-1`}>Save as draft</button>
+        ) : (
+          <button type="button" onClick={onCancel} className={`${btnSoft} flex-1`}>Cancel</button>
+        )}
+        <button type="submit" disabled={save.isPending} className={`${btnPrimary} flex-1`}>{save.isPending && <Loader2 className="w-4 h-4 animate-spin" />} {isDraft ? 'Publish' : 'Save'}</button>
       </div>
+      {settings.custom_services === false && !template && !service && <p className="text-[11px] text-amber-800">Adding your own services is closed right now: add from the list.</p>}
     </form>
   );
 }
