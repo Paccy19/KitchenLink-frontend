@@ -44,6 +44,8 @@ const rwf = (n) => `RWF ${Number(n || 0).toLocaleString()}`;
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CATEGORY_ICON = { barbershop: Scissors, beauty_salon: Sparkles, laundry: Shirt, car_wash: Car, home_cleaning: Wrench, spa_massage: Flower2 };
 const STATUS_LABEL = {
+  quote_requested: 'Waiting for a price',
+  quoted: 'Price sent',
   pending_payment: 'Waiting for payment',
   confirmed: 'Confirmed',
   completed: 'Done',
@@ -51,6 +53,8 @@ const STATUS_LABEL = {
   expired: 'Not paid in time',
 };
 const STATUS_STYLE = {
+  quote_requested: 'bg-amber-50 text-amber-800',
+  quoted: 'bg-amber-50 text-amber-800',
   pending_payment: 'bg-amber-50 text-amber-800',
   confirmed: 'bg-emerald-50 text-emerald-800',
   completed: 'bg-stone-100 text-stone-700',
@@ -297,15 +301,15 @@ function ServiceSheet({ id, onClose, onBooked }) {
   const price = useQuery({
     queryKey: ['neighbour', 'service-price', id, settledBody],
     queryFn: () => neighbourApi.priceService(id, JSON.parse(settledBody)),
-    enabled: Boolean(service && !service.is_mine),
+    enabled: Boolean(service && !service.is_mine && !quotation),
     placeholderData: (previous) => previous,
   });
-  // No times from a stale length: when the preview fails, wait for a good one.
-  const minutes = price.isError ? null : price.data?.duration_minutes || service?.duration_minutes;
+  // No times from a stale length: when the preview fails, wait for a good one. A quotation asks for the service's own length.
+  const minutes = quotation ? service?.duration_minutes : price.isError ? null : price.data?.duration_minutes || service?.duration_minutes;
   const slots = useQuery({
     queryKey: ['neighbour', 'service-slots', id, day, minutes, member],
     queryFn: () => neighbourApi.serviceSlots(id, day, { duration_minutes: minutes, team_member_id: member || undefined }),
-    enabled: Boolean(service && day && !service.is_mine && minutes && !quotation),
+    enabled: Boolean(service && day && !service.is_mine && minutes),
     refetchInterval: 60000,
   });
   const providerMenu = useQuery({
@@ -334,12 +338,54 @@ function ServiceSheet({ id, onClose, onBooked }) {
       if (err.code === 'SLOT_TAKEN') { setSlot(''); slots.refetch(); }
     },
   });
+  const askQuote = useMutation({
+    mutationFn: () => neighbourApi.requestQuote(id, { starts_at: slot, selection, note: note || undefined }),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['neighbour', 'bookings'] });
+      onBooked(data.booking.id);
+    },
+    onError: (err) => {
+      setError(err.message);
+      if (err.code === 'SLOT_TAKEN') { setSlot(''); slots.refetch(); }
+    },
+  });
   const message = useMutation({
     mutationFn: () => neighbourApi.open(service.provider.handle),
     onSuccess: (data) => navigate(`/neighbour?c=${data.conversation.id}`),
     onError: (err) => setError(err.message),
   });
   const ready = price.data?.ready && !price.isFetching;
+  const times = service && (
+    <>
+      <div>
+        <p className="text-xs font-bold text-stone-700 mb-1.5">Choose a day</p>
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {dates.map((d) => {
+            const open = openDays.has(d.day);
+            const [, m, dd] = d.date.split('-');
+            return (
+              <button key={d.date} type="button" disabled={!open} onClick={() => { setDate(d.date); setSlot(''); }} className={`flex-shrink-0 w-14 py-1.5 rounded-xl text-center text-xs font-bold border ${day === d.date ? 'bg-[#542813] text-white border-[#542813]' : open ? 'bg-white border-stone-200 text-gray-900' : 'bg-stone-50 border-stone-100 text-stone-300'}`}>
+                <span className="block">{DAY_NAMES[d.day]}</span>
+                <span className="block">{Number(dd)}/{Number(m)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div>
+        <p className="text-xs font-bold text-stone-700 mb-1.5">{quotation ? 'When would you like it?' : 'Choose a time'}</p>
+        {!minutes ? <p className="text-xs text-stone-500">The times show once the price is worked out.</p> : slots.isLoading ? <p className="text-xs text-stone-400">Loading…</p> : slots.error ? <p className="text-xs text-red-600">{slots.error.message}</p> : (slots.data?.slots || []).length === 0 ? (
+          <p className="text-xs text-stone-500">No free times this day. Try another day.</p>
+        ) : (
+          <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+            {slots.data.slots.map((s) => (
+              <button key={s.starts_at} type="button" onClick={() => setSlot(s.starts_at)} className={`py-2 rounded-xl text-xs font-bold border ${slot === s.starts_at ? 'bg-[#542813] text-white border-[#542813]' : 'bg-white border-stone-200 text-gray-900'}`}>{s.time}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
   return (
     <Sheet title={service?.name || 'Service'} onClose={onClose}>
       {detail.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : detail.error ? <p className="text-sm text-red-600">{detail.error.message}</p> : (
@@ -358,9 +404,18 @@ function ServiceSheet({ id, onClose, onBooked }) {
           {service.is_mine ? (
             <p className="text-sm text-stone-500">This is your service. People book it here.</p>
           ) : quotation ? (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <ServiceChoices service={service} value={selection} onChange={setSelection} />
-              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">This service is priced by quotation. Message the provider with your answers above and they will send you a price.</p>
+              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">This service is priced by quotation. Answer the questions, choose when you would like it and ask for a price. You pay only if you accept it.</p>
+              {times}
+              <label className="block">
+                <span className="text-xs font-bold text-stone-700">Anything else the provider should know (optional)</span>
+                <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
+              </label>
+              {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+              <button type="button" disabled={!slot || askQuote.isPending} onClick={() => { setError(''); askQuote.mutate(); }} className={`${btnPrimary} w-full`}>
+                {askQuote.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />} Ask for a quotation
+              </button>
             </div>
           ) : (
             <>
@@ -401,33 +456,7 @@ function ServiceSheet({ id, onClose, onBooked }) {
                   </div>
                 </div>
               )}
-              <div>
-                <p className="text-xs font-bold text-stone-700 mb-1.5">Choose a day</p>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {dates.map((d) => {
-                    const open = openDays.has(d.day);
-                    const [, m, dd] = d.date.split('-');
-                    return (
-                      <button key={d.date} type="button" disabled={!open} onClick={() => { setDate(d.date); setSlot(''); }} className={`flex-shrink-0 w-14 py-1.5 rounded-xl text-center text-xs font-bold border ${day === d.date ? 'bg-[#542813] text-white border-[#542813]' : open ? 'bg-white border-stone-200 text-gray-900' : 'bg-stone-50 border-stone-100 text-stone-300'}`}>
-                        <span className="block">{DAY_NAMES[d.day]}</span>
-                        <span className="block">{Number(dd)}/{Number(m)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-bold text-stone-700 mb-1.5">Choose a time</p>
-                {!minutes ? <p className="text-xs text-stone-500">The times show once the price is worked out.</p> : slots.isLoading ? <p className="text-xs text-stone-400">Loading…</p> : slots.error ? <p className="text-xs text-red-600">{slots.error.message}</p> : (slots.data?.slots || []).length === 0 ? (
-                  <p className="text-xs text-stone-500">No free times this day. Try another day.</p>
-                ) : (
-                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-                    {slots.data.slots.map((s) => (
-                      <button key={s.starts_at} type="button" onClick={() => setSlot(s.starts_at)} className={`py-2 rounded-xl text-xs font-bold border ${slot === s.starts_at ? 'bg-[#542813] text-white border-[#542813]' : 'bg-white border-stone-200 text-gray-900'}`}>{s.time}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {times}
               <PriceSummary price={price.data} loading={price.isFetching} />
               {price.isError && <p className="text-xs font-semibold text-red-600">{price.error.message}</p>}
               <label className="block">
@@ -586,13 +615,15 @@ function BookingSheet({ id, onClose }) {
                   </div>
                   );
                 })}
-                <p className="flex justify-between gap-3 pt-1 border-t border-stone-200 font-bold"><span>{b.price_status === 'estimated' ? 'Estimated total' : 'Total'}</span><span>{rwf(b.price_rwf)}</span></p>
+                <p className="flex justify-between gap-3 pt-1 border-t border-stone-200 font-bold"><span>{b.price_status === 'estimated' ? 'Estimated total' : 'Total'}</span><span>{b.price_status === 'quote' ? 'By quotation' : rwf(b.price_rwf)}</span></p>
               </div>
             ) : (
               <p>Price: <span className="font-bold">{rwf(b.price_rwf)}</span></p>
             )}
             {b.note && <p className="text-stone-500" data-no-translate>“{b.note}”</p>}
           </div>
+          <QuoteBox booking={b} onDone={refresh} />
+          <AdjustmentBox booking={b} onDone={refresh} />
 
           {b.role === 'customer' && b.status === 'confirmed' && b.confirmation_code && (
             <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-3 text-center">
@@ -653,6 +684,120 @@ function BookingSheet({ id, onClose }) {
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** A quotation: waiting for the provider, the provider's price form, the price sent and the customer's answer. */
+function QuoteBox({ booking: b, onDone }) {
+  const { user } = useAuth();
+  const q = b.quote;
+  const [price, setPrice] = useState('');
+  const [minutes, setMinutes] = useState(b.duration_minutes || 60);
+  const [days, setDays] = useState(3);
+  const [message, setMessage] = useState('');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [error, setError] = useState('');
+  const onError = (err) => setError(err.message);
+  const send = useMutation({ mutationFn: () => neighbourApi.sendQuote(b.id, { price_rwf: Number(price), duration_minutes: Number(minutes), valid_days: Number(days), message: message || undefined }), onSuccess: (data) => { setError(''); onDone(data); }, onError });
+  const accept = useMutation({ mutationFn: () => neighbourApi.acceptQuote(b.id, { phone: phone || undefined }), onSuccess: (data) => { setError(''); onDone(data); }, onError });
+  if (!q) return null;
+  const lengths = [...new Set([30, 60, 90, 120, 180, 240, 300, 360, 480, 600, 720, Number(minutes)])].sort((x, y) => x - y);
+  return (
+    <div className="space-y-2">
+      {b.status === 'quote_requested' && b.role === 'customer' && (
+        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">You asked for a price. The provider answers here, and you pay only if you accept it.</p>
+      )}
+      {b.can_quote && (
+        <div className="space-y-2 rounded-2xl border border-stone-200 p-3">
+          <p className="text-sm font-bold text-gray-900">{b.status === 'quoted' ? 'Change your price' : 'Send your price'}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block"><span className="text-xs font-bold text-stone-700">Price (RWF)</span><input value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))} inputMode="numeric" className={`${inputClass} mt-1`} /></label>
+            <label className="block"><span className="text-xs font-bold text-stone-700">How long it takes</span>
+              <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={`${inputClass} mt-1`}>{lengths.map((m) => <option key={m} value={m}>{durationText(m)}</option>)}</select>
+            </label>
+          </div>
+          <label className="block"><span className="text-xs font-bold text-stone-700">The customer can accept it for</span>
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={`${inputClass} mt-1`}>{[1, 2, 3, 5, 7, 14].map((d) => <option key={d} value={d}>{d === 1 ? '1 day' : `${d} days`}</option>)}</select>
+          </label>
+          <label className="block"><span className="text-xs font-bold text-stone-700">Message (optional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} /></label>
+          <button type="button" disabled={!Number(price) || send.isPending} onClick={() => { setError(''); send.mutate(); }} className={`${btnPrimary} w-full`}>{send.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Send the price</button>
+        </div>
+      )}
+      {q.price_rwf > 0 && (['quoted', 'expired'].includes(b.status) || (b.status === 'quote_requested' && b.role === 'provider')) && (
+        <div className="space-y-2 rounded-2xl bg-stone-50 p-3">
+          <p className="text-sm font-bold text-gray-900">{`Quotation: ${rwf(q.price_rwf)} · ${durationText(q.duration_minutes)}`}</p>
+          {q.message && <p className="text-xs text-stone-600" data-no-translate>“{q.message}”</p>}
+          {q.valid_until && <p className="text-xs text-stone-500">{`Valid until ${whenText(q.valid_until)}`}</p>}
+          {b.can_accept_quote && (
+            <>
+              <input value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} inputMode="tel" placeholder="Mobile money number" className={inputClass} />
+              <button type="button" disabled={accept.isPending} onClick={() => { setError(''); accept.mutate(); }} className={`${btnPrimary} w-full`}>{accept.isPending && <Loader2 className="w-4 h-4 animate-spin" />} {`Accept and pay ${rwf(q.price_rwf)}`}</button>
+            </>
+          )}
+        </div>
+      )}
+      {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+const ADJUSTMENT_LABEL = { accepted: 'accepted', declined: 'declined', awaiting_payment: 'waiting for payment', closed: 'closed' };
+
+/** A change of price after booking: the provider asks, the customer accepts (paying the difference, or getting it back) or keeps the old price. */
+function AdjustmentBox({ booking: b, onDone }) {
+  const { user } = useAuth();
+  const pending = b.pending_adjustment;
+  const [open, setOpen] = useState(false);
+  const [price, setPrice] = useState('');
+  const [reason, setReason] = useState('');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [error, setError] = useState('');
+  const onError = (err) => setError(err.message);
+  const propose = useMutation({ mutationFn: () => neighbourApi.proposeAdjustment(b.id, { price_rwf: Number(price), reason }), onSuccess: (data) => { setError(''); setOpen(false); onDone(data); }, onError });
+  const answer = useMutation({ mutationFn: (decision) => neighbourApi.answerAdjustment(b.id, pending.id, { decision, phone: phone || undefined }), onSuccess: (data) => { setError(''); onDone(data); }, onError });
+  const past = (b.adjustments || []).filter((a) => a.status !== 'pending' && a.status !== 'awaiting_payment');
+  if (!pending && !past.length && !b.can_adjust) return null;
+  const more = pending && pending.to_rwf > pending.from_rwf;
+  return (
+    <div className="space-y-2">
+      {pending && (
+        <div className="space-y-2 rounded-2xl bg-amber-50 p-3">
+          <p className="text-xs font-bold text-amber-900">
+            {b.role === 'customer'
+              ? `The provider asks to change the price from ${rwf(pending.from_rwf)} to ${rwf(pending.to_rwf)}.`
+              : `You asked to change the price from ${rwf(pending.from_rwf)} to ${rwf(pending.to_rwf)}. Waiting for the customer.`}
+          </p>
+          {pending.reason && <p className="text-xs text-stone-600" data-no-translate>“{pending.reason}”</p>}
+          {b.can_answer_adjustment && (
+            <>
+              {more && <input value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} inputMode="tel" placeholder="Mobile money number" className={inputClass} />}
+              <div className="flex gap-2">
+                <button type="button" disabled={answer.isPending} onClick={() => { setError(''); answer.mutate('decline'); }} className={`${btnSoft} flex-1`}>Keep the old price</button>
+                <button type="button" disabled={answer.isPending} onClick={() => { setError(''); answer.mutate('accept'); }} className={`${btnPrimary} flex-1`}>
+                  {more ? `Accept and pay ${rwf(pending.to_rwf - pending.from_rwf)}` : `Accept (${rwf(pending.from_rwf - pending.to_rwf)} back)`}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {past.map((a) => <p key={a.id} className="text-xs text-stone-500">{`Price change ${rwf(a.from_rwf)} → ${rwf(a.to_rwf)}: ${ADJUSTMENT_LABEL[a.status] || a.status}`}</p>)}
+      {b.can_adjust && !pending && !open && (
+        <button type="button" onClick={() => setOpen(true)} className="text-xs font-bold text-[#542813]">Ask to change the price</button>
+      )}
+      {open && (
+        <div className="space-y-2 rounded-2xl border border-stone-200 p-3">
+          <p className="text-xs text-stone-600">The job turned out different? Ask the customer for a new price. Nothing changes until they accept.</p>
+          <label className="block"><span className="text-xs font-bold text-stone-700">New price (RWF)</span><input value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))} inputMode="numeric" className={`${inputClass} mt-1`} /></label>
+          <label className="block"><span className="text-xs font-bold text-stone-700">Why?</span><input value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} className={`${inputClass} mt-1`} /></label>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setOpen(false)} className={`${btnSoft} flex-1`}>Cancel</button>
+            <button type="button" disabled={!Number(price) || !reason.trim() || propose.isPending} onClick={() => { setError(''); propose.mutate(); }} className={`${btnPrimary} flex-1`}>Send</button>
+          </div>
+        </div>
+      )}
+      {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+    </div>
   );
 }
 

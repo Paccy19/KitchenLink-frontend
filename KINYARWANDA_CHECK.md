@@ -5828,3 +5828,30 @@ Customer and provider wording is in src/i18n/rw.js, the admin catalogue in src/i
 | (choose one) | (hitamo kimwe) |  |
 | (optional) | (si ngombwa) |  |
 | Extras (optional) | Ibyongerwaho (si ngombwa) |  |
+
+## Nearby services: quotations and price changes (added December 2026)
+
+In src/i18n/rw.js. Patterns: "N days", "Quotation: RWF … · …", "Valid until …", "Accept and pay RWF …", "Accept (RWF … back)", "The provider asks to change the price from RWF … to RWF ….", "You asked to change the price from … to …. Waiting for the customer.", "Price change … → …: accepted / declined / waiting for payment / closed".
+
+| English | Kinyarwanda | OK? |
+| --- | --- | --- |
+| Waiting for a price | Hategerejwe igiciro |  |
+| Price sent | Igiciro cyoherejwe |  |
+| When would you like it? | Wifuza ko biba ryari? |  |
+| This service is priced by quotation. Answer the questions, choose when you would like it and ask for a price. You pay only if you accept it. | Iyi serivisi igenerwa igiciro nyuma yo kuyisobanura. Subiza ibibazo, hitamo igihe wifuza, hanyuma usabe igiciro. Wishyura ari uko wemeye igiciro gusa. |  |
+| Anything else the provider should know (optional) | Ikindi utanga serivisi akwiye kumenya (si ngombwa) |  |
+| Ask for a quotation | Saba igiciro |  |
+| You asked for a price. The provider answers here, and you pay only if you accept it. | Wasabye igiciro. Utanga serivisi agusubiriza hano, kandi wishyura ari uko wemeye igiciro gusa. |  |
+| Change your price | Hindura igiciro cyawe |  |
+| Send your price | Ohereza igiciro cyawe |  |
+| Price (RWF) | Igiciro (RWF) |  |
+| The customer can accept it for | Umukiriya ashobora kucyemera mu gihe cya |  |
+| 1 day | Umunsi 1 |  |
+| Message (optional) | Ubutumwa (si ngombwa) |  |
+| Send the price | Ohereza igiciro |  |
+| Keep the old price | Guma ku giciro cya mbere |  |
+| Ask to change the price | Saba guhindura igiciro |  |
+| The job turned out different? Ask the customer for a new price. Nothing changes until they accept. | Akazi kabaye ukundi? Saba umukiriya igiciro gishya. Nta gihinduka atarabyemera. |  |
+| New price (RWF) | Igiciro gishya (RWF) |  |
+| Why? | Kubera iki? |  |
+| Send | Ohereza |  |

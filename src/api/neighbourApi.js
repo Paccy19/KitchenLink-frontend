@@ -60,12 +60,19 @@ export const neighbourApi = {
   /** What the server charges for a selection: `{ selection, more_services }`. Nothing is saved. */
   priceService: (id, body) => send('POST', `/neighbour/services/${encodeURIComponent(id)}/price`, body),
   bookService: (id, body) => send('POST', `/neighbour/services/${encodeURIComponent(id)}/bookings`, body),
+  // QUOTATION services: ask for a price (answers + preferred time), then accept it and pay.
+  requestQuote: (id, body) => send('POST', `/neighbour/services/${encodeURIComponent(id)}/quote-requests`, body),
   bookings: (params) => get('/neighbour/bookings', params),
   booking: (id) => get(`/neighbour/bookings/${encodeURIComponent(id)}`),
   payBooking: (id, phone) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/pay`, { phone }),
   checkBookingPayment: (id) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/payment/check`, {}),
   cancelBooking: (id, reason) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/cancel`, { reason }),
   completeBooking: (id, code) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/complete`, code ? { code } : {}),
+  sendQuote: (id, body) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/quote`, body),
+  acceptQuote: (id, body) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/accept-quote`, body),
+  // A different total after booking: the provider proposes, the customer answers (accept pays more or refunds less).
+  proposeAdjustment: (id, body) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/adjustments`, body),
+  answerAdjustment: (id, adjustmentId, body) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/adjustments/${encodeURIComponent(adjustmentId)}/answer`, body),
   serviceEarnings: () => get('/neighbour/services/earnings'),
   requestServicePayout: (amount, phone) => send('POST', '/neighbour/services/payouts', { amount_rwf: amount, phone }),
   /** A photo, video or PDF of a message or post, as a blob URL (the file needs the sign-in token). */

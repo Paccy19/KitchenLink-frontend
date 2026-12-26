@@ -15,6 +15,8 @@ export default function AdminNeighbourServicesPage({ tab = 'bookings' }) {
 }
 
 const STATUS = {
+  quote_requested: 'Waiting for a price',
+  quoted: 'Price sent',
   pending_payment: 'Waiting for payment',
   confirmed: 'Confirmed',
   completed: 'Done',

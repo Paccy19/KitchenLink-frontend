@@ -4411,11 +4411,24 @@ const svcBookingView = (b, me) => {
     provider: { handle: provider?.handle || null, display_name: provider?.display_name || 'Someone' },
     customer: { handle: customer?.handle || null, display_name: customer?.display_name || 'Someone' },
     paid_rwf: b.paid_rwf, refunded_rwf: b.refunded_rwf || 0, fee_rwf: b.fee_rwf || 0, expires_at: null, cancelled_by: b.cancelled_by || null, cancel_reason: b.cancel_reason || '', created_at: b.created_at,
+    quote: b.quote ? { requested_at: null, price_rwf: 0, duration_minutes: null, message: '', valid_until: null, sent_at: null, accepted_at: null, ...b.quote } : null,
+    adjustments: b.adjustments || [],
+    pending_adjustment: svcPendingAdj(b),
     ...(isCustomer
-      ? { confirmation_code: b.status === 'confirmed' ? b.code : null, can_pay: false, can_cancel: ['pending_payment', 'confirmed'].includes(b.status), cancellation_fee_rwf: svcFee(b), can_complete: b.status === 'confirmed' }
-      : { provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0, can_cancel: ['pending_payment', 'confirmed'].includes(b.status), can_complete: b.status === 'confirmed' && Date.now() >= new Date(b.starts_at).getTime() - 30 * 60000, needs_code: true }),
+      ? {
+        confirmation_code: b.status === 'confirmed' ? b.code : null, can_pay: false, can_cancel: SVC_OPEN.includes(b.status), cancellation_fee_rwf: svcFee(b), can_complete: b.status === 'confirmed' && !svcPendingAdj(b),
+        can_accept_quote: b.status === 'quoted' && Date.parse(b.quote?.valid_until || 0) > Date.now(), can_answer_adjustment: b.status === 'confirmed' && svcPendingAdj(b)?.status === 'pending',
+      }
+      : {
+        provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0, can_cancel: SVC_OPEN.includes(b.status), can_complete: b.status === 'confirmed' && !svcPendingAdj(b) && Date.now() >= new Date(b.starts_at).getTime() - 30 * 60000, needs_code: true,
+        can_quote: ['quote_requested', 'quoted'].includes(b.status), can_adjust: b.status === 'confirmed' && !b.settled_at && !svcPendingAdj(b),
+      }),
   };
 };
+// Quotations and price changes (backend NEARBY_SERVICES_MENU.md, "Quotations and price changes").
+const SVC_OPEN = ['quote_requested', 'quoted', 'pending_payment', 'confirmed'];
+const svcPendingAdj = (b) => (b.adjustments || []).find((a) => a.status === 'pending') || null;
+const svcHeld = (b) => Math.max(0, (b.paid_rwf || 0) - (b.refunded_rwf || 0));
 const svcBooking = (r, id) => {
   const me = nbMe(r);
   const b = svc().serviceBookings.find((x) => x.id === id && (x.customer === me.key || x.owner === me.key)) || fail(404, 'Booking not found.');
@@ -4693,7 +4706,7 @@ const nearbyRoutes = [
     const as = r.query.as === 'provider' ? 'provider' : 'customer';
     const items = svc().serviceBookings
       .filter((b) => (as === 'provider' ? b.owner === me.key : b.customer === me.key))
-      .filter((b) => (r.query.when === 'upcoming' ? ['pending_payment', 'confirmed'].includes(b.status) : r.query.when === 'past' ? !['pending_payment', 'confirmed'].includes(b.status) : true))
+      .filter((b) => (r.query.when === 'upcoming' ? SVC_OPEN.includes(b.status) : r.query.when === 'past' ? !SVC_OPEN.includes(b.status) : true))
       .map((b) => svcBookingView(b, me));
     return { bookings: items, meta: { page: 1, limit: 20, total: items.length }, policy: SVC_POLICY };
   }],
@@ -4711,21 +4724,105 @@ const nearbyRoutes = [
   }],
   ['POST', '/neighbour/bookings/:id/cancel', (r, p) => {
     const { me, b } = svcBooking(r, p.id);
-    if (!['pending_payment', 'confirmed'].includes(b.status)) fail(409, 'This booking can no longer be cancelled.', 'INVALID_TRANSITION');
+    if (!SVC_OPEN.includes(b.status)) fail(409, 'This booking can no longer be cancelled.', 'INVALID_TRANSITION');
     const by = b.customer === me.key ? 'customer' : 'provider';
-    const fee = by === 'customer' ? svcFee(b) : 0;
+    const held = svcHeld(b);
+    const fee = by === 'customer' ? Math.min(svcFee(b), held) : 0;
     if (fee) { svcCredit(b, fee); b.fee_rwf = fee; }
-    b.refunded_rwf = b.paid_rwf - fee;
+    const refund = held - fee;
+    b.refunded_rwf = (b.refunded_rwf || 0) + refund;
+    (b.adjustments || []).forEach((a) => { if (a.status === 'pending') a.status = 'closed'; });
     Object.assign(b, { status: 'cancelled', cancelled_by: by, cancel_reason: String(r.body?.reason || '') });
-    return { booking: svcBookingView(b, me), fee_rwf: fee, refund_rwf: b.refunded_rwf };
+    return { booking: svcBookingView(b, me), fee_rwf: fee, refund_rwf: refund };
   }],
   ['POST', '/neighbour/bookings/:id/complete', (r, p) => {
     const { me, b } = svcBooking(r, p.id);
     if (b.status !== 'confirmed') fail(409, 'Only a paid, confirmed booking can be finished.', 'INVALID_TRANSITION');
+    if (svcPendingAdj(b)) fail(409, 'A change of price is waiting for the customer. Answer it before finishing the booking.', 'ADJUSTMENT_PENDING');
     if (b.owner === me.key && String(r.body?.code || '') !== b.code) fail(400, 'That code is not right. Ask the customer for the code in their booking.');
     b.status = 'completed';
-    svcCredit(b, b.paid_rwf);
+    svcCredit(b, svcHeld(b));
     return { booking: svcBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/services/:id/quote-requests', (r, p) => {
+    const me = nbMe(r);
+    const s = svcActive(p.id);
+    if (s.owner === me.key) fail(400, 'You cannot ask your own service for a price.');
+    if ((s.pricing?.model || 'FIXED') !== 'QUOTATION') fail(400, 'This service has a price: book it directly.');
+    if (svcSwitches().quotations === false) fail(403, 'Quotations are closed for now. Try again later.', 'QUOTATIONS_CLOSED');
+    const priced = svcPrice(s, { selection: r.body?.selection || {} }, { strict: true });
+    if (svc().serviceBookings.filter((b) => b.customer === me.key && ['quote_requested', 'quoted'].includes(b.status)).length >= 5) fail(409, 'You are waiting for several prices already. Wait for an answer or withdraw one first.', 'TOO_MANY_QUOTES');
+    const startsAt = String(r.body?.starts_at || '');
+    if (!svcSlots(s, svcRwanda(startsAt).date, { minutes: s.duration_minutes }).some((x) => x.starts_at === startsAt)) fail(409, 'This time is no longer free. Choose another time.', 'SLOT_TAKEN');
+    const b = {
+      id: nextId('nbb'), reference: `SV-${String(Date.now()).slice(-6)}`, listing_id: s.id, owner: s.owner, customer: me.key, name: s.name, category_label: svcLabel(s),
+      location_label: s.location.label, items: priced.items.map(({ missing, ...item }) => item), subtotal_rwf: 0, price_status: 'quote', price_rwf: 0,
+      duration_minutes: s.duration_minutes, starts_at: startsAt, ends_at: new Date(Date.parse(startsAt) + s.duration_minutes * 60000).toISOString(),
+      team_member: null, slot_member: '', note: String(r.body?.note || ''), status: 'quote_requested', payment_status: 'unpaid', paid_rwf: 0,
+      code: String(1000 + Math.floor(Math.random() * 9000)), quote: { requested_at: nowIso() }, created_at: nowIso(),
+    };
+    svc().serviceBookings.unshift(b);
+    return { booking: svcBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/bookings/:id/quote', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.owner !== me.key) fail(404, 'Booking not found.');
+    if (!['quote_requested', 'quoted'].includes(b.status)) fail(409, 'This request can no longer be priced.', 'INVALID_TRANSITION');
+    const price = Number(r.body?.price_rwf);
+    const minutes = Number(r.body?.duration_minutes);
+    const days = r.body?.valid_days == null ? 3 : Number(r.body.valid_days);
+    if (!Number.isInteger(price) || price < 100 || price > 5000000) fail(400, 'Enter a price from 100 to 5000000 RWF.');
+    if (!Number.isInteger(minutes) || minutes < 15 || minutes > 720 || minutes % 5) fail(400, 'Choose how long the job takes.');
+    if (!Number.isInteger(days) || days < 1 || days > 14) fail(400, 'The price can stay valid for 1 to 14 days.');
+    b.quote = { ...b.quote, price_rwf: price, duration_minutes: minutes, message: String(r.body?.message || '').slice(0, 300), valid_until: new Date(Date.now() + days * 86400000).toISOString(), sent_at: nowIso() };
+    b.status = 'quoted';
+    return { booking: svcBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/bookings/:id/accept-quote', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.customer !== me.key) fail(404, 'Booking not found.');
+    if (b.status === 'quoted' && Date.parse(b.quote.valid_until) < Date.now()) { b.status = 'expired'; fail(409, 'This price is no longer valid. Ask the provider for a new one.', 'QUOTE_EXPIRED'); }
+    if (b.status !== 'quoted') fail(409, b.status === 'quote_requested' ? 'The provider has not sent a price yet.' : 'This quotation is already answered.', 'INVALID_TRANSITION');
+    if (!r.body?.phone) fail(400, 'Enter the mobile money number to pay with.');
+    const s = svcFind(b.listing_id);
+    const { price_rwf: price, duration_minutes: minutes } = b.quote;
+    if (!svcSlots(s, svcRwanda(b.starts_at).date, { minutes }).some((x) => x.starts_at === b.starts_at)) fail(409, 'This time is no longer free for the whole job. Message the provider to agree on another time.', 'SLOT_TAKEN');
+    const ends = new Date(Date.parse(b.starts_at) + minutes * 60000);
+    b.items = [{ ...(b.items?.[0] || {}), lines: [{ kind: 'quote', id: 'quote', name: 'Quotation', quantity: 1, unit_price_rwf: price, amount_rwf: price, minutes }], subtotal_rwf: price, duration_minutes: minutes, price_status: 'quoted' }];
+    Object.assign(b, { status: 'confirmed', payment_status: 'paid', price_rwf: price, subtotal_rwf: price, paid_rwf: price, price_status: 'quoted', duration_minutes: minutes, ends_at: ends.toISOString(), block_end: new Date(ends.getTime() + (svcMenu(s.owner).buffer_minutes || 0) * 60000).toISOString() });
+    b.quote.accepted_at = nowIso();
+    return { booking: svcBookingView(b, me), payment: { payment_status: 'paid' } };
+  }],
+  ['POST', '/neighbour/bookings/:id/adjustments', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.owner !== me.key) fail(404, 'Booking not found.');
+    if (b.status !== 'confirmed' || b.settled_at) fail(409, 'You can change the price of a paid booking until it is finished.', 'INVALID_TRANSITION');
+    const reason = String(r.body?.reason || '').trim().slice(0, 300);
+    const price = Number(r.body?.price_rwf);
+    if (!reason) fail(400, 'Say why the price changes: the customer sees it.');
+    if (!Number.isInteger(price) || price < 100 || price > 5000000) fail(400, 'Enter a price from 100 to 5000000 RWF.');
+    if (price === b.price_rwf) fail(400, 'That is the price already.');
+    if (svcPendingAdj(b)) fail(409, 'A change of price is already waiting for the customer.', 'ADJUSTMENT_PENDING');
+    b.adjustments = [...(b.adjustments || []), { id: nextId('adj'), from_rwf: b.price_rwf, to_rwf: price, reason, status: 'pending', created_at: nowIso(), answered_at: null }];
+    return { booking: svcBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/bookings/:id/adjustments/:adjustmentId/answer', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.customer !== me.key) fail(404, 'Booking not found.');
+    const a = (b.adjustments || []).find((x) => x.id === p.adjustmentId) || fail(404, 'Price change not found.');
+    if (a.status !== 'pending' || b.status !== 'confirmed') fail(409, 'This price change is already answered.', 'INVALID_TRANSITION');
+    const decision = r.body?.decision;
+    if (!['accept', 'decline'].includes(decision)) fail(400, 'Accept or decline the new price.');
+    a.answered_at = nowIso();
+    if (decision === 'decline') { a.status = 'declined'; return { booking: svcBookingView(b, me) }; }
+    const diff = a.to_rwf - a.from_rwf;
+    a.status = 'accepted';
+    b.price_rwf = a.to_rwf;
+    b.subtotal_rwf = a.to_rwf;
+    if (b.price_status === 'estimated') b.price_status = 'confirmed';
+    if (diff < 0) { b.refunded_rwf = (b.refunded_rwf || 0) - diff; return { booking: svcBookingView(b, me), refund_rwf: -diff }; }
+    b.paid_rwf += diff;
+    return { booking: svcBookingView(b, me), payment: { payment_status: 'paid' } };
   }],
   ['GET', '/admin/neighbour/service-catalog', (r) => {
     admin(r);

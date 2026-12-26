@@ -12,6 +12,27 @@ import { driverPhrases, driverPatterns } from './rw-driver.js';
 import { adminPhrases, adminPatterns } from './rw-admin.js';
 
 const customerPhrases = {
+  // Nearby services: quotations and price changes.
+  "Waiting for a price": "Hategerejwe igiciro",
+  "Price sent": "Igiciro cyoherejwe",
+  "When would you like it?": "Wifuza ko biba ryari?",
+  "This service is priced by quotation. Answer the questions, choose when you would like it and ask for a price. You pay only if you accept it.": "Iyi serivisi igenerwa igiciro nyuma yo kuyisobanura. Subiza ibibazo, hitamo igihe wifuza, hanyuma usabe igiciro. Wishyura ari uko wemeye igiciro gusa.",
+  "Anything else the provider should know (optional)": "Ikindi utanga serivisi akwiye kumenya (si ngombwa)",
+  "Ask for a quotation": "Saba igiciro",
+  "You asked for a price. The provider answers here, and you pay only if you accept it.": "Wasabye igiciro. Utanga serivisi agusubiriza hano, kandi wishyura ari uko wemeye igiciro gusa.",
+  "Change your price": "Hindura igiciro cyawe",
+  "Send your price": "Ohereza igiciro cyawe",
+  "Price (RWF)": "Igiciro (RWF)",
+  "The customer can accept it for": "Umukiriya ashobora kucyemera mu gihe cya",
+  "1 day": "Umunsi 1",
+  "Message (optional)": "Ubutumwa (si ngombwa)",
+  "Send the price": "Ohereza igiciro",
+  "Keep the old price": "Guma ku giciro cya mbere",
+  "Ask to change the price": "Saba guhindura igiciro",
+  "The job turned out different? Ask the customer for a new price. Nothing changes until they accept.": "Akazi kabaye ukundi? Saba umukiriya igiciro gishya. Nta gihinduka atarabyemera.",
+  "New price (RWF)": "Igiciro gishya (RWF)",
+  "Why?": "Kubera iki?",
+  "Send": "Ohereza",
   // Nearby service menus: booking choices, the provider's menu and its pricing editor.
   "The package includes": "Iyi pake irimo",
   "How long": "Igihe bimara",
@@ -1482,6 +1503,14 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 
 /** Phrases with a number or a name inside. */
 export const patternsCustomer = [
+  [/^(\d+) days$/, (m) => `Iminsi ${m[1]}`],
+  [/^Quotation: (RWF [\d,]+) · (.+)$/, (m) => `Igiciro cyatanzwe: ${m[1]} · ${m[2]}`],
+  [/^Valid until (.+)$/, (m) => `Kirakora kugeza ${m[1]}`],
+  [/^Accept and pay (RWF [\d,]+)$/, (m) => `Emera wishyure ${m[1]}`],
+  [/^Accept \((RWF [\d,]+) back\)$/, (m) => `Emera (${m[1]} bigusubizwa)`],
+  [/^The provider asks to change the price from (RWF [\d,]+) to (RWF [\d,]+)\.$/, (m) => `Utanga serivisi arasaba guhindura igiciro kiva kuri ${m[1]} kijya kuri ${m[2]}.`],
+  [/^You asked to change the price from (RWF [\d,]+) to (RWF [\d,]+)\. Waiting for the customer\.$/, (m) => `Wasabye guhindura igiciro kiva kuri ${m[1]} kijya kuri ${m[2]}. Hategerejwe umukiriya.`],
+  [/^Price change (RWF [\d,]+) → (RWF [\d,]+): (accepted|declined|waiting for payment|closed)$/, (m) => `Ihinduka ry'igiciro ${m[1]} → ${m[2]}: ${{ accepted: 'cyemewe', declined: 'cyanzwe', 'waiting for payment': 'hategerejwe kwishyura', closed: 'byarangiye' }[m[3]]}`],
   // Nearby service menus.
   [/^\(choose at least (\d+)\)$/, (m) => `(hitamo nibura ${m[1]})`],
   [/^Takes about (.+)\.( Updating…)?$/, (m) => `Bimara nka ${m[1]}.${m[2] ? ' Birimo kuvugururwa…' : ''}`],
