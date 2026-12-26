@@ -1524,6 +1524,7 @@ export const patternsCustomer = [
   [/^RWF ([\d,]+) off$/, (m) => `RWF ${m[1]} zikuweho`],
   [/^Discount (\d+)%$/, (m) => `Igabanyirizwa rya ${m[1]}%`],
   [/^Discount from (\d\d\/\d\d\/\d{4})$/, (m) => `Igabanyirizwa guhera ${m[1]}`],
+  [/^Open (.+)\. Photo, hours and who does it are under More details\.$/, (m, translate) => `Bifungura ${m[1].replace(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/g, (d) => translate(d) || d)}. Ifoto, amasaha n'uyikora biri muri Ibisobanuro birambuye.`],
   [/^Open (.+)\. Photo, hours, who does it and a discount are under More details\.$/, (m, translate) => `Bifungura ${m[1].replace(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/g, (d) => translate(d) || d)}. Ifoto, amasaha, ubikora n'igabanyirizwa biri muri Ibisobanuro birambuye.`],
   [/^(\d+) days$/, (m) => `Iminsi ${m[1]}`],
   [/^Quotation: (RWF [\d,]+) · (.+)$/, (m) => `Igiciro cyatanzwe: ${m[1]} · ${m[2]}`],

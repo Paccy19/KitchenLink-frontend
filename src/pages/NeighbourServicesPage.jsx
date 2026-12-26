@@ -1014,6 +1014,8 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const models = categories.find((c) => c.key === category)?.pricing_models;
+  // A discount can be set unless the service is priced by quotation or KitchenLink switched discounts off (one already saved can still be removed).
+  const canDiscount = config.pricing?.model !== 'QUOTATION' && (settings.discounts !== false || Boolean(service?.discount));
   const save = useMutation({
     mutationFn: (status) => {
       const label = [address.trim(), area.trim()].filter(Boolean).join(', ');
@@ -1133,7 +1135,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
             <span className="text-xs font-bold text-stone-700">Description (optional)</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
           </label>
-          {config.pricing?.model !== 'QUOTATION' && (settings.discounts !== false || service?.discount) && (
+          {canDiscount && (
             <div className="space-y-2">
               <label className="block">
                 <span className="text-xs font-bold text-stone-700">Discount (optional)</span>
@@ -1160,7 +1162,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
           )}
         </div>
       )}
-      {!more && <p className="text-[11px] text-stone-500">Open {hoursText([...days].map((day) => ({ day, open, close })))}. Photo, hours, who does it and a discount are under More details.</p>}
+      {!more && <p className="text-[11px] text-stone-500">Open {hoursText([...days].map((day) => ({ day, open, close })))}. {canDiscount ? 'Photo, hours, who does it and a discount are under More details.' : 'Photo, hours and who does it are under More details.'}</p>}
       {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
       <div className="flex gap-2">
         {isDraft ? (
