@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation as useRouterLocation, useSearchParams } from 'react-router-dom';
 import { 
   ShoppingBag, 
@@ -25,6 +25,7 @@ import { useAdmin } from '../../context/AdminContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { notificationLink } from '../../utils/notificationLink';
 import FadeImage from './FadeImage';
+import SwitchAccountButton, { SwitchAccountDialog } from './SwitchAccountButton';
 import NotificationPopups from './NotificationPopups';
 import ThemeToggle from './ThemeToggle';
 import { LanguageSwitch } from '../../i18n/LanguageContext';
@@ -107,6 +108,9 @@ export default function Navbar() {
   // Clicking anywhere outside the notifications or account dropdown (or pressing Esc) closes it.
   const notificationsRef = useRef(null);
   const userMenuRef = useRef(null);
+  // "Switch account" from the account menu: its popup outlives the menu.
+  const [switchOpen, setSwitchOpen] = useState(false);
+  const closeSwitch = useCallback(() => setSwitchOpen(false), []);
   useEffect(() => {
     if (!isNotificationsOpen && !isUserMenuOpen) return undefined;
     const onPointerDown = (event) => {
@@ -414,6 +418,12 @@ export default function Navbar() {
                     </div>
 
                     {accountRole === 'customer' && (
+                      <div className="px-3 pt-2.5 pb-1.5">
+                        <SwitchAccountButton className="w-full" onClick={() => { setIsUserMenuOpen(false); setSwitchOpen(true); }} />
+                      </div>
+                    )}
+
+                    {accountRole === 'customer' && (
                       <>
                         <Link to="/orders" onClick={() => setIsUserMenuOpen(false)} className={accountLinkClass}>
                           <ListOrdered className="w-4 h-4 text-stone-400" />
@@ -599,6 +609,7 @@ export default function Navbar() {
 
       </div>
     </header>
+    {switchOpen && <SwitchAccountDialog onClose={closeSwitch} />}
     </>
   );
 }

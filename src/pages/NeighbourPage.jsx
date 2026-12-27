@@ -33,6 +33,8 @@ import {
   X,
 } from 'lucide-react';
 import { neighbourApi, neighbourToken } from '../api/neighbourApi';
+import { getToken } from '../api/authSession';
+import SwitchAccountButton from '../components/common/SwitchAccountButton';
 import { useLanguage } from '../i18n/LanguageContext';
 
 /**
@@ -95,6 +97,7 @@ export default function NeighbourPage() {
   const [params, setParams] = useSearchParams();
   const selected = params.get('c') || '';
   const signedIn = Boolean(neighbourToken());
+  const customerSignedIn = Boolean(getToken('customer'));
   const [panel, setPanel] = useState(null); // 'find' | 'settings' | 'newgroup' | 'groupinfo' | null
   // The list on the left: your chats, or everyone on KitchenLink to pick from.
   const [tab, setTab] = useState('chats');
@@ -138,6 +141,8 @@ export default function NeighbourPage() {
               </button>
             ))}
           </div>
+          {/* Switch account stays in sight here too, on every tab. */}
+          {customerSignedIn && <SwitchAccountButton className="mx-2 mt-2" />}
           <Link to="/neighbour/services" className="mx-2 mt-2 flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-100 text-[#542813] text-xs font-bold hover:bg-amber-100">
             <Scissors className="w-4 h-4 flex-shrink-0" />
             <span className="flex-1 min-w-0 truncate">Nearby services: book and pay</span>

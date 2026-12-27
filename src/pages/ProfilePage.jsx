@@ -33,6 +33,7 @@ import WorkspaceSwitcher from '../components/common/WorkspaceSwitcher';
 import TrustedDevices from '../components/common/TrustedDevices';
 import LoginSettingsCard from '../components/common/LoginSettingsCard';
 import AccountTypeChooser from '../components/common/AccountTypeChooser';
+import SwitchAccountButton from '../components/common/SwitchAccountButton';
 import { ArrowLeftRight } from 'lucide-react';
 
 /**
@@ -273,7 +274,8 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <SwitchAccountButton />
           <Link
             to="/orders"
             className="px-4 py-2 rounded-xl bg-[#faf6f2] hover:bg-[#f5ebe1] text-[#3d1b0c] border border-[#ebd7c5] font-bold text-xs flex items-center gap-1.5 transition active:scale-95"
