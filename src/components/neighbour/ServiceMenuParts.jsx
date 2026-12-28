@@ -460,6 +460,171 @@ export function ServiceConfigEditor({ value, onChange, models }) {
   );
 }
 
+/* ------------------------------ the simple form ----------------------------- */
+
+/** The words when the server sent none (the backend's FORM_WORDS_DEFAULT). */
+export const FORM_WORDS_DEFAULT = {
+  service_name: 'e.g. Standard service',
+  types: 'types',
+  type_group: 'Type',
+  type_name: 'e.g. Small, Large',
+  extra_name: 'e.g. Something customers can add',
+  description: 'What customers get',
+};
+const LENGTHS = [10, 15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360, 420, 480];
+const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
+
+/**
+ * Whether the simple form can show a configuration as it is: one price and
+ * one time, or one list of types (each with its own time and price), plus
+ * extras. Anything else (per kg, packages, quotations, questions…) opens in
+ * ServiceConfigEditor.
+ */
+export function isSimpleConfig(v) {
+  const p = v?.pricing || { model: 'FIXED' };
+  if ((v?.quantities || []).length || (v?.requirements || []).length || p.minimum_charge_rwf) return false;
+  const groups = v?.option_groups || [];
+  if (p.model === 'FIXED') return groups.length === 0;
+  if (p.model === 'VARIANT') {
+    const g = groups[0];
+    return groups.length === 1 && !p.price_rwf && !g.show_if?.group_id && g.kind !== 'multiple' && g.required !== false;
+  }
+  return false;
+}
+
+/**
+ * Types as the server keeps them: the shortest type's time is the service's
+ * time and each type adds the difference, so every type takes exactly the
+ * time it was given (the server adds base + option minutes).
+ */
+function withTypes(v, types, words, group) {
+  types = types.map((t) => ({ ...t, minutes: Math.min(480, Math.max(10, Number(t.minutes) || 30)) }));
+  const base = Math.min(...types.map((t) => t.minutes));
+  const g = group || (v.option_groups || [])[0] || {};
+  return {
+    ...v,
+    pricing: { model: 'VARIANT', price_rwf: 0 },
+    duration_minutes: base,
+    option_groups: [{ ...g, name: g.name || words.type_group, kind: 'single', required: true, options: types.map(({ minutes, ...o }) => ({ ...o, duration_minutes: minutes - base })) }],
+  };
+}
+
+const withoutTypes = (v, price_rwf, minutes) => ({ ...v, pricing: { model: 'FIXED', price_rwf }, duration_minutes: minutes, option_groups: [] });
+
+/** A configuration the simple form can show, keeping what it can (the full editor's "Use the simple form"). */
+export function toSimpleConfig(v, words = FORM_WORDS_DEFAULT) {
+  if (isSimpleConfig(v)) return v;
+  const p = v.pricing || {};
+  const base = { ...v, quantities: [], requirements: [] };
+  let types = [];
+  let group = null;
+  if (p.model === 'DURATION') {
+    types = (p.durations || []).map((d) => ({ name: durationText(d.minutes), minutes: d.minutes, price_rwf: d.price_rwf }));
+  } else {
+    group = (v.option_groups || []).find((g) => !g.show_if?.group_id && (g.options || []).length) || null;
+    if (group) types = group.options.map((o) => ({ id: o.id, name: o.name, minutes: Math.min(480, Math.max(10, (v.duration_minutes || 30) + (o.duration_minutes || 0))), price_rwf: (p.price_rwf || 0) + (o.price_rwf || 0) }));
+  }
+  // Lengths become new types (named by the category); a choice keeps its own name and id.
+  if (types.length) return withTypes(base, types, words, group ? { id: group.id, name: group.name } : {});
+  return withoutTypes(base, p.price_rwf || p.price_from_rwf || 0, v.duration_minutes || 30);
+}
+
+function LengthSelect({ value, onChange, label = 'How long it takes', small }) {
+  return (
+    <label className="block">
+      <span className={small ? 'text-[11px] font-bold text-stone-600' : 'text-xs font-bold text-stone-700'}>{label}</span>
+      <select value={value || 30} onChange={(e) => { const m = Number(e.target.value); if (m >= 10) onChange(m); }} className={`${inputClass} mt-0.5`}>
+        {[...new Set([...LENGTHS, value || 30])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{durationText(m)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * The provider's form, kept short: one price and one time, or types each with
+ * their own time and price; then extras. The examples come from the
+ * category (`form_words`). It edits the same configuration as
+ * ServiceConfigEditor, so the server prices it the same way.
+ */
+export function SimpleServiceEditor({ value, onChange, words: given }) {
+  const words = { ...FORM_WORDS_DEFAULT, ...(given || {}) };
+  const v = value;
+  const pricing = v.pricing || { model: 'FIXED', price_rwf: 0 };
+  const hasTypes = pricing.model === 'VARIANT';
+  const base = v.duration_minutes >= 10 ? v.duration_minutes : 30;
+  const types = hasTypes ? ((v.option_groups || [])[0]?.options || []).map((o) => ({ ...o, minutes: base + (o.duration_minutes || 0) })) : [];
+  const extras = v.add_ons || [];
+  const setTypes = (next) => {
+    if (next.length) onChange(withTypes(v, next, words));
+    else onChange(withoutTypes(v, types[0]?.price_rwf || 0, types[0]?.minutes || base));
+  };
+  const setType = (i, patch) => setTypes(types.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  const setExtras = (add_ons) => onChange({ ...v, add_ons });
+  const setExtra = (i, patch) => setExtras(extras.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="space-y-3">
+      {!hasTypes && (
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block">
+            <span className="text-xs font-bold text-stone-700">Price (RWF)</span>
+            <input value={num(pricing.price_rwf || '')} onChange={(e) => onChange({ ...v, pricing: { ...pricing, price_rwf: toInt(e.target.value.slice(0, 7)) } })} inputMode="numeric" placeholder="e.g. 3000" className={`${inputClass} mt-0.5`} />
+          </label>
+          <LengthSelect value={v.duration_minutes} onChange={(duration_minutes) => onChange({ ...v, duration_minutes })} />
+        </div>
+      )}
+
+      <div className="rounded-2xl border border-stone-200 p-3 space-y-2" data-testid="simple-types">
+        <div>
+          <p className="text-sm font-bold text-gray-900">{capital(words.types)}{types.length ? ` (${types.length})` : ''}</p>
+          <p className="text-[11px] text-stone-500">{hasTypes ? 'Each one has its own time and price.' : `Only if it comes in different ${words.types}, each with its own time and price.`}</p>
+        </div>
+        {types.map((t, i) => (
+          <div key={t.id || `new-${i}`} className="rounded-xl bg-stone-50 p-2.5 space-y-1.5">
+            <div className="flex gap-2 items-center">
+              <input value={t.name} aria-label="Name" onChange={(e) => setType(i, { name: e.target.value.slice(0, 60) })} placeholder={words.type_name} className={inputClass} />
+              <RemoveButton label="Remove" onClick={() => setTypes(types.filter((_, j) => j !== i))} />
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <LengthSelect small label="Time" value={t.minutes} onChange={(minutes) => setType(i, { minutes })} />
+              <label className="block">
+                <span className="text-[11px] font-bold text-stone-600">Price (RWF)</span>
+                <input value={num(t.price_rwf || '')} onChange={(e) => setType(i, { price_rwf: toInt(e.target.value.slice(0, 7)) })} inputMode="numeric" placeholder="e.g. 3000" className={`${inputClass} mt-0.5`} />
+              </label>
+            </div>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => setTypes(types.length ? [...types, { name: '', minutes: types[types.length - 1].minutes, price_rwf: 0 }] : [{ name: '', minutes: base, price_rwf: pricing.price_rwf || 0 }])}
+          className="text-xs font-bold text-[#542813]"
+        >
+          {types.length ? '+ Add another' : `+ Add ${words.types}`}
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-stone-200 p-3 space-y-2" data-testid="simple-extras">
+        <div>
+          <p className="text-sm font-bold text-gray-900">Extras{extras.length ? ` (${extras.length})` : ''}</p>
+          <p className="text-[11px] text-stone-500">Only if customers can add something, for a price.</p>
+        </div>
+        {extras.map((x, i) => (
+          <div key={x.id || `new-${i}`} className="rounded-xl bg-stone-50 p-2.5 space-y-1.5">
+            <div className="flex gap-2 items-center">
+              <input value={x.name} aria-label="Extra" onChange={(e) => setExtra(i, { name: e.target.value.slice(0, 60) })} placeholder={words.extra_name} className={inputClass} />
+              <RemoveButton label="Remove this extra" onClick={() => setExtras(extras.filter((_, j) => j !== i))} />
+            </div>
+            <label className="block w-1/2 pr-[3px]">
+              <span className="text-[11px] font-bold text-stone-600">Price (RWF)</span>
+              <input value={num(x.price_rwf || '')} onChange={(e) => setExtra(i, { price_rwf: toInt(e.target.value.slice(0, 7)) })} inputMode="numeric" placeholder="e.g. 500" className={`${inputClass} mt-0.5`} />
+            </label>
+          </div>
+        ))}
+        <button type="button" onClick={() => setExtras([...extras, { name: '', price_rwf: 0, duration_minutes: 0, max_quantity: 1 }])} className="text-xs font-bold text-[#542813]">+ Add an extra</button>
+      </div>
+    </div>
+  );
+}
+
 /** The configuration as the server expects it (empty names dropped). */
 export function configBody(v) {
   const named = (x) => String(x?.name || '').trim();

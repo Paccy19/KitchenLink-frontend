@@ -21,7 +21,7 @@ import { HttpError } from './serviceMenus/errors';
 import { MODELS as SVC_MODELS, parseServiceConfig, parseDiscount } from './serviceMenus/config';
 import { fromPrice, priceBooking, priceLabel, activeDiscount, discountedFromPrice, rwandaToday } from './serviceMenus/pricing';
 import { equivalents, amountEquivalents, publicCurrencies, parseCurrencies } from './serviceMenus/currencies';
-import { CATEGORIES as SVC_DEFAULT_CATEGORIES, TEMPLATES as SVC_DEFAULT_TEMPLATES } from './serviceMenus/catalogue';
+import { CATEGORIES as SVC_DEFAULT_CATEGORIES, TEMPLATES as SVC_DEFAULT_TEMPLATES, FORM_WORDS_DEFAULT as SVC_FORM_WORDS_DEFAULT, formWordsFor as svcFormWordsFor } from './serviceMenus/catalogue';
 import { bigEventDeliveryRoutes, priceBigEventDelivery, pendingDelivery, agreementFor, useAgreement } from './bigEventDelivery';
 
 const STATE_KEY = 'ofk_demo_state';
@@ -4304,7 +4304,7 @@ const svcCatalog = () => {
 };
 const svcCategoryView = (c, count) => ({
   key: c.key, name: c.name, icon: c.icon || '', description: c.description || '', sort: c.sort, active: c.active !== false,
-  pricing_models: c.pricing_models?.length ? c.pricing_models : SVC_MODELS, allow_custom: c.allow_custom !== false, ...(count !== undefined ? { count } : {}),
+  pricing_models: c.pricing_models?.length ? c.pricing_models : SVC_MODELS, allow_custom: c.allow_custom !== false, form_words: svcFormWordsFor(c.key), ...(count !== undefined ? { count } : {}),
 });
 const svcTemplateView = (t) => ({
   id: t.id, key: t.key, category: t.category_key, name: t.name, description: t.description || '', duration_minutes: t.duration_minutes,
@@ -4610,6 +4610,7 @@ const nearbyRoutes = [
         return { ...svcCategoryView(c, active.filter((s) => s.category === c.key).length), suggestions: templates.map((t) => t.name), templates_count: templates.length };
       }),
       other_categories: custom.map((name) => ({ key: 'other', name, count: active.filter((s) => s.category_name === name).length })),
+      other_form_words: { ...SVC_FORM_WORDS_DEFAULT },
       settings: { ...svcCatalog().settings, currencies: publicCurrencies(svcCurrencies()) },
       policy: SVC_POLICY,
     };

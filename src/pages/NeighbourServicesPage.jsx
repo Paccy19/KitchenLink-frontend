@@ -28,7 +28,8 @@ import { neighbourApi, neighbourToken } from '../api/neighbourApi';
 import { useAuth } from '../context/AuthContext';
 import { useLocation as useUserLocation } from '../context/LocationContext';
 import KitchenLocationFields from '../components/vendor-dashboard/KitchenLocationFields';
-import { ServiceChoices, PriceSummary, ServiceConfigEditor, configBody, itemLines, MODEL_LABEL } from '../components/neighbour/ServiceMenuParts';
+import { useLanguage } from '../i18n/LanguageContext';
+import { ServiceChoices, PriceSummary, ServiceConfigEditor, SimpleServiceEditor, isSimpleConfig, toSimpleConfig, FORM_WORDS_DEFAULT, configBody, itemLines, MODEL_LABEL } from '../components/neighbour/ServiceMenuParts';
 import { shrinkImage } from '../utils/shrinkImage';
 
 /**
@@ -1042,6 +1043,7 @@ const configOf = (x) => ({
  * the provider's own. Name, price and place first; the rest under More details.
  */
 function ServiceForm({ service, template, team = [], settings = {}, onDone, onCancel }) {
+  const { t } = useLanguage();
   const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
   const categories = cats.data?.categories || [];
   const start = service || template;
@@ -1063,6 +1065,17 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const models = categories.find((c) => c.key === category)?.pricing_models;
+  // The examples in the form are the category's (car wash: "e.g. Saloon car, SUV").
+  const words = { ...FORM_WORDS_DEFAULT, ...((category === 'other' ? cats.data?.other_form_words : categories.find((c) => c.key === category)?.form_words) || {}) };
+  // The simple form (types, extras, time and price) unless the service is priced another way (per kg, package, quotation…).
+  const simpleAllowed = !models?.length || (models.includes('FIXED') && models.includes('VARIANT'));
+  const [advanced, setAdvanced] = useState(() => !isSimpleConfig(config));
+  const showAdvanced = advanced || !simpleAllowed;
+  const useSimple = () => {
+    if (!isSimpleConfig(config) && !window.confirm(t('The simple form keeps the price, the types and the extras. The rest of this pricing is removed. Continue?'))) return;
+    setConfig(toSimpleConfig(config, words));
+    setAdvanced(false);
+  };
   // A discount can be set unless the service is priced by quotation or KitchenLink switched discounts off (one already saved can still be removed).
   const canDiscount = config.pricing?.model !== 'QUOTATION' && (settings.discounts !== false || Boolean(service?.discount));
   const save = useMutation({
@@ -1123,9 +1136,16 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
       )}
       <label className="block">
         <span className="text-xs font-bold text-stone-700">Service name</span>
-        <input value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} placeholder="e.g. Haircut" className={`${inputClass} mt-1`} />
+        <input value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} placeholder={words.service_name} className={`${inputClass} mt-1`} />
       </label>
-      <ServiceConfigEditor value={config} onChange={setConfig} models={models} />
+      {showAdvanced ? (
+        <>
+          <ServiceConfigEditor value={config} onChange={setConfig} models={models} />
+          {simpleAllowed && <button type="button" onClick={useSimple} className="text-xs font-bold text-[#542813]">Use the simple form</button>}
+        </>
+      ) : (
+        <SimpleServiceEditor value={config} onChange={setConfig} words={words} />
+      )}
       <div>
         <span className="text-xs font-bold text-stone-700">Where you offer it{template ? ' (empty: where your other services are)' : ''}</span>
         <div className="mt-1">
@@ -1151,6 +1171,12 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
       <button type="button" onClick={() => setMore(!more)} className="text-xs font-bold text-[#542813]">{more ? 'Fewer details' : 'More details'}</button>
       {more && (
         <div className="space-y-3">
+          {!showAdvanced && (
+            <button type="button" onClick={() => setAdvanced(true)} className="w-full text-left rounded-2xl border border-stone-200 px-3 py-2.5">
+              <span className="block text-sm font-bold text-gray-900">Price it another way</span>
+              <span className="block text-[11px] text-stone-500">Per kg or item, a package, a quotation, questions before booking, a minimum charge</span>
+            </button>
+          )}
           <label className="block">
             <span className="text-xs font-bold text-stone-700">Photo (optional)</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0])} className="block mt-1 text-xs" />
@@ -1182,7 +1208,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
           )}
           <label className="block">
             <span className="text-xs font-bold text-stone-700">Description (optional)</span>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 300))} rows={2} className={`${inputClass} mt-1`} />
+            <textarea value={description} onChange={(e) => setDescription(e.target.value.slice(0, 300))} rows={2} placeholder={words.description} className={`${inputClass} mt-1`} />
           </label>
           {canDiscount && (
             <div className="space-y-2">
