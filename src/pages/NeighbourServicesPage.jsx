@@ -184,7 +184,7 @@ export default function NeighbourServicesPage() {
         ))}
       </div>
       <div className="mt-4">
-        {tab === 'find' && <FindServices onOpen={(id) => setParam({ service: id })} />}
+        {tab === 'find' && <FindServices onOpen={(id) => setParam({ service: id })} onAddService={() => { setParam({ tab: 'mine' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
         {tab === 'bookings' && <BookingsList onOpen={(id) => setParam({ booking: id })} />}
         {tab === 'mine' && <MyServices />}
         {tab === 'earnings' && <Earnings />}
@@ -197,7 +197,7 @@ export default function NeighbourServicesPage() {
 
 /* --------------------------------- find --------------------------------- */
 
-function FindServices({ onOpen }) {
+function FindServices({ onOpen, onAddService }) {
   const { coords, source } = useUserLocation();
   const [category, setCategory] = useState({ key: '', name: '' });
   const [q, setQ] = useState('');
@@ -277,6 +277,10 @@ function FindServices({ onOpen }) {
           </div>
         </>
       )}
+      {/* Offer a service of your own: My services, where services are added. */}
+      <button type="button" data-testid="find-add-service" onClick={onAddService} className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-[#d9b99b] bg-white text-sm font-bold text-[#542813] hover:bg-amber-50">
+        <Plus className="w-4 h-4" /> Add another service
+      </button>
     </div>
   );
 }

@@ -1425,6 +1425,7 @@ const customerPhrases = {
   'Keep it': 'Bigumeho',
   'Offer a service and get booked and paid in the app.': 'Tanga serivisi, abantu bagufatireho umwanya kandi wishyurwe muri porogaramu.',
   'Add a service': 'Ongeraho serivisi',
+  'Add another service': 'Ongeraho indi serivisi',
   'You have not added a service yet.': 'Ntabwo uraongeraho serivisi.',
   'Turn on': 'Fungura',
   'Edit service': 'Hindura serivisi',
