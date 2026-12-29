@@ -529,6 +529,28 @@ export function toSimpleConfig(v, words = FORM_WORDS_DEFAULT) {
   return withoutTypes(base, p.price_rwf || p.price_from_rwf || 0, v.duration_minutes || 30);
 }
 
+/**
+ * Several default services of one category as one service whose types are
+ * those services, each with its own time and lowest price; their extras merged
+ * by name. The server builds the same (POST /neighbour/services/from-template
+ * with `template_ids`); this is what the form shows before it is saved.
+ */
+export function combineTemplates(templates, categoryName = '') {
+  const types = templates.map((t) => ({ name: t.name, minutes: Math.min(480, Math.max(10, t.duration_minutes || 30)), price_rwf: t.from_price_rwf || 0 }));
+  const seen = new Set();
+  const add_ons = [];
+  for (const t of templates) {
+    for (const a of t.add_ons || []) {
+      const key = String(a.name || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      add_ons.push({ name: a.name, price_rwf: a.price_rwf || 0, duration_minutes: a.duration_minutes || 0, max_quantity: a.max_quantity || 1 });
+    }
+  }
+  const config = withTypes({ quantities: [], requirements: [], add_ons: add_ons.slice(0, 20), option_groups: [] }, types, FORM_WORDS_DEFAULT, { name: 'Service' });
+  return { name: categoryName, category: templates[0]?.category, description: '', ...config };
+}
+
 function LengthSelect({ value, onChange, label = 'How long it takes', small }) {
   return (
     <label className="block">

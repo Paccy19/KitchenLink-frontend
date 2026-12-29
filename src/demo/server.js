@@ -4525,14 +4525,36 @@ const nearbyRoutes = [
   }],
   ['POST', '/neighbour/services/from-template', (r) => {
     const me = nbMe(r);
-    const t = svcCatalog().templates.find((x) => x.id === String(r.body?.template_id) && x.active !== false) || fail(404, 'This template is not available.');
+    const find = (id) => svcCatalog().templates.find((x) => x.id === String(id) && x.active !== false) || fail(404, 'This template is not available.');
     const latest = svc().services.find((s) => s.owner === me.key && s.status !== 'removed');
-    const copy = {
-      category: t.category_key, name: t.name, description: t.description, duration_minutes: t.duration_minutes, pricing: t.pricing,
-      option_groups: t.option_groups, add_ons: t.add_ons, quantities: t.quantities, requirements: t.requirements,
-      location: latest?.location, hours: latest?.hours, status: 'draft',
-    };
-    const overrides = Object.fromEntries(Object.entries(r.body || {}).filter(([k]) => !['template_id', 'category'].includes(k)));
+    let t;
+    let copy;
+    if (Array.isArray(r.body?.template_ids)) {
+      // Several from the list as one service whose types they are (the backend's #combinedTemplates).
+      const ids = [...new Set(r.body.template_ids.map(String))];
+      if (ids.length < 2 || ids.length > 20) fail(400, 'Choose 2 to 20 services from the list.');
+      const list = ids.map(find);
+      if (list.some((x) => x.category_key !== list[0].category_key)) fail(400, 'Choose services from one category.');
+      t = list[0];
+      const types = list.map((x) => ({ name: x.name, minutes: Math.min(480, Math.max(10, x.duration_minutes || 30)), price_rwf: fromPrice(x) }));
+      const base = Math.min(...types.map((x) => x.minutes));
+      const extras = new Map();
+      for (const x of list) for (const a of x.add_ons || []) { const k = String(a.name || '').trim().toLowerCase(); if (k && !extras.has(k)) extras.set(k, { name: a.name, price_rwf: a.price_rwf, duration_minutes: a.duration_minutes || 0, max_quantity: a.max_quantity || 1 }); }
+      copy = {
+        category: t.category_key, name: svcCatalog().categories.find((c) => c.key === t.category_key)?.name || t.name, description: '', duration_minutes: base, pricing: { model: 'VARIANT', price_rwf: 0 },
+        option_groups: [{ name: 'Service', kind: 'single', required: true, options: types.map((x) => ({ name: x.name, price_rwf: x.price_rwf, duration_minutes: x.minutes - base })) }],
+        add_ons: [...extras.values()].slice(0, 20), quantities: [], requirements: [],
+        location: latest?.location, hours: latest?.hours, status: 'draft',
+      };
+    } else {
+      t = find(r.body?.template_id);
+      copy = {
+        category: t.category_key, name: t.name, description: t.description, duration_minutes: t.duration_minutes, pricing: t.pricing,
+        option_groups: t.option_groups, add_ons: t.add_ons, quantities: t.quantities, requirements: t.requirements,
+        location: latest?.location, hours: latest?.hours, status: 'draft',
+      };
+    }
+    const overrides = Object.fromEntries(Object.entries(r.body || {}).filter(([k]) => !['template_id', 'template_ids', 'category'].includes(k)));
     const s = { ...svcCheck({ ...copy, ...overrides }, { owner: me.key }), id: nextId('nbs'), owner: me.key, template_key: t.key, template_version: t.version || 1, created_at: nowIso() };
     svc().services.unshift(s);
     return { service: svcView(s, me) };

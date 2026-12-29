@@ -29,7 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLocation as useUserLocation } from '../context/LocationContext';
 import KitchenLocationFields from '../components/vendor-dashboard/KitchenLocationFields';
 import { useLanguage } from '../i18n/LanguageContext';
-import { ServiceChoices, PriceSummary, ServiceConfigEditor, SimpleServiceEditor, isSimpleConfig, toSimpleConfig, FORM_WORDS_DEFAULT, configBody, itemLines, MODEL_LABEL } from '../components/neighbour/ServiceMenuParts';
+import { ServiceChoices, PriceSummary, ServiceConfigEditor, SimpleServiceEditor, isSimpleConfig, toSimpleConfig, combineTemplates, FORM_WORDS_DEFAULT, configBody, itemLines, MODEL_LABEL } from '../components/neighbour/ServiceMenuParts';
 import { shrinkImage } from '../utils/shrinkImage';
 
 /**
@@ -874,9 +874,17 @@ function MyServices() {
   const team = menu.data?.menu?.team || [];
   const settings = menu.data?.settings || {};
   if (editing) {
-    return <ServiceForm service={editing.service} template={editing.template} team={team} settings={settings} onDone={() => { setEditing(null); refresh(); }} onCancel={() => setEditing(null)} />;
+    return <ServiceForm service={editing.service} template={editing.template} templates={editing.templates} categoryName={editing.categoryName} team={team} settings={settings} onDone={() => { setEditing(null); refresh(); }} onCancel={() => setEditing(null)} />;
   }
-  if (picking) return <TemplatePicker onPick={(template) => { setPicking(false); setEditing({ template }); }} onCancel={() => setPicking(false)} />;
+  if (picking) {
+    return (
+      <TemplatePicker
+        onPick={(template) => { setPicking(false); setEditing({ template }); }}
+        onPickMany={(templates, categoryName) => { setPicking(false); setEditing({ templates, categoryName }); }}
+        onCancel={() => setPicking(false)}
+      />
+    );
+  }
   const services = menu.data?.services || [];
   const statusChip = (s) => {
     if (s.review?.status === 'paused') return <span className="px-2 py-1 rounded-full bg-red-50 text-[11px] font-bold text-red-700">{s.review.note ? `Paused by KitchenLink: ${s.review.note}` : 'Paused by KitchenLink'}</span>;
@@ -995,35 +1003,60 @@ function MenuSettings({ menu, settings, onSaved }) {
   );
 }
 
-/** The default services of each category, ready to be added and changed. */
-function TemplatePicker({ onPick, onCancel }) {
+/**
+ * The default services of each category, ready to be added and changed. Tick
+ * one to add it, or several to offer them as one service whose types they are
+ * (each with its own time and price).
+ */
+function TemplatePicker({ onPick, onPickMany, onCancel }) {
   const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
   const [category, setCategory] = useState('');
+  const [picked, setPicked] = useState([]);
   const key = category || cats.data?.categories?.[0]?.key || '';
+  const categoryName = (cats.data?.categories || []).find((c) => c.key === key)?.name || '';
   const templates = useQuery({ queryKey: ['neighbour', 'service-templates', key], queryFn: () => neighbourApi.serviceTemplates(key), enabled: Boolean(key) });
+  const list = templates.data?.templates || [];
+  const chosen = list.filter((t) => picked.includes(t.id));
+  const toggle = (id) => setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const add = () => (chosen.length === 1 ? onPick(chosen[0]) : onPickMany(chosen, categoryName));
   return (
     <div className="rounded-3xl border border-stone-200 bg-white p-4 space-y-3 max-w-2xl">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-black text-gray-900">Add from the list</h2>
         <button type="button" onClick={onCancel} aria-label="Close" className="p-1.5 rounded-full hover:bg-stone-100"><X className="w-5 h-5" /></button>
       </div>
+      <p className="text-xs text-stone-500">Tick the services you offer. Several become one service, and customers choose between them.</p>
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {(cats.data?.categories || []).map((c) => (
-          <button key={c.key} type="button" onClick={() => setCategory(c.key)} className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${key === c.key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-700'}`}>{c.name}</button>
+          <button key={c.key} type="button" onClick={() => { setCategory(c.key); setPicked([]); }} className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${key === c.key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-700'}`}>{c.name}</button>
         ))}
       </div>
       {templates.isLoading ? <p className="text-sm text-stone-400">Loading…</p> : templates.error ? <p className="text-sm text-red-600">{templates.error.message}</p> : (
         <ul className="grid sm:grid-cols-2 gap-2">
-          {(templates.data?.templates || []).map((t) => (
-            <li key={t.id}>
-              <button type="button" onClick={() => onPick(t)} className="w-full text-left rounded-2xl border border-stone-200 p-3 hover:border-[#542813]">
-                <p className="font-bold text-gray-900">{t.name}</p>
-                <p className="text-xs text-stone-500">{MODEL_LABEL[t.pricing.model]} · {durationText(t.duration_minutes)}</p>
-                <p className="mt-1 text-xs font-bold text-[#542813]">{t.price_label}</p>
-              </button>
-            </li>
-          ))}
+          {list.map((t) => {
+            const on = picked.includes(t.id);
+            return (
+              <li key={t.id}>
+                <button type="button" aria-pressed={on} onClick={() => toggle(t.id)} className={`w-full text-left rounded-2xl border p-3 flex gap-3 items-start ${on ? 'border-[#542813] bg-[#542813]/5' : 'border-stone-200 hover:border-[#542813]'}`}>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold text-gray-900">{t.name}</span>
+                    <span className="block text-xs text-stone-500">{MODEL_LABEL[t.pricing.model]} · {durationText(t.duration_minutes)}</span>
+                    <span className="block mt-1 text-xs font-bold text-[#542813]">{t.price_label}</span>
+                  </span>
+                  <span className={`mt-0.5 w-5 h-5 flex-shrink-0 rounded-md border flex items-center justify-center ${on ? 'bg-[#542813] border-[#542813] text-white' : 'border-stone-300'}`}>{on && <Check className="w-3.5 h-3.5" />}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {chosen.length > 0 && (
+        <div className="sticky bottom-2 flex items-center gap-2 rounded-2xl bg-white/95 border border-stone-200 p-2 shadow-sm">
+          <button type="button" onClick={() => setPicked([])} className={`${btnSoft} px-4`}>Clear</button>
+          <button type="button" onClick={add} className={`${btnPrimary} flex-1`}>
+            {chosen.length === 1 ? `Add ${chosen[0].name}` : `Add ${chosen.length} as one service`}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -1042,12 +1075,15 @@ const configOf = (x) => ({
  * One service: from a template (`template`), an existing one (`service`) or
  * the provider's own. Name, price and place first; the rest under More details.
  */
-function ServiceForm({ service, template, team = [], settings = {}, onDone, onCancel }) {
+function ServiceForm({ service, template, templates, categoryName: comboName = '', team = [], settings = {}, onDone, onCancel }) {
   const { t } = useLanguage();
   const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
   const categories = cats.data?.categories || [];
-  const start = service || template;
-  const [category, setCategory] = useState(service?.category || template?.category || 'barbershop');
+  // Several services from the list, offered as one (their types): built like the server does.
+  const combo = templates?.length > 1 ? combineTemplates(templates, comboName) : null;
+  const fromList = template || combo;
+  const start = service || template || combo;
+  const [category, setCategory] = useState(service?.category || fromList?.category || 'barbershop');
   const [categoryName, setCategoryName] = useState(service?.category_name || '');
   const [name, setName] = useState(start?.name || '');
   const [config, setConfig] = useState(configOf(start));
@@ -1066,7 +1102,11 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
   const [error, setError] = useState('');
   const models = categories.find((c) => c.key === category)?.pricing_models;
   // The examples in the form are the category's (car wash: "e.g. Saloon car, SUV").
-  const words = { ...FORM_WORDS_DEFAULT, ...((category === 'other' ? cats.data?.other_form_words : categories.find((c) => c.key === category)?.form_words) || {}) };
+  const categoryWords = { ...FORM_WORDS_DEFAULT, ...((category === 'other' ? cats.data?.other_form_words : categories.find((c) => c.key === category)?.form_words) || {}) };
+  // Services offered as one (several from the list): their types are services, not e.g. vehicle types.
+  const words = config.pricing?.model === 'VARIANT' && config.option_groups?.[0]?.name === 'Service'
+    ? { ...categoryWords, types: 'services', type_group: 'Service', type_name: categoryWords.service_name }
+    : categoryWords;
   // The simple form (types, extras, time and price) unless the service is priced another way (per kg, package, quotation…).
   const simpleAllowed = !models?.length || (models.includes('FIXED') && models.includes('VARIANT'));
   const [advanced, setAdvanced] = useState(() => !isSimpleConfig(config));
@@ -1096,6 +1136,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
       }
       if (label) body.location = { label, lat: coords?.lat ? Number(coords.lat) : null, lng: coords?.lng ? Number(coords.lng) : null };
       if (template) return neighbourApi.addServiceTemplate({ template_id: template.id, ...body });
+      if (combo) return neighbourApi.addServiceTemplate({ template_ids: templates.map((t) => t.id), ...body });
       const own = { ...body, category, category_name: category === 'other' ? categoryName : undefined };
       return service ? neighbourApi.updateService(service.id, own) : neighbourApi.createService(own);
     },
@@ -1116,10 +1157,10 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
   return (
     <form onSubmit={(e) => { e.preventDefault(); setError(''); save.mutate(isDraft ? 'active' : undefined); }} className="rounded-3xl border border-stone-200 bg-white p-4 space-y-3 max-w-xl">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-black text-gray-900">{service ? 'Edit service' : template ? `Add ${template.name}` : 'Add your own service'}</h2>
+        <h2 className="text-lg font-black text-gray-900">{service ? 'Edit service' : template ? `Add ${template.name}` : combo ? `Add ${templates.length} services as one` : 'Add your own service'}</h2>
         <button type="button" onClick={onCancel} aria-label="Close" className="p-1.5 rounded-full hover:bg-stone-100"><X className="w-5 h-5" /></button>
       </div>
-      {!template && !service?.template_key && (
+      {!fromList && !service?.template_key && (
         <label className="block">
           <span className="text-xs font-bold text-stone-700">Category</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${inputClass} mt-1`}>
@@ -1128,7 +1169,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
           </select>
         </label>
       )}
-      {category === 'other' && !template && (
+      {category === 'other' && !fromList && (
         <label className="block">
           <span className="text-xs font-bold text-stone-700">Your category</span>
           <input value={categoryName} onChange={(e) => setCategoryName(e.target.value.slice(0, 40))} placeholder="e.g. Tailoring, Plumbing" className={`${inputClass} mt-1`} />
@@ -1147,7 +1188,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
         <SimpleServiceEditor value={config} onChange={setConfig} words={words} />
       )}
       <div>
-        <span className="text-xs font-bold text-stone-700">Where you offer it{template ? ' (empty: where your other services are)' : ''}</span>
+        <span className="text-xs font-bold text-stone-700">Where you offer it{fromList ? ' (empty: where your other services are)' : ''}</span>
         <div className="mt-1">
           <KitchenLocationFields
             area={area}
@@ -1247,7 +1288,7 @@ function ServiceForm({ service, template, team = [], settings = {}, onDone, onCa
         )}
         <button type="submit" disabled={save.isPending} className={`${btnPrimary} flex-1`}>{save.isPending && <Loader2 className="w-4 h-4 animate-spin" />} {isDraft ? 'Publish' : 'Save'}</button>
       </div>
-      {settings.custom_services === false && !template && !service && <p className="text-[11px] text-amber-800">Adding your own services is closed right now: add from the list.</p>}
+      {settings.custom_services === false && !fromList && !service && <p className="text-[11px] text-amber-800">Adding your own services is closed right now: add from the list.</p>}
     </form>
   );
 }

@@ -1588,19 +1588,24 @@ const customerPhrases = {
   'Shoot type': "Ubwoko bw'amafoto",
   'Level': 'Icyiciro',
   'Phone model': 'Ubwoko bwa telefoni',
+  'Tick the services you offer. Several become one service, and customers choose between them.': 'Hitamo serivisi utanga. Nyinshi zihinduka serivisi imwe, abakiriya bakahitamo muri zo.',
+  'Service': 'Serivisi',
+  'Clear': 'Siba',
 };
 
 // One dictionary for the whole site; where both define a phrase, the customer wording wins.
 export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhrases, ...driverPhrases, ...customerPhrases, Notifications: 'Amatangazo' };
 
 /** Phrases with a number or a name inside. */
-const RW_SERVICE_TYPES = { types: 'ubwoko', styles: 'imiterere', clothes: 'imyenda', 'vehicle types': "ubwoko bw'imodoka", 'home sizes': "ingano z'inzu", 'massage types': 'ubwoko bwa massage', garments: 'imyambaro', jobs: 'imirimo', 'shoot types': "ubwoko bw'amafoto", levels: 'ibyiciro', 'phone models': 'ubwoko bwa telefoni' };
+const RW_SERVICE_TYPES = { services: 'serivisi', types: 'ubwoko', styles: 'imiterere', clothes: 'imyenda', 'vehicle types': "ubwoko bw'imodoka", 'home sizes': "ingano z'inzu", 'massage types': 'ubwoko bwa massage', garments: 'imyambaro', jobs: 'imirimo', 'shoot types': "ubwoko bw'amafoto", levels: 'ibyiciro', 'phone models': 'ubwoko bwa telefoni' };
 
 export const patternsCustomer = [
   // Nearby services: the simple service form ("vehicle types", "Styles (2)").
-  [/^\+ Add (types|styles|clothes|vehicle types|home sizes|massage types|garments|jobs|shoot types|levels|phone models)$/, (m) => `+ Ongeraho ${RW_SERVICE_TYPES[m[1]]}`],
-  [/^Only if it comes in different (types|styles|clothes|vehicle types|home sizes|massage types|garments|jobs|shoot types|levels|phone models), each with its own time and price\.$/, (m) => `Niba gusa ifite ${RW_SERVICE_TYPES[m[1]]} zitandukanye, buri kimwe gifite igihe n'igiciro byacyo.`],
-  [/^(Types|Styles|Clothes|Vehicle types|Home sizes|Massage types|Garments|Jobs|Shoot types|Levels|Phone models)(?: \((\d+)\))?$/, (m) => { const w = RW_SERVICE_TYPES[m[1].toLowerCase()]; return `${w[0].toUpperCase()}${w.slice(1)}${m[2] ? ` (${m[2]})` : ''}`; }],
+  [/^Add (\d+) as one service$/, (m) => `Ongeraho ${m[1]} nka serivisi imwe`],
+  [/^Add (\d+) services as one$/, (m) => `Ongeraho serivisi ${m[1]} nka imwe`],
+  [/^\+ Add (services|types|styles|clothes|vehicle types|home sizes|massage types|garments|jobs|shoot types|levels|phone models)$/, (m) => `+ Ongeraho ${RW_SERVICE_TYPES[m[1]]}`],
+  [/^Only if it comes in different (services|types|styles|clothes|vehicle types|home sizes|massage types|garments|jobs|shoot types|levels|phone models), each with its own time and price\.$/, (m) => `Niba gusa ifite ${RW_SERVICE_TYPES[m[1]]} zitandukanye, buri kimwe gifite igihe n'igiciro byacyo.`],
+  [/^(Services|Types|Styles|Clothes|Vehicle types|Home sizes|Massage types|Garments|Jobs|Shoot types|Levels|Phone models)(?: \((\d+)\))?$/, (m) => { const w = RW_SERVICE_TYPES[m[1].toLowerCase()]; return `${w[0].toUpperCase()}${w.slice(1)}${m[2] ? ` (${m[2]})` : ''}`; }],
   [/^Extras \((\d+)\)$/, (m) => `Ibyongerwaho (${m[1]})`],
   // Nearby services: prices also in another currency.
   [/^From (≈ .+)$/, (m) => `Guhera kuri ${m[1]}`],
