@@ -829,6 +829,23 @@ export const adminPhrases = {
   'Ask the shop for more': 'Saba iduka ibindi',
   'Message to the shop': 'Ubutumwa ku iduka',
   'Message to the shop (optional)': 'Ubutumwa ku iduka (si ngombwa)',
+  // Car rental (Nearby services).
+  "Cars listed for rent in Nearby services. Rentals are under Money → Service bookings.": "Imodoka zishyizweho ngo zikodeshwe muri Serivisi ziri hafi. Ubukode buri muri Amafaranga → Serivisi zafashwe.",
+  "Car, place or plate": "Imodoka, ahantu cyangwa purake",
+  "Activate": "Bikore",
+  "Why? The owner sees this.": "Kubera iki? Nyirayo arabibona.",
+  "Check new rental cars first": "Banza ugenzure imodoka nshya z'ubukode",
+  "On: a new car waits in Rental cars until KitchenLink activates it.": "Bifunguye: imodoka nshya itegereza muri Imodoka z'ubukode kugeza KitchenLink iyikoresheje.",
+  "Off: nobody can browse, list or rent cars. Rentals already made carry on.": "Bifunze: nta wushobora kureba, gushyiraho cyangwa gukodesha imodoka. Ubukode bwamaze gukorwa burakomeza.",
+  "The owner keeps (RWF)": "Nyirayo asigarana (RWF)",
+  "Why? Both sides see it.": "Kubera iki? Impande zombi zirabibona.",
+  "Waiting for a check": "Bitegereje igenzura",
+  "Customer disputes:": "Umukiriya arajurira:",
+  "KitchenLink decided:": "KitchenLink yafashe icyemezo:",
+  "Note:": "Icyitonderwa:",
+  "Car rental is switched off (What providers can use).": "Gukodesha imodoka byafunzwe (Ibyo abatanga serivisi bakoresha).",
+  "No cars": "Nta modoka",
+  "Settle": "Kemura",
 };
 
 /** Admin phrases with a number or a name inside. */
@@ -873,4 +890,11 @@ export const adminPatterns = [
   [/^· (no longer applied|not answered in time|withdrawn by KitchenLink)$/, (m) => `· ${{ 'no longer applied': 'ntibikijyanye n’igikoni', 'not answered in time': 'ntibyasubijwe ku gihe', 'withdrawn by KitchenLink': 'byakuweho na KitchenLink' }[m[1]]}`],
   [/^Approved by the kitchen: (.+) → (.+), by (.+) on (.+)\.$/, (m, translate) => `Byemejwe n’igikoni: ${translate(m[1]) || m[1]} → ${translate(m[2]) || m[2]}, na ${m[3]} ku ya ${m[4]}.`],
   [/^(\d+) kitchens? takes? nationwide orders without having agreed to it \(switched on before consent was asked\)\. They stay on until the kitchen confirms or stops\. Open one to ask it to confirm\.$/, (m) => `Ibikoni ${m[1]} byakira komande zo mu gihugu hose bitarabyemeye (byafunguwe mbere y’uko kwemera bisabwa). Bikomeza gukora kugeza igikoni cyemeje cyangwa gihagaritse. Fungura kimwe ugisabe kwemeza.`],
+  // Car rental (Nearby services).
+  [/^Car rental · to (.+) · deposit ([\d,]+) RWF$/, (m) => `Ubukode bw'imodoka · kugeza ${m[1]} · ingwate ${m[2]} RWF`],
+  [/^Extra charges ([\d,]+) RWF:$/, (m) => `Amafaranga y'inyongera ${m[1]} RWF:`],
+  [/^Deposit back: ([\d,]+) RWF$/, (m) => `Ingwate yasubijwe: ${m[1]} RWF`],
+  [/^(Available|Reserved|Rented|In maintenance|Not offered) · (\d+) rentals( · hidden by the owner)?$/, (m, translate) => `${translate(m[1]) || m[1]} · ubukode ${m[2]}${m[3] ? ' · byahishwe na nyirayo' : ''}`],
+  [/^Settle (SV-[\w-]+)$/, (m) => `Kemura ${m[1]}`],
+  [/^The owner asked for ([\d,]+) RWF from the deposit\. The owner keeps what you set here; the rest of the deposit goes back to the customer\.$/, (m) => `Nyirayo yasabye ${m[1]} RWF avuye mu ngwate. Nyirayo asigarana ayo ushyize hano; asigaye mu ngwate asubizwa umukiriya.`],
 ];
