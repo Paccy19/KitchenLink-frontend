@@ -4226,6 +4226,7 @@ const nb = () => {
         { id: 'nbm-g2', from: 'p:claudine', body: 'Water is back on our street 💧', created_at: new Date(t - 1800000).toISOString() },
       ] }],
       posts: [{ id: 'nbp-1', author: 'p:aline', body: 'I need an electrician in Kiyovu this afternoon. My lights keep going off.', service: 'Electrician', created_at: new Date(t - 5400000).toISOString() }],
+      comments: [{ id: 'nbcm-1', post: 'nbp-1', author: 'p:claudine', parent: null, body: 'My cousin is an electrician. I can send you his number.', created_at: new Date(t - 4800000).toISOString() }],
       chats: [{ id: 'nbc-1', a: 'me', b: 'p:aline', unread: 1, archived: false, messages: [
         { id: 'nbm-1', from: 'p:aline', body: 'Hi neighbour! Do you know a good bakery near Kiyovu?', created_at: new Date(t - 3600000).toISOString() },
       ] }],
@@ -4236,6 +4237,7 @@ const nb = () => {
   // Demo data saved before groups and posts existed.
   state.neighbour.groups = state.neighbour.groups || [];
   state.neighbour.posts = state.neighbour.posts || [];
+  state.neighbour.comments = state.neighbour.comments || [];
   return state.neighbour;
 };
 const nbMe = (r) => {
@@ -5173,6 +5175,7 @@ const neighbourRoutes = [
     const posts = list.map((x) => ({
       id: x.id, body: x.body, service: x.service || '', media: x.media || null,
       author: x.author === 'me' ? { ...nbPublic(nbMe(r)), online: true } : nbPublic(nbPerson(x.author)), mine: x.author === 'me', created_at: x.created_at,
+      comment_count: nb().comments.filter((c) => c.post === x.id && !c.deleted).length,
     }));
     return { posts, meta: { page: 1, limit: 20, total: posts.length } };
   }],
@@ -5185,12 +5188,52 @@ const neighbourRoutes = [
     if (body.length < 3) fail(400, 'Say what you need (at least 3 characters).');
     const post = { id: nextId('nbp'), author: 'me', body, service, created_at: nowIso(), media: file && file.size ? { kind: nbFileKind(file), type: file.type, size: file.size, url: '/neighbour/posts/demo/media' } : null };
     nb().posts.unshift(post);
-    return { post: { ...post, author: nbPublic(author), mine: true } };
+    return { post: { ...post, author: nbPublic(author), mine: true, comment_count: 0 } };
   }],
   ['DELETE', '/neighbour/posts/:id', (r, p) => {
     nbMe(r);
     const post = nb().posts.find((x) => x.id === p.id && x.author === 'me') || fail(404, 'Post not found.', 'POST_NOT_FOUND');
     post.deleted = true;
+    return { deleted: true };
+  }],
+  // Post comments (demo): anyone comments, anyone replies (one level).
+  ['GET', '/neighbour/posts/:id/comments', (r, p) => {
+    const me = nbMe(r);
+    const post = nb().posts.find((x) => x.id === p.id && !x.deleted) || fail(404, 'Post not found.', 'POST_NOT_FOUND');
+    const live = nb().comments.filter((c) => c.post === post.id && !c.deleted);
+    const show = (c) => ({
+      id: c.id, parent_id: c.parent, body: c.body, created_at: c.created_at,
+      author: c.author === 'me' ? { ...nbPublic(me), online: true } : nbPublic(nbPerson(c.author)),
+      mine: c.author === 'me', by_post_author: c.author === post.author, can_delete: c.author === 'me' || post.author === 'me',
+    });
+    const top = live.filter((c) => !c.parent);
+    return {
+      comments: top.map((c) => { const replies = live.filter((x) => x.parent === c.id); return { ...show(c), reply_count: replies.length, replies: replies.map(show) }; }),
+      comment_count: live.length,
+      meta: { page: 1, limit: 20, total: top.length },
+    };
+  }],
+  ['POST', '/neighbour/posts/:id/comments', (r, p) => {
+    const me = nbMe(r);
+    const post = nb().posts.find((x) => x.id === p.id && !x.deleted) || fail(404, 'Post not found.', 'POST_NOT_FOUND');
+    const body = String(r.body.body || '').trim();
+    if (!body) fail(400, 'Write a comment first.');
+    if (body.length > 500) fail(400, 'Comments can be at most 500 characters.');
+    let parent = null;
+    if (r.body.parent_id) {
+      const answered = nb().comments.find((c) => c.id === r.body.parent_id && c.post === post.id && !c.deleted) || fail(404, 'This comment is no longer there.', 'COMMENT_NOT_FOUND');
+      parent = answered.parent || answered.id;
+    }
+    const comment = { id: nextId('nbcm'), post: post.id, author: 'me', parent, body, created_at: nowIso() };
+    nb().comments.push(comment);
+    return { comment: { id: comment.id, parent_id: parent, body, created_at: comment.created_at, author: { ...nbPublic(me), online: true }, mine: true, by_post_author: post.author === 'me', can_delete: true, ...(parent ? {} : { reply_count: 0, replies: [] }) } };
+  }],
+  ['DELETE', '/neighbour/posts/:id/comments/:commentId', (r, p) => {
+    nbMe(r);
+    const post = nb().posts.find((x) => x.id === p.id && !x.deleted);
+    const comment = post && nb().comments.find((c) => c.id === p.commentId && c.post === post.id && !c.deleted);
+    if (!comment || (comment.author !== 'me' && post.author !== 'me')) fail(404, 'Comment not found.', 'COMMENT_NOT_FOUND');
+    for (const c of nb().comments) if (c.id === comment.id || c.parent === comment.id) c.deleted = true;
     return { deleted: true };
   }],
   ['POST', '/neighbour/reports', (r) => {

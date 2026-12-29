@@ -1326,6 +1326,20 @@ const customerPhrases = {
   'you': 'wowe',
   'Delete this post?': 'Usiba ibi byatangajwe?',
   'Ask for a service. Anyone who can help sends you a message.': 'Saba serivisi. Uwo ari we wese ushobora kugufasha akwandikira.',
+  'Comment': 'Tanga igitekerezo',
+  '1 comment': 'Igitekerezo 1',
+  'Reply': 'Subiza',
+  'Author': 'Nyir\'ubutumwa',
+  'Delete this comment?': 'Gusiba iki gitekerezo?',
+  'No comments yet. Be the first to comment.': 'Nta bitekerezo biraza. Ba uwa mbere utanga igitekerezo.',
+  'Earlier comments': 'Ibitekerezo bibanza',
+  'More comments': 'Ibitekerezo byinshi',
+  'Replying to': 'Usubiza',
+  'Cancel reply': 'Reka gusubiza',
+  'Write a comment…': 'Andika igitekerezo…',
+  'Write a reply…': 'Andika igisubizo…',
+  'Send comment': 'Ohereza igitekerezo',
+  'Message': 'Andikira',
   'What do you need help with?': 'Ukeneye ubufasha ku ki?',
   'e.g. I need a plumber in Remera today. Who can help?': 'urugero: Nkeneye umufundi w\'amazi i Remera uyu munsi. Ni nde wamfasha?',
   'Service (optional), e.g. Plumbing': 'Serivisi (si ngombwa), urugero: Ubufundi bw\'amazi',
@@ -1603,6 +1617,8 @@ export const phrases = { ...adminPhrases, ...kitchenAccessPhrases, ...kitchenPhr
 const RW_SERVICE_TYPES = { services: 'serivisi', types: 'ubwoko', styles: 'imiterere', clothes: 'imyenda', 'vehicle types': "ubwoko bw'imodoka", 'home sizes': "ingano z'inzu", 'massage types': 'ubwoko bwa massage', garments: 'imyambaro', jobs: 'imirimo', 'shoot types': "ubwoko bw'amafoto", levels: 'ibyiciro', 'phone models': 'ubwoko bwa telefoni' };
 
 export const patternsCustomer = [
+  // My Neighbour posts: "3 comments".
+  [/^(\d+) comments$/, (m) => `Ibitekerezo ${m[1]}`],
   // Nearby services: the simple service form ("vehicle types", "Styles (2)").
   [/^Add (\d+) as one service$/, (m) => `Ongeraho ${m[1]} nka serivisi imwe`],
   [/^Add (\d+) services as one$/, (m) => `Ongeraho serivisi ${m[1]} nka imwe`],

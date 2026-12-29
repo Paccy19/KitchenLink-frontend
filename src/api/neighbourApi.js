@@ -39,6 +39,10 @@ export const neighbourApi = {
   posts: (params) => get('/neighbour/posts', params),
   createPost: (body) => send('POST', '/neighbour/posts', body),
   deletePost: (id) => send('DELETE', `/neighbour/posts/${encodeURIComponent(id)}`),
+  // Comments on a post: anyone comments; `parent_id` replies to a comment (one level).
+  postComments: (id, params) => get(`/neighbour/posts/${encodeURIComponent(id)}/comments`, params),
+  addPostComment: (id, body) => send('POST', `/neighbour/posts/${encodeURIComponent(id)}/comments`, body),
+  deletePostComment: (id, commentId) => send('DELETE', `/neighbour/posts/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`),
   // Nearby services: providers list services; customers book a free slot and pay
   // by mobile money. The server decides prices, slots, fees and refunds.
   serviceCategories: () => get('/neighbour/services/categories'),
