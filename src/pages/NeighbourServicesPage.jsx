@@ -31,6 +31,7 @@ import KitchenLocationFields from '../components/vendor-dashboard/KitchenLocatio
 import { useLanguage } from '../i18n/LanguageContext';
 import { ServiceChoices, PriceSummary, ServiceConfigEditor, SimpleServiceEditor, isSimpleConfig, toSimpleConfig, combineTemplates, FORM_WORDS_DEFAULT, configBody, itemLines, MODEL_LABEL } from '../components/neighbour/ServiceMenuParts';
 import { shrinkImage } from '../utils/shrinkImage';
+import { CarRentalFind, VehicleSheet, RentalBooking, MyFleet } from '../components/neighbour/CarRental';
 
 /**
  * MY NEIGHBOUR → NEARBY SERVICES. People book a barber, a salon, laundry, a
@@ -47,6 +48,9 @@ const CATEGORY_ICON = { barbershop: Scissors, beauty_salon: Sparkles, laundry: S
 const STATUS_LABEL = {
   quote_requested: 'Waiting for a price',
   quoted: 'Price sent',
+  requested: 'Waiting for the owner',
+  active: 'Car out',
+  returned: 'Car returned',
   pending_payment: 'Waiting for payment',
   confirmed: 'Confirmed',
   completed: 'Done',
@@ -56,6 +60,9 @@ const STATUS_LABEL = {
 const STATUS_STYLE = {
   quote_requested: 'bg-amber-50 text-amber-800',
   quoted: 'bg-amber-50 text-amber-800',
+  requested: 'bg-amber-50 text-amber-800',
+  active: 'bg-sky-50 text-sky-800',
+  returned: 'bg-amber-50 text-amber-800',
   pending_payment: 'bg-amber-50 text-amber-800',
   confirmed: 'bg-emerald-50 text-emerald-800',
   completed: 'bg-stone-100 text-stone-700',
@@ -147,6 +154,7 @@ export default function NeighbourServicesPage() {
   const tab = TABS.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'find';
   const serviceId = params.get('service') || '';
   const bookingId = params.get('booking') || '';
+  const vehicleId = params.get('vehicle') || '';
   const setParam = (patch) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(patch)) {
@@ -184,22 +192,33 @@ export default function NeighbourServicesPage() {
         ))}
       </div>
       <div className="mt-4">
-        {tab === 'find' && <FindServices onOpen={(id) => setParam({ service: id })} onAddService={() => { setParam({ tab: 'mine' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
+        {tab === 'find' && <FindServices initialCategory={params.get('cat') === 'car_rental' ? 'car_rental' : ''} onOpen={(id) => setParam({ service: id })} onOpenVehicle={(id) => setParam({ vehicle: id })} onListCar={() => { setParam({ tab: 'mine', mine: 'cars', cat: '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} onAddService={() => { setParam({ tab: 'mine' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
         {tab === 'bookings' && <BookingsList onOpen={(id) => setParam({ booking: id })} />}
-        {tab === 'mine' && <MyServices />}
+        {tab === 'mine' && (
+          <>
+            {/* My services and My cars (car rental): the same place a provider manages what they offer. */}
+            <div className="flex gap-1.5 mb-3" role="tablist" aria-label="What I offer">
+              {[['', 'Services'], ['cars', 'My cars']].map(([key, label]) => (
+                <button key={key || 'services'} type="button" role="tab" data-testid={`mine-${key || 'services'}`} aria-selected={(params.get('mine') || '') === key} onClick={() => setParam({ mine: key })} className={`px-3 py-1.5 rounded-full text-xs font-bold ${(params.get('mine') || '') === key ? 'bg-[#542813] text-white' : 'bg-stone-100 text-stone-700'}`}>{label}</button>
+              ))}
+            </div>
+            {params.get('mine') === 'cars' ? <MyFleet /> : <MyServices />}
+          </>
+        )}
         {tab === 'earnings' && <Earnings />}
       </div>
       {serviceId && <ServiceSheet id={serviceId} onClose={() => setParam({ service: '' })} onBooked={(id) => setParam({ service: '', booking: id })} />}
       {bookingId && <BookingSheet id={bookingId} onClose={() => setParam({ booking: '' })} />}
+      {vehicleId && <VehicleSheet id={vehicleId} onClose={() => setParam({ vehicle: '' })} onBooked={(id) => setParam({ vehicle: '', booking: id })} />}
     </div>
   );
 }
 
 /* --------------------------------- find --------------------------------- */
 
-function FindServices({ onOpen, onAddService }) {
+function FindServices({ onOpen, onAddService, onOpenVehicle, onListCar, initialCategory = '' }) {
   const { coords, source } = useUserLocation();
-  const [category, setCategory] = useState({ key: '', name: '' });
+  const [category, setCategory] = useState({ key: initialCategory, name: '' });
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
@@ -210,6 +229,7 @@ function FindServices({ onOpen, onAddService }) {
   const cats = useQuery({ queryKey: ['neighbour', 'service-categories'], queryFn: neighbourApi.serviceCategories, staleTime: 60000 });
   const here = source === 'gps' || source === 'manual' ? coords : null;
   const list = useQuery({
+    enabled: category.key !== 'car_rental',
     queryKey: ['neighbour', 'services', category.key, category.name, term, page, here?.lat, here?.lng],
     queryFn: () => neighbourApi.services({
       category: category.key || undefined,
@@ -237,7 +257,15 @@ function FindServices({ onOpen, onAddService }) {
             </button>
           );
         })}
+        {/* Car rental: its own browse, booking and fleet (CAR_RENTAL.md), shown while KitchenLink has it on. */}
+        {cats.data?.car_rental?.enabled && (
+          <button type="button" data-testid="category-car-rental" onClick={() => pick(category.key === 'car_rental' ? { key: '', name: '' } : { key: 'car_rental', name: '' })} className={`flex flex-col items-center gap-1 p-2 sm:p-3 rounded-2xl border text-center ${category.key === 'car_rental' ? 'border-[#542813] bg-amber-50' : 'border-stone-200 bg-white hover:border-stone-300'}`}>
+            <Car className="w-5 h-5 text-[#8a5332]" />
+            <span className="text-[11px] sm:text-xs font-bold text-gray-900 leading-tight">Car rental</span>
+          </button>
+        )}
       </div>
+      {category.key === 'car_rental' ? <CarRentalFind here={here} onOpen={onOpenVehicle} onListCar={onListCar} /> : (<>
       {(cats.data?.other_categories || []).length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           <span className="text-xs text-stone-500 self-center">Other services:</span>
@@ -281,6 +309,7 @@ function FindServices({ onOpen, onAddService }) {
       <button type="button" data-testid="find-add-service" onClick={onAddService} className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-[#d9b99b] bg-white text-sm font-bold text-[#542813] hover:bg-amber-50">
         <Plus className="w-4 h-4" /> Add another service
       </button>
+      </>)}
     </div>
   );
 }
@@ -652,6 +681,7 @@ function BookingSheet({ id, onClose }) {
             <span className="text-xs text-stone-500">{b.reference}</span>
             <span className={`px-2 py-1 rounded-full text-[11px] font-bold ${STATUS_STYLE[b.status]}`}>{STATUS_LABEL[b.status]}</span>
           </div>
+          {b.kind === 'rental' ? <RentalBooking booking={b} onChange={refresh} onError={onError} /> : (<>
           <div className="space-y-1 text-stone-700">
             <p className="flex items-center gap-1.5"><CalendarCheck className="w-4 h-4 text-stone-400" />{whenText(b.starts_at)} · {durationText(b.duration_minutes)}</p>
             <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 text-stone-400 flex-shrink-0" /><span data-no-translate>{b.service.location_label}</span></p>
@@ -689,6 +719,9 @@ function BookingSheet({ id, onClose }) {
               <p className="text-3xl font-black tracking-[0.3em] text-emerald-900" data-no-translate>{b.confirmation_code}</p>
             </div>
           )}
+          </>)}
+          {b.kind === 'rental' && b.role !== 'customer' && <p className="text-xs text-stone-700">Customer: <span className="font-bold" data-no-translate>{other?.display_name}</span></p>}
+          {b.kind === 'rental' && b.role === 'customer' && <p className="text-xs text-stone-700">Owner: <span className="font-bold" data-no-translate>{other?.display_name}</span></p>}
           {waiting && (
             <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Approve the payment on your phone. This page updates by itself.</p>
           )}
@@ -703,7 +736,7 @@ function BookingSheet({ id, onClose }) {
           {b.role === 'provider' && b.status === 'completed' && <p className="text-xs text-stone-600">You earned {rwf(b.provider_earning_rwf)} (platform fee {rwf(b.platform_fee_rwf)}).</p>}
           {b.status === 'cancelled' && <p className="text-xs text-stone-600">Cancelled by {b.cancelled_by === 'provider' ? 'the provider' : b.cancelled_by === 'customer' ? 'the customer' : 'KitchenLink'}{b.cancel_reason ? `: ${b.cancel_reason}` : ''}.</p>}
 
-          {b.role === 'provider' && b.status === 'confirmed' && (
+          {b.role === 'provider' && b.status === 'confirmed' && b.kind !== 'rental' && (
             <div className="space-y-2 rounded-2xl border border-stone-200 p-3">
               <p className="text-xs text-stone-600">When the job is done, enter the customer's 4-digit code to get paid.</p>
               <div className="flex gap-2">
@@ -717,10 +750,10 @@ function BookingSheet({ id, onClose }) {
             <button type="button" onClick={() => { if (window.confirm('Confirm the service is done? The provider will be paid.')) { setError(''); complete.mutate(); } }} disabled={complete.isPending} className={`${btnSoft} w-full`}><Check className="w-4 h-4" /> The service is done</button>
           )}
           {other?.handle && (
-            <button type="button" onClick={() => message.mutate()} disabled={message.isPending} className={`${btnSoft} w-full`}><MessageCircle className="w-4 h-4" /> Message {b.role === 'customer' ? 'the provider' : 'the customer'}</button>
+            <button type="button" onClick={() => message.mutate()} disabled={message.isPending} className={`${btnSoft} w-full`}><MessageCircle className="w-4 h-4" /> Message {b.role === 'customer' ? (b.kind === 'rental' ? 'the owner' : 'the provider') : 'the customer'}</button>
           )}
           {b.can_cancel && !cancelling && (
-            <button type="button" onClick={() => setCancelling(true)} className="w-full text-xs font-bold text-red-600 py-1">Cancel booking</button>
+            <button type="button" onClick={() => setCancelling(true)} className="w-full text-xs font-bold text-red-600 py-1">{b.status === 'requested' && b.role === 'provider' ? 'Decline the request' : 'Cancel booking'}</button>
           )}
           {cancelling && (
             <div className="space-y-2 rounded-2xl border border-red-100 bg-red-50 p-3">

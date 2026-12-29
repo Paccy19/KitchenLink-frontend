@@ -4299,7 +4299,7 @@ const svcCatalog = () => {
         id: `svt-${i + 1}`, key: t.key, category_key: t.category_key, name: t.name, description: t.description || '',
         duration_minutes: t.duration_minutes, sort: t.sort || 100, active: true, version: 1,
       })).map((t) => (t.pricing?.model === 'DURATION' ? { ...t, duration_minutes: Math.min(...t.pricing.durations.map((d) => d.minutes)) } : t)),
-      settings: { custom_services: true, quotations: true, multi_service: true, teams: true, discounts: true, currencies: [] },
+      settings: { custom_services: true, quotations: true, multi_service: true, teams: true, discounts: true, car_rental: true, car_rental_review: false, currencies: [] },
     };
   }
   return store.serviceCatalog;
@@ -4417,8 +4417,9 @@ const svcBookingServices = (s, body, { mineOk = false } = {}) => {
   }
   return { services, selections };
 };
-const svcFee = (b) => (b.status === 'confirmed' && (new Date(b.starts_at).getTime() - Date.now()) / 60000 < 60 ? Math.round(b.price_rwf * 0.5) : 0);
+const svcFee = (b) => (b.status === 'confirmed' && (new Date(b.starts_at).getTime() - Date.now()) / 60000 < 60 ? Math.round((b.kind === 'rental' ? b.rental.charges_rwf : b.price_rwf) * 0.5) : 0);
 const svcBookingView = (b, me) => {
+  if (b.kind === 'rental') return rentalBookingView(b, me);
   const isCustomer = b.customer === me.key;
   const provider = nbPerson(b.owner) || (b.owner === me.key ? me : null);
   const customer = nbPerson(b.customer) || (b.customer === me.key ? me : null);
@@ -4446,7 +4447,7 @@ const svcBookingView = (b, me) => {
   };
 };
 // Quotations and price changes (backend NEARBY_SERVICES_MENU.md, "Quotations and price changes").
-const SVC_OPEN = ['quote_requested', 'quoted', 'pending_payment', 'confirmed'];
+const SVC_OPEN = ['quote_requested', 'quoted', 'requested', 'pending_payment', 'confirmed'];
 const svcPendingAdj = (b) => (b.adjustments || []).find((a) => a.status === 'pending') || null;
 const svcHeld = (b) => Math.max(0, (b.paid_rwf || 0) - (b.refunded_rwf || 0));
 const svcBooking = (r, id) => {
@@ -4463,6 +4464,140 @@ const svcCredit = (b, amount) => {
   const w = svcWallet(b.owner);
   w.balance_rwf += amount - fee;
   w.total_earned_rwf += amount - fee;
+};
+// CAR RENTAL (backend CAR_RENTAL.md), like the server: vehicles, the cheapest
+// mix of the owner's periods, the deposit apart, and rentals as bookings.
+const RENTAL_LABELS = { sedan: 'Sedan', suv: 'SUV', hatchback: 'Hatchback', pickup: 'Pickup', van: 'Van', minibus: 'Minibus', luxury: 'Luxury', coupe: 'Coupe', convertible: 'Convertible', other: 'Other' };
+const RENTAL_HOLDING = ['requested', 'pending_payment', 'confirmed', 'active', 'returned'];
+const rentalFmt = (n) => `RWF ${Math.round(n).toLocaleString('en-US')}`;
+const rentalStore = () => {
+  const store = svc();
+  if (!store.rentalVehicles) {
+    store.rentalVehicles = [{
+      id: 'rv-1', owner: 'p:bosco', brand: 'Toyota', model: 'RAV4', year: 2020, category: 'suv', transmission: 'automatic', fuel: 'petrol', seats: 5, registration: 'RAD 123 A',
+      description: 'Clean, with air conditioning.', images: [], location: { label: 'Kimironko', lat: -1.9495, lng: 30.1262 },
+      tariff: { hourly_rwf: 6000, daily_rwf: 40000, weekly_rwf: 220000, monthly_rwf: null, custom: [], min_hours: 4, discounts: [{ min_days: 3, percent: 10 }] },
+      options: { self_drive: true, chauffeur: true, chauffeur_rwf_per_day: 15000, pickup: true, delivery: true, delivery_rwf: 5000, airport: false, airport_rwf: null, mileage_km_per_day: 200, extra_km_rwf: 200, insurance: [{ id: 'cdw', name: 'Collision cover', description: '', rwf_per_day: 5000, required: false }], extras: [{ id: 'seat', name: 'Child seat', price_rwf: 2000, per: 'day' }] },
+      deposit_rwf: 100000, buffer_minutes: 120, instant_booking: true, status: 'available', published: true, blocked: [], review: { status: 'active', note: '', at: null }, created_at: nowIso(),
+    }];
+    store.rentalAgreements = { 'p:bosco': { terms: 'Return the car clean and with the same fuel. No smoking.', fuel_policy: 'Same level as at pickup', late_return: 'Each hour late is charged per hour', requirements: { min_age: 23, licence_years_min: 2, licence_required: true, id_required: false, other: '' }, updated_at: nowIso() } };
+  }
+  return store;
+};
+const rentalCharge = (t, hours) => {
+  const periods = [[t.hourly_rwf, 1, 'hour', 'hours'], [t.daily_rwf, 24, 'day', 'days'], [t.weekly_rwf, 168, 'week', 'weeks'], [t.monthly_rwf, 720, 'month (30 days)', 'months (30 days)'], ...(t.custom || []).map((c) => [c.price_rwf, c.hours, c.label, c.label])]
+    .filter(([price, h]) => price > 0 && h > 0).map(([price, h, one, many]) => ({ price, hours: h, one, many }));
+  if (!periods.length || hours < 1) return null;
+  const best = new Array(hours + 1).fill(Infinity);
+  const pick = new Array(hours + 1).fill(-1);
+  best[0] = 0;
+  for (let h = 1; h <= hours; h += 1) periods.forEach((p, i) => { const c = best[Math.max(0, h - p.hours)] + p.price; if (c < best[h]) { best[h] = c; pick[h] = i; } });
+  const counts = new Map();
+  for (let h = hours; h > 0; h = Math.max(0, h - periods[pick[h]].hours)) counts.set(periods[pick[h]], (counts.get(periods[pick[h]]) || 0) + 1);
+  return { amount_rwf: best[hours], label: [...counts.entries()].sort((a, b) => b[0].hours - a[0].hours).map(([p, n]) => `${n} ${n === 1 ? p.one : p.many} × ${rentalFmt(p.price)}`).join(' + ') };
+};
+const rentalPrice = (v, body = {}) => {
+  const o = v.options; const t = v.tariff;
+  const hours = Math.ceil((Date.parse(body.return_at) - Date.parse(body.pickup_at)) / 3600000);
+  const days = Math.max(1, Math.ceil(hours / 24));
+  const lines = []; const errors = {};
+  const charge = rentalCharge(t, hours);
+  if (!charge) errors.tariff = 'This vehicle has no price for that period.';
+  if (hours < (t.min_hours || 1)) errors.return_at = `The shortest rental is ${t.min_hours} hours.`;
+  if (charge) lines.push({ kind: 'rental', label: `Rental: ${charge.label}`, amount_rwf: charge.amount_rwf });
+  const pct = charge ? (t.discounts || []).filter((d) => days >= d.min_days).reduce((m, d) => Math.max(m, d.percent), 0) : 0;
+  const discount = charge && pct ? Math.round((charge.amount_rwf * pct) / 100) : 0;
+  if (discount) lines.push({ kind: 'discount', label: `${pct}% off (${days} days or more)`, amount_rwf: -discount });
+  if (body.driver === 'chauffeur') { if (!o.chauffeur) errors.driver = 'This vehicle is not offered with a driver.'; else lines.push({ kind: 'extra', label: `Driver: ${days} ${days === 1 ? 'day' : 'days'} × ${rentalFmt(o.chauffeur_rwf_per_day)}`, amount_rwf: o.chauffeur_rwf_per_day * days }); }
+  if (body.handover === 'delivery') { if (!o.delivery) errors.handover = 'This vehicle is not delivered.'; else if (o.delivery_rwf) lines.push({ kind: 'extra', label: 'Delivery to you', amount_rwf: o.delivery_rwf }); }
+  if (body.handover === 'airport') { if (!o.airport) errors.handover = 'Airport pickup is not offered for this vehicle.'; else if (o.airport_rwf) lines.push({ kind: 'extra', label: 'Airport pickup', amount_rwf: o.airport_rwf }); }
+  const ins = body.insurance_id ? o.insurance.find((i) => i.id === body.insurance_id) : o.insurance.find((i) => i.required);
+  if (ins?.rwf_per_day) lines.push({ kind: 'extra', label: `${ins.name}: ${days} ${days === 1 ? 'day' : 'days'} × ${rentalFmt(ins.rwf_per_day)}`, amount_rwf: ins.rwf_per_day * days });
+  for (const id of body.extras || []) { const x = o.extras.find((e) => e.id === id); if (x) lines.push({ kind: 'extra', label: x.per === 'day' ? `${x.name}: ${days} ${days === 1 ? 'day' : 'days'} × ${rentalFmt(x.price_rwf)}` : x.name, amount_rwf: x.per === 'day' ? x.price_rwf * days : x.price_rwf }); }
+  const charges = lines.reduce((s, l) => s + l.amount_rwf, 0);
+  return { hours, days, lines, rental_rwf: lines.filter((l) => l.kind !== 'extra').reduce((s, l) => s + l.amount_rwf, 0), extras_rwf: lines.filter((l) => l.kind === 'extra').reduce((s, l) => s + l.amount_rwf, 0), discount_rwf: discount, charges_rwf: charges, deposit_rwf: v.deposit_rwf || 0, total_rwf: charges + (v.deposit_rwf || 0), insurance: ins ? { id: ins.id, name: ins.name } : null, included_km: o.mileage_km_per_day ? o.mileage_km_per_day * days : null, extra_km_rwf: o.extra_km_rwf || null, errors };
+};
+const rentalFromLabel = (t) => (t.daily_rwf ? `${rentalFmt(t.daily_rwf)} / day` : t.hourly_rwf ? `${rentalFmt(t.hourly_rwf)} / hour` : t.weekly_rwf ? `${rentalFmt(t.weekly_rwf)} / week` : t.monthly_rwf ? `${rentalFmt(t.monthly_rwf)} / month` : '');
+const rentalHolds = (v) => svc().serviceBookings.filter((b) => b.kind === 'rental' && b.vehicle_id === v.id && RENTAL_HOLDING.includes(b.status) && Date.parse(b.block_end) > Date.now());
+const rentalShown = (v) => {
+  if (v.status !== 'available') return v.status;
+  const holds = rentalHolds(v);
+  if (holds.some((b) => ['active', 'returned'].includes(b.status))) return 'rented';
+  return holds.length ? 'reserved' : 'available';
+};
+const rentalTitle = (v) => `${v.brand} ${v.model} ${v.year}`;
+const rentalVehicleView = (v, me) => {
+  const mine = me && v.owner === me.key;
+  const owner = nbPerson(v.owner) || (mine ? me : null);
+  const holds = rentalHolds(v);
+  return {
+    id: v.id, title: rentalTitle(v), brand: v.brand, model: v.model, year: v.year, category: v.category, category_label: RENTAL_LABELS[v.category] || 'Other', transmission: v.transmission, fuel: v.fuel, seats: v.seats,
+    description: v.description || '', images: v.images, image_url: v.images[0]?.url || '', location: v.location, tariff: v.tariff, from_label: rentalFromLabel(v.tariff), daily_price_rwf: rentalCharge(v.tariff, 24)?.amount_rwf ?? null,
+    options: v.options, deposit_rwf: v.deposit_rwf, deposit_label: v.deposit_rwf ? `${rentalFmt(v.deposit_rwf)} refundable deposit` : '', buffer_minutes: v.buffer_minutes, instant_booking: v.instant_booking, status: rentalShown(v),
+    provider: owner ? { handle: owner.handle, display_name: owner.display_name } : null, distance_km: null,
+    ...(mine || me === null ? { registration: v.registration, own_status: v.status, published: v.published, review: v.review, blocked: v.blocked.filter((b) => Date.parse(b.to) > Date.now()), upcoming_rentals: holds.filter((b) => ['confirmed', 'active', 'returned'].includes(b.status)).length, requests: holds.filter((b) => b.status === 'requested').length } : {}),
+  };
+};
+const rentalAgreementView = (a = {}) => ({ terms: a.terms || '', fuel_policy: a.fuel_policy || '', late_return: a.late_return || '', requirements: { min_age: a.requirements?.min_age ?? null, licence_years_min: a.requirements?.licence_years_min ?? null, licence_required: a.requirements?.licence_required !== false, id_required: a.requirements?.id_required === true, other: a.requirements?.other || '' }, updated_at: a.updated_at || null });
+const rentalOn = () => { if (svcCatalog().settings.car_rental === false) fail(403, 'Car rental is not available right now.', 'CAR_RENTAL_OFF'); };
+const rentalVehicle = (id) => rentalStore().rentalVehicles.find((v) => v.id === id && !v.deleted) || fail(404, 'Vehicle not found.');
+const rentalOwn = (r, id) => { const me = nbMe(r); const v = rentalVehicle(id); if (v.owner !== me.key) fail(404, 'Vehicle not found.'); return { me, v }; };
+const rentalConflict = (v, from, to, except) => {
+  const end = to + (v.buffer_minutes || 0) * 60000;
+  const block = v.blocked.find((b) => Date.parse(b.from) < end && Date.parse(b.to) > from);
+  if (block) return block.reason === 'maintenance' ? 'The car is in maintenance then.' : 'The car is not available then.';
+  return rentalHolds(v).some((b) => b.id !== except && Date.parse(b.starts_at) < end && Date.parse(b.block_end) > from) ? 'The car is already booked then. Choose other times.' : null;
+};
+const rentalVehicleBody = (body, existing = {}) => {
+  const pick = (k) => (body[k] !== undefined ? body[k] : existing[k]);
+  const out = {
+    brand: String(pick('brand') || '').trim(), model: String(pick('model') || '').trim(), year: Number(pick('year')), category: pick('category') || 'sedan', transmission: pick('transmission') || 'automatic', fuel: pick('fuel') || 'petrol', seats: Number(pick('seats') ?? 5),
+    registration: String(pick('registration') || '').trim().toUpperCase(), description: String(pick('description') || ''), location: pick('location') || existing.location || { label: '', lat: null, lng: null },
+    tariff: { hourly_rwf: null, daily_rwf: null, weekly_rwf: null, monthly_rwf: null, custom: [], min_hours: 1, discounts: [], ...(pick('tariff') || {}) },
+    options: { self_drive: true, chauffeur: false, pickup: true, delivery: false, airport: false, insurance: [], extras: [], ...(pick('options') || {}) },
+    deposit_rwf: Number(pick('deposit_rwf') || 0), buffer_minutes: Number(pick('buffer_minutes') ?? 120), instant_booking: pick('instant_booking') === true, status: pick('status') || 'available', published: pick('published') !== false,
+  };
+  if (!out.brand) fail(400, 'Enter the make of the car (for example Toyota).');
+  if (!out.model) fail(400, 'Enter the model (for example RAV4).');
+  if (!(out.year >= 1980)) fail(400, 'Enter the year the car was made.');
+  if (out.registration.length < 3) fail(400, 'Enter the plate number.');
+  const t = out.tariff;
+  if (![t.hourly_rwf, t.daily_rwf, t.weekly_rwf, t.monthly_rwf].some((x) => x > 0) && !t.custom.length) fail(400, 'Enter at least one price (per hour, day, week or month).');
+  out.options.insurance = out.options.insurance.map((i) => ({ ...i, id: i.id || nextId('ins') }));
+  out.options.extras = out.options.extras.map((x) => ({ ...x, id: x.id || nextId('ext') }));
+  t.custom = t.custom.map((c) => ({ ...c, id: c.id || nextId('per') }));
+  return out;
+};
+const rentalBookingView = (b, me) => {
+  const isCustomer = b.customer === me.key;
+  const isProvider = b.owner === me.key;
+  const provider = nbPerson(b.owner) || (isProvider ? me : null);
+  const customer = nbPerson(b.customer) || (isCustomer ? me : null);
+  const r = b.rental;
+  const vehicle = isCustomer && ['requested', 'pending_payment'].includes(b.status) ? (({ registration, ...rest }) => rest)(r.vehicle) : r.vehicle;
+  const open = ['requested', 'pending_payment', 'confirmed'].includes(b.status);
+  return {
+    id: b.id, kind: 'rental', vehicle_id: b.vehicle_id, reference: b.reference, listing_id: b.vehicle_id, role: isProvider && !isCustomer ? 'provider' : isCustomer ? 'customer' : 'admin', status: b.status, payment_status: b.payment_status,
+    service: { name: b.name, category_label: 'Car rental', location_label: b.location_label, lat: null, lng: null },
+    price_rwf: b.price_rwf, items: [], subtotal_rwf: b.price_rwf, discount_rwf: 0, currency: 'RWF', price_equivalents: amountEquivalents(b.price_rwf, svcCurrencies()), price_status: 'confirmed', team_member: null,
+    duration_minutes: b.duration_minutes, starts_at: b.starts_at, ends_at: b.ends_at, note: b.note || '',
+    provider: { handle: provider?.handle || null, display_name: provider?.display_name || 'Someone' }, customer: { handle: customer?.handle || null, display_name: customer?.display_name || 'Someone' },
+    paid_rwf: b.paid_rwf || 0, refunded_rwf: b.refunded_rwf || 0, fee_rwf: b.fee_rwf || 0, expires_at: ['requested', 'pending_payment'].includes(b.status) ? b.expires_at : null, cancelled_by: b.cancelled_by || null, cancel_reason: b.cancel_reason || '', created_at: b.created_at,
+    quote: null, adjustments: [], pending_adjustment: null,
+    rental: { ...r, vehicle, pickup_at: b.starts_at, return_at: b.ends_at },
+    can_complete: false,
+    ...(isCustomer ? { confirmation_code: b.status === 'confirmed' ? b.code : null, can_pay: b.status === 'pending_payment', can_cancel: open, cancellation_fee_rwf: svcFee(b), can_answer_charges: b.status === 'returned' && r.charges_status === 'pending' } : {}),
+    ...(isProvider ? { provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0, can_cancel: open, can_accept: b.status === 'requested', can_handover: b.status === 'confirmed', can_return: b.status === 'active', needs_code: true, handover_blocked: null } : {}),
+  };
+};
+const rentalSettle = (b, extra, status, note = '') => {
+  const held = svcHeld(b);
+  const toOwner = Math.min(held, b.rental.charges_rwf + extra);
+  svcCredit(b, toOwner);
+  b.fee_rwf = extra;
+  b.refunded_rwf = (b.refunded_rwf || 0) + (held - toOwner);
+  Object.assign(b.rental, { charges_status: status, charges_taken_rwf: extra, deposit_refund_rwf: held - toOwner, ...(note ? { resolution: { note, at: nowIso(), charges_rwf: extra } } : {}) });
+  b.status = 'completed';
 };
 const svcCheck = (body, existing) => {
   const cat = svcCatalog();
@@ -4636,6 +4771,7 @@ const nearbyRoutes = [
       other_categories: custom.map((name) => ({ key: 'other', name, count: active.filter((s) => s.category_name === name).length })),
       other_form_words: { ...SVC_FORM_WORDS_DEFAULT },
       settings: { ...svcCatalog().settings, currencies: publicCurrencies(svcCurrencies()) },
+      car_rental: { enabled: svcCatalog().settings.car_rental !== false, vehicles_count: rentalStore().rentalVehicles.filter((v) => !v.deleted && v.published && v.review.status === 'active').length },
       policy: SVC_POLICY,
     };
   }],
@@ -4749,11 +4885,194 @@ const nearbyRoutes = [
     svc().serviceBookings.unshift(b);
     return { booking: svcBookingView(b, me), payment: { payment_status: 'paid' } };
   }],
+  // Car rental (backend CAR_RENTAL.md).
+  ['GET', '/neighbour/rentals/vehicles', (r) => {
+    const me = nbMe(r);
+    rentalOn();
+    const q = String(r.query.q || '').toLowerCase();
+    const from = Date.parse(r.query.pickup_at || '');
+    const to = Date.parse(r.query.return_at || '');
+    const items = rentalStore().rentalVehicles
+      .filter((v) => !v.deleted && v.published && v.review.status === 'active' && v.status !== 'inactive' && v.owner !== me.key)
+      .filter((v) => (!r.query.category || v.category === r.query.category) && (!r.query.transmission || v.transmission === r.query.transmission))
+      .filter((v) => !r.query.seats_min || v.seats >= Number(r.query.seats_min))
+      .filter((v) => (r.query.driver === 'chauffeur' ? v.options.chauffeur : r.query.driver === 'self' ? v.options.self_drive !== false : true))
+      .filter((v) => !r.query.price_max || (rentalCharge(v.tariff, 24)?.amount_rwf ?? Infinity) <= Number(r.query.price_max))
+      .filter((v) => !q || `${rentalTitle(v)} ${v.location.label} ${v.description}`.toLowerCase().includes(q))
+      .filter((v) => !(from && to && to > from) || (v.status === 'available' && !rentalConflict(v, from, to)))
+      .map((v) => rentalVehicleView(v, me));
+    return { vehicles: items, meta: { page: 1, limit: 20, total: items.length }, filters: { categories: Object.entries(RENTAL_LABELS).map(([key, label]) => ({ key, label })), transmissions: ['automatic', 'manual'], fuels: ['petrol', 'diesel', 'hybrid', 'electric'] } };
+  }],
+  ['GET', '/neighbour/rentals/mine', (r) => {
+    const me = nbMe(r);
+    const s = svcCatalog().settings;
+    return {
+      vehicles: rentalStore().rentalVehicles.filter((v) => v.owner === me.key && !v.deleted).map((v) => rentalVehicleView(v, me)),
+      agreement: rentalAgreementView(rentalStore().rentalAgreements[me.key]),
+      settings: { car_rental: s.car_rental !== false, review: s.car_rental_review === true },
+      limits: { vehicles: 30, images: 8 },
+      choices: { categories: Object.entries(RENTAL_LABELS).map(([key, label]) => ({ key, label })), transmissions: ['automatic', 'manual'], fuels: ['petrol', 'diesel', 'hybrid', 'electric'], fuel_levels: ['empty', 'quarter', 'half', 'three_quarters', 'full'], statuses: ['available', 'maintenance', 'inactive'] },
+    };
+  }],
+  ['PUT', '/neighbour/rentals/agreement', (r) => {
+    const me = nbMe(r);
+    const b = r.body || {};
+    rentalStore().rentalAgreements[me.key] = { terms: String(b.terms || ''), fuel_policy: String(b.fuel_policy || ''), late_return: String(b.late_return || ''), requirements: { ...(b.requirements || {}) }, updated_at: nowIso() };
+    return { agreement: rentalAgreementView(rentalStore().rentalAgreements[me.key]) };
+  }],
+  ['POST', '/neighbour/rentals/vehicles', (r) => {
+    const me = nbMe(r);
+    rentalOn();
+    const v = { ...rentalVehicleBody(r.body || {}), id: nextId('rv'), owner: me.key, images: r.body?.image_base64 ? [{ id: nextId('img'), url: r.body.image_base64 }] : [], blocked: [], review: { status: svcCatalog().settings.car_rental_review ? 'pending' : 'active', note: '', at: null }, created_at: nowIso() };
+    rentalStore().rentalVehicles.unshift(v);
+    return { vehicle: rentalVehicleView(v, me) };
+  }],
+  ['GET', '/neighbour/rentals/vehicles/:id', (r, p) => {
+    const me = nbMe(r);
+    rentalOn();
+    const v = rentalVehicle(p.id);
+    if (v.owner !== me.key && (!v.published || v.review.status !== 'active')) fail(404, 'Vehicle not found.');
+    const busy = [...rentalHolds(v).map((b) => ({ from: b.starts_at, to: b.block_end, reason: 'booked' })), ...v.blocked.filter((b) => Date.parse(b.to) > Date.now()).map((b) => ({ from: b.from, to: b.to, reason: b.reason }))];
+    return { vehicle: rentalVehicleView(v, me), agreement: rentalAgreementView(rentalStore().rentalAgreements[v.owner]), busy, policy: { ...SVC_POLICY, lead_minutes: 60, max_days: 90, request_answer_hours: 24 } };
+  }],
+  ['PUT', '/neighbour/rentals/vehicles/:id', (r, p) => {
+    const { me, v } = rentalOwn(r, p.id);
+    Object.assign(v, rentalVehicleBody(r.body || {}, v));
+    return { vehicle: rentalVehicleView(v, me) };
+  }],
+  ['DELETE', '/neighbour/rentals/vehicles/:id', (r, p) => {
+    const { v } = rentalOwn(r, p.id);
+    if (rentalHolds(v).length) fail(409, 'This car has rentals still open. Finish or cancel them first, or set it to "Not offered".', 'VEHICLE_HAS_RENTALS');
+    v.deleted = true;
+    return { ok: true };
+  }],
+  ['POST', '/neighbour/rentals/vehicles/:id/images', (r, p) => {
+    const { me, v } = rentalOwn(r, p.id);
+    if (!r.body?.image_base64) fail(400, 'Choose a photo.');
+    if (v.images.length >= 8) fail(409, 'A car can have up to 8 photos.', 'TOO_MANY_IMAGES');
+    v.images.push({ id: nextId('img'), url: r.body.image_base64 });
+    return { vehicle: rentalVehicleView(v, me) };
+  }],
+  ['DELETE', '/neighbour/rentals/vehicles/:id/images/:imageId', (r, p) => {
+    const { me, v } = rentalOwn(r, p.id);
+    v.images = v.images.filter((i) => i.id !== p.imageId);
+    return { vehicle: rentalVehicleView(v, me) };
+  }],
+  ['POST', '/neighbour/rentals/vehicles/:id/blocks', (r, p) => {
+    const { me, v } = rentalOwn(r, p.id);
+    const from = Date.parse(r.body?.from); const to = Date.parse(r.body?.to);
+    if (!(to > from)) fail(400, 'The end must be after the start.');
+    if (rentalHolds(v).some((b) => Date.parse(b.starts_at) < to && Date.parse(b.block_end) > from)) fail(409, 'The car is booked then. Cancel that rental first or choose other dates.', 'VEHICLE_TAKEN');
+    v.blocked.push({ id: nextId('blk'), from: new Date(from).toISOString(), to: new Date(to).toISOString(), reason: r.body?.reason === 'unavailable' ? 'unavailable' : 'maintenance', note: String(r.body?.note || '') });
+    return { vehicle: rentalVehicleView(v, me) };
+  }],
+  ['DELETE', '/neighbour/rentals/vehicles/:id/blocks/:blockId', (r, p) => {
+    const { me, v } = rentalOwn(r, p.id);
+    v.blocked = v.blocked.filter((b) => b.id !== p.blockId);
+    return { vehicle: rentalVehicleView(v, me) };
+  }],
+  ['POST', '/neighbour/rentals/vehicles/:id/price', (r, p) => {
+    nbMe(r);
+    const v = rentalVehicle(p.id);
+    const from = Date.parse(r.body?.pickup_at); const to = Date.parse(r.body?.return_at);
+    if (!(to > from)) return { price: null, available: false, unavailable_reason: 'Choose when you collect the car and when you bring it back.' };
+    const reason = v.status !== 'available' ? 'This car is not available right now.' : rentalConflict(v, from, to);
+    return { price: rentalPrice(v, r.body || {}), available: !reason, unavailable_reason: reason };
+  }],
+  ['POST', '/neighbour/rentals/vehicles/:id/bookings', (r, p) => {
+    const me = nbMe(r);
+    rentalOn();
+    const v = rentalVehicle(p.id);
+    const body = r.body || {};
+    if (v.owner === me.key) fail(400, 'You cannot rent your own car.');
+    const from = Date.parse(body.pickup_at); const to = Date.parse(body.return_at);
+    if (!(from > Date.now() + 3600000)) fail(400, 'Choose a pickup time at least 60 minutes from now.');
+    if (!(to > from)) fail(400, 'The return must be after the pickup.');
+    const priced = rentalPrice(v, body);
+    const err = Object.values(priced.errors)[0];
+    if (err) fail(400, err);
+    if (body.accept_agreement !== true) fail(400, 'Read and accept the rental agreement first.');
+    const agreement = rentalAgreementView(rentalStore().rentalAgreements[v.owner]);
+    const d = body.driver_details || {};
+    if (body.driver !== 'chauffeur' && !String(d.name || '').trim()) fail(400, 'Enter the driver\'s name.');
+    if (body.driver !== 'chauffeur' && agreement.requirements.min_age && !(Number(d.age) >= agreement.requirements.min_age)) fail(400, `The driver must be at least ${agreement.requirements.min_age}.`);
+    if (!body.phone) fail(400, 'Enter the mobile money number to pay with.');
+    const reason = rentalConflict(v, from, to);
+    if (reason) fail(409, reason, 'VEHICLE_TAKEN');
+    const instant = v.instant_booking;
+    const b = {
+      id: nextId('nbb'), kind: 'rental', vehicle_id: v.id, reference: `SV-${String(Date.now()).slice(-6)}`, owner: v.owner, customer: me.key, name: rentalTitle(v), location_label: v.location.label,
+      price_rwf: priced.total_rwf, duration_minutes: Math.round((to - from) / 60000), starts_at: new Date(from).toISOString(), ends_at: new Date(to).toISOString(), block_end: new Date(to + v.buffer_minutes * 60000).toISOString(),
+      status: instant ? 'confirmed' : 'requested', payment_status: instant ? 'paid' : 'unpaid', paid_rwf: instant ? priced.total_rwf : 0, code: String(1000 + Math.floor(Math.random() * 9000)),
+      expires_at: new Date(Math.min(Date.now() + 86400000, from)).toISOString(), note: String(body.note || ''), created_at: nowIso(),
+      rental: {
+        vehicle: { id: v.id, title: rentalTitle(v), brand: v.brand, model: v.model, year: v.year, category: v.category, transmission: v.transmission, fuel: v.fuel, seats: v.seats, image_url: v.images[0]?.url || '', registration: v.registration },
+        hours: priced.hours, days: priced.days, driver: body.driver === 'chauffeur' ? 'chauffeur' : 'self', handover: body.handover || 'pickup', handover_address: String(body.handover_address || ''), insurance: priced.insurance, extras: body.extras || [],
+        lines: priced.lines, charges_rwf: priced.charges_rwf, deposit_rwf: priced.deposit_rwf, included_km: priced.included_km, extra_km_rwf: priced.extra_km_rwf,
+        agreement: { ...agreement, accepted_at: nowIso() }, driver_details: d, photos: [], pickup: null, return: null, extra_charges: [], extra_charges_rwf: 0, charges_status: null, dispute: null, deposit_refund_rwf: null,
+      },
+    };
+    svc().serviceBookings.unshift(b);
+    return { booking: rentalBookingView(b, me), payment: instant ? { payment_status: 'paid' } : null };
+  }],
+  ['POST', '/neighbour/rentals/bookings/:id/accept', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.owner !== me.key || b.kind !== 'rental') fail(404, 'Rental not found.');
+    if (b.status !== 'requested') fail(409, 'This request was already answered.', 'INVALID_TRANSITION');
+    Object.assign(b, { status: 'pending_payment', expires_at: new Date(Date.now() + 2 * 3600000).toISOString() });
+    return { booking: rentalBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/rentals/bookings/:id/photos', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.owner !== me.key || b.kind !== 'rental') fail(404, 'Rental not found.');
+    if (!r.body?.image_base64) fail(400, 'Choose a photo.');
+    b.rental.photos.push({ id: nextId('ph'), stage: r.query.stage === 'return' ? 'return' : 'pickup', url: r.body.image_base64, at: nowIso() });
+    return { booking: rentalBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/rentals/bookings/:id/handover', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.owner !== me.key || b.kind !== 'rental') fail(404, 'Rental not found.');
+    if (b.status !== 'confirmed') fail(409, 'Hand over the car once the rental is paid and confirmed.', 'INVALID_TRANSITION');
+    if (String(r.body?.code || '') !== b.code) fail(400, 'That code is not right. Ask the customer for the code in their booking.');
+    b.rental.pickup = { at: nowIso(), mileage_km: Number(r.body.mileage_km), fuel_level: r.body.fuel_level, condition: r.body.condition || '', damage: r.body.damage || '', photos: b.rental.photos.filter((x) => x.stage === 'pickup').map((x) => x.url) };
+    b.status = 'active';
+    return { booking: rentalBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/rentals/bookings/:id/return', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.owner !== me.key || b.kind !== 'rental') fail(404, 'Rental not found.');
+    if (b.status !== 'active') fail(409, 'Only a car that is out can be returned.', 'INVALID_TRANSITION');
+    const km = Number(r.body?.mileage_km);
+    const start = b.rental.pickup?.mileage_km || 0;
+    if (!(km >= start)) fail(400, `The mileage can't be lower than at pickup (${start} km).`);
+    const charges = (r.body?.charges || []).map((c) => ({ id: nextId('chg'), label: c.label, amount_rwf: Number(c.amount_rwf), note: c.note || '', kind: 'provider' }));
+    const over = b.rental.included_km ? km - start - b.rental.included_km : 0;
+    if (over > 0 && b.rental.extra_km_rwf) charges.unshift({ id: nextId('chg'), label: `Extra mileage: ${over} km × ${rentalFmt(b.rental.extra_km_rwf)}`, amount_rwf: over * b.rental.extra_km_rwf, note: '', kind: 'mileage' });
+    const total = charges.reduce((s, c) => s + c.amount_rwf, 0);
+    if (total > b.rental.deposit_rwf) fail(400, `Extra charges are taken from the deposit, so they can be at most ${rentalFmt(b.rental.deposit_rwf)}. Settle anything more with the customer directly.`);
+    Object.assign(b.rental, { return: { at: nowIso(), mileage_km: km, fuel_level: r.body.fuel_level, condition: r.body.condition || '', damage: r.body.damage || '', photos: b.rental.photos.filter((x) => x.stage === 'return').map((x) => x.url) }, extra_charges: charges, extra_charges_rwf: total, charges_status: total ? 'pending' : 'none' });
+    b.status = 'returned';
+    b.block_end = new Date(Date.now() + 2 * 3600000).toISOString();
+    if (!total) rentalSettle(b, 0, 'none');
+    return { booking: rentalBookingView(b, me) };
+  }],
+  ['POST', '/neighbour/rentals/bookings/:id/charges', (r, p) => {
+    const { me, b } = svcBooking(r, p.id);
+    if (b.customer !== me.key || b.kind !== 'rental') fail(404, 'Rental not found.');
+    if (b.status !== 'returned' || b.rental.charges_status !== 'pending') fail(409, 'There are no charges waiting for your answer.', 'INVALID_TRANSITION');
+    if (r.body?.decision === 'accept') rentalSettle(b, b.rental.extra_charges_rwf, 'accepted');
+    else if (r.body?.decision === 'dispute') {
+      if (String(r.body.note || '').trim().length < 3) fail(400, 'Say what you disagree with.');
+      Object.assign(b.rental, { charges_status: 'disputed', dispute: { note: r.body.note, at: nowIso() } });
+    } else fail(400, 'Accept the charges or dispute them.');
+    return { booking: rentalBookingView(b, me) };
+  }],
   ['GET', '/neighbour/bookings', (r) => {
     const me = nbMe(r);
     const as = r.query.as === 'provider' ? 'provider' : 'customer';
     const items = svc().serviceBookings
       .filter((b) => (as === 'provider' ? b.owner === me.key : b.customer === me.key))
+      .filter((b) => (r.query.kind === 'rental' ? b.kind === 'rental' : r.query.kind === 'service' ? b.kind !== 'rental' : true))
       .filter((b) => (r.query.when === 'upcoming' ? SVC_OPEN.includes(b.status) : r.query.when === 'past' ? !SVC_OPEN.includes(b.status) : true))
       .map((b) => svcBookingView(b, me));
     return { bookings: items, meta: { page: 1, limit: 20, total: items.length }, policy: SVC_POLICY };
@@ -4764,6 +5083,7 @@ const nearbyRoutes = [
   }],
   ['POST', '/neighbour/bookings/:id/pay', (r, p) => {
     const { me, b } = svcBooking(r, p.id);
+    if (b.kind === 'rental' && b.status === 'pending_payment') Object.assign(b, { status: 'confirmed', payment_status: 'paid', paid_rwf: b.price_rwf });
     return { booking: svcBookingView(b, me), payment: { payment_status: b.payment_status } };
   }],
   ['POST', '/neighbour/bookings/:id/payment/check', (r, p) => {
@@ -4785,6 +5105,7 @@ const nearbyRoutes = [
   }],
   ['POST', '/neighbour/bookings/:id/complete', (r, p) => {
     const { me, b } = svcBooking(r, p.id);
+    if (b.kind === 'rental') fail(409, 'A rental is finished by recording the car\'s return.', 'INVALID_TRANSITION');
     if (b.status !== 'confirmed') fail(409, 'Only a paid, confirmed booking can be finished.', 'INVALID_TRANSITION');
     if (svcPendingAdj(b)) fail(409, 'A change of price is waiting for the customer. Answer it before finishing the booking.', 'ADJUSTMENT_PENDING');
     if (b.owner === me.key && String(r.body?.code || '') !== b.code) fail(400, 'That code is not right. Ask the customer for the code in their booking.');
@@ -4934,7 +5255,7 @@ const nearbyRoutes = [
   ['PUT', '/admin/neighbour/service-settings', (r) => {
     admin(r);
     const s = svcCatalog().settings;
-    for (const k of ['custom_services', 'quotations', 'multi_service', 'teams', 'discounts']) if (r.body?.[k] !== undefined) s[k] = Boolean(r.body[k]);
+    for (const k of ['custom_services', 'quotations', 'multi_service', 'teams', 'discounts', 'car_rental', 'car_rental_review']) if (r.body?.[k] !== undefined) s[k] = Boolean(r.body[k]);
     if (r.body?.currencies !== undefined) {
       const parsed = parseCurrencies(r.body.currencies, s.currencies || [], new Date());
       if (parsed.error) fail(400, 'Check the currencies.', 'VALIDATION_ERROR', parsed.error);
@@ -4963,8 +5284,41 @@ const nearbyRoutes = [
   }],
   ['GET', '/admin/neighbour/service-bookings', (r) => {
     admin(r);
-    const items = svc().serviceBookings.filter((b) => !r.query.status || b.status === r.query.status).map((b) => ({ ...svcBookingView(b, { key: '' }), role: 'admin', provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0 }));
+    const items = svc().serviceBookings.filter((b) => !r.query.status || b.status === r.query.status)
+      .filter((b) => (r.query.kind === 'rental' ? b.kind === 'rental' : r.query.kind === 'service' ? b.kind !== 'rental' : true))
+      .filter((b) => r.query.disputed !== 'true' || b.rental?.charges_status === 'disputed').map((b) => ({ ...svcBookingView(b, { key: '' }), role: 'admin', provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0 }));
     return { items, meta: { page: 1, limit: 50, total: items.length } };
+  }],
+  ['GET', '/admin/neighbour/rentals/vehicles', (r) => {
+    admin(r);
+    const q = String(r.query.q || '').toLowerCase();
+    const items = rentalStore().rentalVehicles.filter((v) => !v.deleted)
+      .filter((v) => !r.query.review || v.review.status === r.query.review)
+      .filter((v) => !q || `${rentalTitle(v)} ${v.registration} ${v.location.label}`.toLowerCase().includes(q))
+      .map((v) => ({ ...rentalVehicleView(v, null), rentals_count: svc().serviceBookings.filter((b) => b.vehicle_id === v.id).length, created_at: v.created_at }));
+    const s = svcCatalog().settings;
+    return { items, meta: { page: 1, limit: 50, total: items.length }, settings: { car_rental: s.car_rental !== false, car_rental_review: s.car_rental_review === true } };
+  }],
+  ['POST', '/admin/neighbour/rentals/vehicles/:id/review', (r, p) => {
+    admin(r);
+    const v = rentalVehicle(p.id);
+    const decision = r.body?.decision;
+    if (!['activate', 'pause'].includes(decision)) fail(400, 'Choose activate or pause.');
+    const note = String(r.body?.note || '').trim();
+    if (decision === 'pause' && note.length < 3) fail(400, 'Say why the vehicle is paused: the owner sees it.');
+    v.review = { status: decision === 'activate' ? 'active' : 'paused', note, at: nowIso() };
+    return { vehicle: rentalVehicleView(v, null) };
+  }],
+  ['POST', '/admin/neighbour/rentals/bookings/:id/resolve', (r, p) => {
+    admin(r);
+    const b = svc().serviceBookings.find((x) => x.id === p.id && x.kind === 'rental') || fail(404, 'Rental not found.');
+    if (b.status !== 'returned' || !['pending', 'disputed'].includes(b.rental.charges_status)) fail(409, 'There are no charges to settle on this rental.', 'INVALID_TRANSITION');
+    const amount = Number(r.body?.charges_rwf);
+    if (!Number.isInteger(amount) || amount < 0 || amount > b.rental.extra_charges_rwf) fail(400, `At most the charges asked for (${rentalFmt(b.rental.extra_charges_rwf)}).`);
+    const note = String(r.body?.note || '').trim();
+    if (note.length < 3) fail(400, 'Say why: both sides see it.');
+    rentalSettle(b, amount, 'resolved', note);
+    return { booking: { ...rentalBookingView(b, { key: '' }), role: 'admin' } };
   }],
   ['GET', '/admin/neighbour/service-payouts', (r) => {
     admin(r);

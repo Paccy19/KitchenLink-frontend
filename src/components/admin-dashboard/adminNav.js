@@ -27,6 +27,7 @@ export const ADMIN_TABS = {
     { key: 'categories', label: 'Categories', permission: 'neighbour:read' },
     { key: 'templates', label: 'Default services', permission: 'neighbour:read' },
     { key: 'custom', label: 'Services to review', permission: 'neighbour:read' },
+    { key: 'vehicles', label: 'Rental cars', permission: 'neighbour:read' },
     { key: 'switches', label: 'What providers can use', permission: 'neighbour:read' },
   ],
   deliveries: [

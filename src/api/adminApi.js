@@ -169,6 +169,10 @@ export const adminApi = {
   updateServiceSettings: (body) => adminRequest('/admin/neighbour/service-settings', { method: 'PUT', body }),
   customServices: (params) => adminRequest(`/admin/neighbour/custom-services${qs(params)}`),
   reviewCustomService: (id, body) => adminRequest(`/admin/neighbour/custom-services/${encodeURIComponent(id)}/review`, { method: 'POST', body }),
+  // Car rental (CAR_RENTAL.md): vehicles to review, pause or activate; disputed charges settled here.
+  rentalVehicles: (params) => adminRequest(`/admin/neighbour/rentals/vehicles${qs(params)}`),
+  reviewRentalVehicle: (id, body) => adminRequest(`/admin/neighbour/rentals/vehicles/${encodeURIComponent(id)}/review`, { method: 'POST', body }),
+  resolveRentalCharges: (id, body) => adminRequest(`/admin/neighbour/rentals/bookings/${encodeURIComponent(id)}/resolve`, { method: 'POST', body }),
   servicePayouts: (params) => adminRequest(`/admin/neighbour/service-payouts${qs(params)}`),
   completeServicePayout: (id, reference) => adminRequest(`/admin/neighbour/service-payouts/${encodeURIComponent(id)}/complete`, { method: 'POST', body: { reference } }),
   failServicePayout: (id, reason) => adminRequest(`/admin/neighbour/service-payouts/${encodeURIComponent(id)}/fail`, { method: 'POST', body: { reason } }),

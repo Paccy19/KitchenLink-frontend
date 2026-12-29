@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarCheck, Wallet } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import Can from '../../components/admin-dashboard/Can';
-import { Badge, Button, EmptyState, ErrorNote, Input, LoadingBlock, PageHeader, Select, formatDate, formatRwf } from '../../components/admin-dashboard/ui';
+import { Badge, Button, EmptyState, ErrorNote, Field, Input, LoadingBlock, Modal, PageHeader, Select, Textarea, formatDate, formatRwf } from '../../components/admin-dashboard/ui';
 
 /**
  * My Neighbour nearby services for admins: every booking (who, when, money)
@@ -17,6 +17,9 @@ export default function AdminNeighbourServicesPage({ tab = 'bookings' }) {
 const STATUS = {
   quote_requested: 'Waiting for a price',
   quoted: 'Price sent',
+  requested: 'Waiting for the owner',
+  active: 'Car out',
+  returned: 'Car returned',
   pending_payment: 'Waiting for payment',
   confirmed: 'Confirmed',
   completed: 'Done',
@@ -27,9 +30,12 @@ const STATUS = {
 function Bookings() {
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
+  // Car rentals are bookings too (CAR_RENTAL.md): `kind` and disputed charges filter them.
+  const [kind, setKind] = useState(() => new URLSearchParams(window.location.search).get('kind') || '');
+  const [resolving, setResolving] = useState(null);
   const { data, isPending, error } = useQuery({
-    queryKey: ['admin', 'service-bookings', status, q],
-    queryFn: () => adminApi.serviceBookings({ status: status || undefined, q: q || undefined }),
+    queryKey: ['admin', 'service-bookings', status, q, kind],
+    queryFn: () => adminApi.serviceBookings({ status: status || undefined, q: q || undefined, kind: kind === 'disputed' ? 'rental' : kind || undefined, disputed: kind === 'disputed' ? 'true' : undefined }),
   });
   return (
     <div className="space-y-4">
@@ -40,6 +46,12 @@ function Bookings() {
           {Object.entries(STATUS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </Select>
         <Input value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} placeholder="Reference or service" className="max-w-xs" />
+        <Select value={kind} onChange={(e) => setKind(e.target.value)} className="max-w-xs" aria-label="Kind">
+          <option value="">Services and car rentals</option>
+          <option value="service">Services</option>
+          <option value="rental">Car rentals</option>
+          <option value="disputed">Disputed rental charges</option>
+        </Select>
       </div>
       {isPending ? <LoadingBlock /> : error ? <ErrorNote error={error} /> : !data.items.length ? <EmptyState icon={CalendarCheck} title="No bookings" /> : (
         <div className="space-y-2">
@@ -52,13 +64,59 @@ function Bookings() {
                   {b.provider_earning_rwf ? ` · provider ${formatRwf(b.provider_earning_rwf)} · fee ${formatRwf(b.platform_fee_rwf)}` : ''}
                   {b.refunded_rwf ? ` · refunded ${formatRwf(b.refunded_rwf)}` : ''}
                 </p>
+                {b.kind === 'rental' && <RentalLine booking={b} />}
               </div>
-              <Badge>{STATUS[b.status] || b.status}</Badge>
+              <div className="flex items-center gap-2">
+                <Badge>{STATUS[b.status] || b.status}</Badge>
+                {b.kind === 'rental' && b.status === 'returned' && ['pending', 'disputed'].includes(b.rental?.charges_status) && (
+                  <Can permission="neighbour:write"><Button size="sm" onClick={() => setResolving(b)}>Settle the charges</Button></Can>
+                )}
+              </div>
             </div>
           ))}
         </div>
       )}
+      {resolving && <ResolveCharges booking={resolving} onClose={() => setResolving(null)} />}
     </div>
+  );
+}
+
+/** A rental's period, deposit and charges at the return, for the admin's list. */
+function RentalLine({ booking: b }) {
+  const r = b.rental || {};
+  return (
+    <div className="mt-1 text-xs text-stone-600 space-y-0.5">
+      <p>{`Car rental · to ${formatDate(r.return_at)} · deposit ${formatRwf(r.deposit_rwf)}`}{r.vehicle?.registration ? <> · <span data-no-translate>{r.vehicle.registration}</span></> : null}</p>
+      {(r.extra_charges || []).length > 0 && <p>{`Extra charges ${formatRwf(r.extra_charges_rwf)}: `}<span data-no-translate>{r.extra_charges.map((c) => `${c.label} ${formatRwf(c.amount_rwf)}`).join(', ')}</span></p>}
+      {r.dispute?.note && <p className="text-red-700">Customer disputes: <span data-no-translate>{r.dispute.note}</span></p>}
+      {r.resolution?.note && <p>KitchenLink decided: <span data-no-translate>{r.resolution.note}</span></p>}
+      {r.deposit_refund_rwf != null && <p>{`Deposit back: ${formatRwf(r.deposit_refund_rwf)}`}</p>}
+    </div>
+  );
+}
+
+function ResolveCharges({ booking: b, onClose }) {
+  const client = useQueryClient();
+  const [amount, setAmount] = useState(String(b.rental?.extra_charges_rwf || 0));
+  const [note, setNote] = useState('');
+  const save = useMutation({
+    mutationFn: () => adminApi.resolveRentalCharges(b.id, { charges_rwf: Number(amount) || 0, note }),
+    onSuccess: () => { client.invalidateQueries({ queryKey: ['admin', 'service-bookings'] }); onClose(); },
+  });
+  return (
+    <Modal
+      open
+      title={`Settle ${b.reference}`}
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={save.isPending || note.trim().length < 3} onClick={() => save.mutate()}>Settle</Button></>}
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-stone-600">{`The owner asked for ${formatRwf(b.rental?.extra_charges_rwf)} from the deposit. The owner keeps what you set here; the rest of the deposit goes back to the customer.`}</p>
+        <Field label="The owner keeps (RWF)"><Input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" /></Field>
+        <Field label="Why? Both sides see it."><Textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={3} /></Field>
+        <ErrorNote error={save.error} />
+      </div>
+    </Modal>
   );
 }
 

@@ -14,6 +14,7 @@ import { MODEL_LABEL, ServiceConfigEditor, configBody, durationText } from '../.
  */
 export default function AdminServiceCatalogPage({ tab = 'categories' }) {
   if (tab === 'custom') return <CustomServices />;
+  if (tab === 'vehicles') return <RentalVehicles />;
   return <Catalog tab={tab} />;
 }
 
@@ -203,6 +204,8 @@ const SWITCHES = [
   ['multi_service', 'Several services in one booking', 'Off: customers book one service at a time.'],
   ['teams', 'Teams', 'Off: providers cannot add team members, and customers cannot choose who serves them.'],
   ['discounts', 'Discounts', 'Off: discounts stop applying and providers cannot add new ones. Bookings already made keep their price.'],
+  ['car_rental', 'Car rental', 'Off: nobody can browse, list or rent cars. Rentals already made carry on.'],
+  ['car_rental_review', 'Check new rental cars first', 'On: a new car waits in Rental cars until KitchenLink activates it.'],
 ];
 
 function Switches({ settings, canEdit }) {
@@ -338,6 +341,76 @@ function CustomServices() {
           footer={<><Button variant="secondary" onClick={() => setPausing(null)}>Cancel</Button><Button variant="danger" disabled={decide.isPending || note.trim().length < 3} onClick={() => decide.mutate({ id: pausing.id, decision: 'pause', note })}>Pause it</Button></>}
         >
           <Field label="Why? The provider sees this."><Textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={3} /></Field>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------ rental cars ------------------------------ */
+
+const CAR_REVIEW = { pending: 'Waiting for a check', active: 'Active', paused: 'Paused' };
+const CAR_STATUS = { available: 'Available', reserved: 'Reserved', rented: 'Rented', maintenance: 'In maintenance', inactive: 'Not offered' };
+
+/** Car rental (CAR_RENTAL.md): every listed car; activate a car waiting for a check, or pause one with a reason the owner sees. */
+function RentalVehicles() {
+  const { isOwner } = useAdmin();
+  const [review, setReview] = useState('');
+  const [q, setQ] = useState('');
+  const [pausing, setPausing] = useState(null);
+  const [note, setNote] = useState('');
+  const queryClient = useQueryClient();
+  const { data, isPending, error } = useQuery({
+    queryKey: ['admin', 'rental-vehicles', review, q],
+    queryFn: () => adminApi.rentalVehicles({ review: review || undefined, q: q || undefined }),
+  });
+  const decide = useMutation({
+    mutationFn: ({ id, decision, note: why }) => adminApi.reviewRentalVehicle(id, { decision, note: why }),
+    onSuccess: () => { setPausing(null); setNote(''); queryClient.invalidateQueries({ queryKey: ['admin', 'rental-vehicles'] }); },
+  });
+  return (
+    <div className="space-y-4" data-testid="admin-rental-vehicles">
+      <PageHeader title="Rental cars" description="Cars listed for rent in Nearby services. Rentals are under Money → Service bookings." />
+      {data?.settings && !data.settings.car_rental && <p className="text-sm font-semibold text-amber-800">Car rental is switched off (What providers can use).</p>}
+      <div className="flex flex-wrap gap-2">
+        <Select value={review} onChange={(e) => setReview(e.target.value)} className="max-w-xs">
+          <option value="">All</option>
+          {Object.entries(CAR_REVIEW).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </Select>
+        <Input value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} placeholder="Car, place or plate" className="max-w-xs" />
+      </div>
+      {isPending ? <LoadingBlock /> : error ? <ErrorNote error={error} /> : data.items.length === 0 ? <EmptyState title="No cars" /> : (
+        <ul className="space-y-2">
+          {data.items.map((v) => (
+            <li key={v.id} className="rounded-2xl border border-stone-200 bg-white p-4 flex flex-wrap items-start justify-between gap-3">
+              <div className="flex gap-3 min-w-0">
+                {v.image_url ? <img src={v.image_url} alt="" className="w-20 h-14 rounded-xl object-cover" /> : null}
+                <div className="min-w-0">
+                  <p className="font-bold text-gray-900" data-no-translate>{v.title} · {v.registration}</p>
+                  <p className="text-xs text-stone-500"><span data-no-translate>{v.provider?.display_name} (@{v.provider?.handle})</span> · {v.category_label} · {formatDate(v.created_at)}</p>
+                  <p className="text-sm font-bold text-[#542813]">{v.from_label}{v.deposit_rwf ? ` · deposit RWF ${v.deposit_rwf.toLocaleString()}` : ''}</p>
+                  <p className="text-xs text-stone-500">{`${CAR_STATUS[v.status] || v.status} · ${v.rentals_count} rentals${v.published ? '' : ' · hidden by the owner'}`}</p>
+                  {v.review.note && <p className="text-xs text-red-700 mt-1">Note: {v.review.note}</p>}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge tone={v.review.status === 'paused' ? 'red' : v.review.status === 'active' ? 'green' : 'amber'}>{CAR_REVIEW[v.review.status]}</Badge>
+                {isOwner && v.review.status !== 'active' && <Button size="sm" variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: v.id, decision: 'activate' })}>Activate</Button>}
+                {isOwner && v.review.status !== 'paused' && <Button size="sm" variant="danger" onClick={() => setPausing(v)}>Pause</Button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorNote error={decide.error} />
+      {pausing && (
+        <Modal
+          open
+          title={`Pause ${pausing.title}`}
+          onClose={() => setPausing(null)}
+          footer={<><Button variant="secondary" onClick={() => setPausing(null)}>Cancel</Button><Button variant="danger" disabled={decide.isPending || note.trim().length < 3} onClick={() => decide.mutate({ id: pausing.id, decision: 'pause', note })}>Pause it</Button></>}
+        >
+          <Field label="Why? The owner sees this."><Textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={3} /></Field>
         </Modal>
       )}
     </div>

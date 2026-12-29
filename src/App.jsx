@@ -272,6 +272,7 @@ export default function App() {
                   'categories': <AdminServiceCatalogPage tab="categories" />,
                   'templates': <AdminServiceCatalogPage tab="templates" />,
                   'custom': <AdminServiceCatalogPage tab="custom" />,
+                  'vehicles': <AdminServiceCatalogPage tab="vehicles" />,
                   'switches': <AdminServiceCatalogPage tab="switches" />,
                 })} />} />
                 <Route path="support/:tab?" element={<TabbedAdminPage base="support" tabs={adminTabs('support', {

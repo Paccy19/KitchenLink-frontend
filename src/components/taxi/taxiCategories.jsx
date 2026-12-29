@@ -1,6 +1,6 @@
 import React from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { CarTaxiFront, Route, Truck } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CarFront, CarTaxiFront, KeyRound, Route, Truck } from 'lucide-react';
 
 /**
  * The taxi page's three categories:
@@ -90,6 +90,17 @@ export function CategoryPicker({ onPicked }) {
           </select>
         </label>
       )}
+      {/* Car rental lives in My Neighbour → Nearby services (CAR_RENTAL.md): rent one, or rent yours out. */}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Link to="/neighbour/services?cat=car_rental" data-testid="taxi-rent-a-car" className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-[#2b1206] hover:border-[#b5652b]">
+          <CarFront className="w-5 h-5 text-[#b5652b] flex-shrink-0" aria-hidden="true" />
+          <span className="min-w-0"><span className="block font-black text-sm">Rent a car</span><span className="hidden sm:block text-[11px] text-stone-500">Drive it yourself or with a driver</span></span>
+        </Link>
+        <Link to="/neighbour/services?tab=mine&mine=cars" data-testid="taxi-list-a-car" className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-[#2b1206] hover:border-[#b5652b]">
+          <KeyRound className="w-5 h-5 text-[#b5652b] flex-shrink-0" aria-hidden="true" />
+          <span className="min-w-0"><span className="block font-black text-sm">List a car</span><span className="hidden sm:block text-[11px] text-stone-500">Rent your car out</span></span>
+        </Link>
+      </div>
     </div>
   );
 }

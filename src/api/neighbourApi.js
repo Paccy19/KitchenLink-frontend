@@ -78,6 +78,26 @@ export const neighbourApi = {
   // A different total after booking: the provider proposes, the customer answers (accept pays more or refunds less).
   proposeAdjustment: (id, body) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/adjustments`, body),
   answerAdjustment: (id, adjustmentId, body) => send('POST', `/neighbour/bookings/${encodeURIComponent(id)}/adjustments/${encodeURIComponent(adjustmentId)}/answer`, body),
+  // Car rental (CAR_RENTAL.md): vehicles, the owner's fleet and agreement, and the rental steps.
+  // Paying, cancelling (declining a request) and the booking views are the bookings' own calls above.
+  rentalVehicles: (params) => get('/neighbour/rentals/vehicles', params),
+  rentalVehicle: (id) => get(`/neighbour/rentals/vehicles/${encodeURIComponent(id)}`),
+  priceRental: (id, body) => send('POST', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}/price`, body),
+  bookRental: (id, body) => send('POST', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}/bookings`, body),
+  myFleet: () => get('/neighbour/rentals/mine'),
+  createVehicle: (body) => send('POST', '/neighbour/rentals/vehicles', body),
+  updateVehicle: (id, body) => send('PUT', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}`, body),
+  deleteVehicle: (id) => send('DELETE', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}`),
+  addVehicleImage: (id, image_base64) => send('POST', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}/images`, { image_base64 }),
+  deleteVehicleImage: (id, imageId) => send('DELETE', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`),
+  addVehicleBlock: (id, body) => send('POST', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}/blocks`, body),
+  deleteVehicleBlock: (id, blockId) => send('DELETE', `/neighbour/rentals/vehicles/${encodeURIComponent(id)}/blocks/${encodeURIComponent(blockId)}`),
+  updateRentalAgreement: (body) => send('PUT', '/neighbour/rentals/agreement', body),
+  acceptRental: (id) => send('POST', `/neighbour/rentals/bookings/${encodeURIComponent(id)}/accept`, {}),
+  addRentalPhoto: (id, stage, image_base64) => send('POST', `/neighbour/rentals/bookings/${encodeURIComponent(id)}/photos?stage=${encodeURIComponent(stage)}`, { image_base64 }),
+  handoverRental: (id, body) => send('POST', `/neighbour/rentals/bookings/${encodeURIComponent(id)}/handover`, body),
+  returnRental: (id, body) => send('POST', `/neighbour/rentals/bookings/${encodeURIComponent(id)}/return`, body),
+  answerRentalCharges: (id, body) => send('POST', `/neighbour/rentals/bookings/${encodeURIComponent(id)}/charges`, body),
   serviceEarnings: () => get('/neighbour/services/earnings'),
   requestServicePayout: (amount, phone) => send('POST', '/neighbour/services/payouts', { amount_rwf: amount, phone }),
   /** A photo, video or PDF of a message or post, as a blob URL (the file needs the sign-in token). */
