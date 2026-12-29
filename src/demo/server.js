@@ -4438,7 +4438,7 @@ const svcBookingView = (b, me) => {
         can_accept_quote: b.status === 'quoted' && Date.parse(b.quote?.valid_until || 0) > Date.now(), can_answer_adjustment: b.status === 'confirmed' && svcPendingAdj(b)?.status === 'pending',
       }
       : {
-        provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0, can_cancel: SVC_OPEN.includes(b.status), can_complete: b.status === 'confirmed' && !svcPendingAdj(b) && Date.now() >= new Date(b.starts_at).getTime() - 30 * 60000, needs_code: true,
+        provider_earning_rwf: b.provider_earning_rwf || 0, platform_fee_rwf: b.platform_fee_rwf || 0, can_cancel: SVC_OPEN.includes(b.status), can_complete: b.status === 'confirmed' && !svcPendingAdj(b), complete_blocked: b.status === 'confirmed' && svcPendingAdj(b) ? 'A change of price is waiting for the customer. You can finish it once they answer.' : null, needs_code: true,
         can_quote: ['quote_requested', 'quoted'].includes(b.status), can_adjust: b.status === 'confirmed' && !b.settled_at && !svcPendingAdj(b),
       }),
   };

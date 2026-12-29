@@ -16,7 +16,7 @@ import {
   History,
   Settings,
   ShieldCheck,
-  LifeBuoy, PartyPopper, Repeat2 } from 'lucide-react';
+  LifeBuoy, Repeat2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useVendor } from '../../context/VendorContext';
@@ -270,23 +270,20 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* Kitchens (the list and its map) */}
+            {/* My Neighbour: chats, people nearby and Nearby services, one tap away (every screen size). */}
             <Link
-              to="/vendors"
-              className="theme-primary-pill hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#3d1b0c] bg-[#faf6f2] hover:bg-[#f5ebe1] border border-[#ebd7c5] transition"
+              to="/neighbour"
+              aria-label="My Neighbour"
+              data-testid="header-neighbour"
+              className="theme-primary-pill relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#f28c18] to-[#e07b0c] hover:from-[#e07b0c] hover:to-[#c9690a] shadow-sm transition"
             >
-              <Store className="w-3.5 h-3.5 text-[#6d391d]" />
-              <span>Kitchens</span>
-            </Link>
-
-            {/* Big events: weddings, parties, office events (every screen size). */}
-            <Link
-              to="/vendors?events=1"
-              aria-label="Big events"
-              className="theme-primary-pill flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#f28c18] to-[#e07b0c] hover:from-[#e07b0c] hover:to-[#c9690a] shadow-sm transition"
-            >
-              <PartyPopper className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Big events</span>
+              <Users className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">My Neighbour</span>
+              {neighbourUnread > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-[#542813] text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white">
+                  {neighbourUnread > 99 ? '99+' : neighbourUnread}
+                </span>
+              )}
             </Link>
 
             <LanguageSwitch compact />

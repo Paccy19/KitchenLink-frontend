@@ -1591,6 +1591,8 @@ const customerPhrases = {
   'Tick the services you offer. Several become one service, and customers choose between them.': 'Hitamo serivisi utanga. Nyinshi zihinduka serivisi imwe, abakiriya bakahitamo muri zo.',
   'Service': 'Serivisi',
   'Clear': 'Siba',
+  'The customer has not paid yet. You can finish it once they have paid.': 'Umukiriya ntarishyura. Uzabirangiza amaze kwishyura.',
+  'A change of price is waiting for the customer. You can finish it once they answer.': 'Ihinduka ry\'igiciro ritegereje umukiriya. Uzabirangiza amaze gusubiza.',
 };
 
 // One dictionary for the whole site; where both define a phrase, the customer wording wins.

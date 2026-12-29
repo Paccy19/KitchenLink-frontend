@@ -706,7 +706,7 @@ function BookingSheet({ id, onClose }) {
                 <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="Code" aria-label="Customer's code" className={`${inputClass} w-28`} />
                 <button type="button" disabled={code.length !== 4 || complete.isPending || !b.can_complete} onClick={() => { setError(''); complete.mutate(); }} className={btnPrimary}><Check className="w-4 h-4" /> Done</button>
               </div>
-              {!b.can_complete && <p className="text-[11px] text-stone-500">You can finish it from 30 minutes before it starts.</p>}
+              {!b.can_complete && b.complete_blocked && <p className="text-[11px] font-semibold text-amber-800">{b.complete_blocked}</p>}
             </div>
           )}
           {b.role === 'customer' && b.can_complete && (
