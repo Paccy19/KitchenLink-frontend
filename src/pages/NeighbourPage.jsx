@@ -20,6 +20,7 @@ import {
   Megaphone,
   MessageCircle,
   MoreVertical,
+  Pencil,
   Paperclip,
   Scissors,
   Search,
@@ -1236,15 +1237,24 @@ function PostCard({ post, onMessage, onChanged, startOpen = false }) {
   const { t } = useLanguage();
   const [reporting, setReporting] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(startOpen);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ body: post.body, service: post.service || '' });
+  const [editError, setEditError] = useState('');
   const count = post.comment_count || 0;
   const remove = useMutation({ mutationFn: () => neighbourApi.deletePost(post.id), onSuccess: onChanged });
+  const save = useMutation({
+    mutationFn: () => neighbourApi.updatePost(post.id, { body: draft.body.trim(), service: draft.service.trim() }),
+    onSuccess: () => { setEditing(false); setEditError(''); onChanged(); },
+    onError: (err) => setEditError(err.message),
+  });
+  const startEdit = () => { setDraft({ body: post.body, service: post.service || '' }); setEditError(''); setEditing(true); };
   return (
     <li className="px-4 py-3 border-b border-stone-100">
       <div className="flex items-center gap-2">
         <Avatar name={post.author.display_name} online={post.author.online} size="w-8 h-8" />
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-gray-900 truncate" data-no-translate>{post.author.display_name}</span>
-          <span className="block text-[10px] text-stone-400">{timeLabel(post.created_at)}</span>
+          <span className="block text-[10px] text-stone-400">{timeLabel(post.created_at)}{post.edited_at && <> · <span>Edited</span></>}</span>
         </span>
         {post.service && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fbf3e8] text-[#8a5332] text-[10px] font-bold max-w-[40%] truncate" data-no-translate>
@@ -1252,12 +1262,38 @@ function PostCard({ post, onMessage, onChanged, startOpen = false }) {
           </span>
         )}
       </div>
-      <p className="mt-2 text-sm text-gray-800 whitespace-pre-wrap break-words" data-no-translate>{post.body}</p>
+      {editing ? (
+        <form
+          className="mt-2 space-y-2"
+          data-testid="post-edit"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (draft.body.trim().length >= 3 && !save.isPending) save.mutate();
+          }}
+        >
+          <textarea value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value.slice(0, 1000) })} rows={3} autoFocus aria-label="Your post" className="w-full resize-none px-3 py-2 text-sm rounded-xl border border-stone-200 outline-none focus:border-[#542813]" />
+          <input value={draft.service} onChange={(event) => setDraft({ ...draft, service: event.target.value.slice(0, 40) })} placeholder="Service (optional), e.g. Plumbing" aria-label="Service" className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 outline-none focus:border-[#542813]" />
+          {editError && <p className="text-xs font-semibold text-red-600">{editError}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 rounded-xl text-xs font-bold text-stone-600">Cancel</button>
+            <button type="submit" disabled={draft.body.trim().length < 3 || save.isPending} className="px-4 py-2 rounded-xl bg-[#542813] text-white text-xs font-bold disabled:opacity-40">
+              {save.isPending ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="mt-2 text-sm text-gray-800 whitespace-pre-wrap break-words" data-no-translate>{post.body}</p>
+      )}
       {post.media && <div className="mt-2"><Attachment attachment={{ url: post.media.url, type: post.media.type, name: post.media.kind === 'video' ? 'Video' : 'Photo' }} /></div>}
       <div className="mt-2 flex items-center gap-2">
         <button type="button" data-testid="post-comments-toggle" aria-expanded={commentsOpen} onClick={() => setCommentsOpen((v) => !v)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50">
           <MessageCircle className="w-3.5 h-3.5" /> {count === 0 ? 'Comment' : count === 1 ? '1 comment' : `${count} comments`}
         </button>
+        {post.mine && !editing && (
+          <button type="button" data-testid="post-edit-button" onClick={startEdit} className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-[#542813]">
+            <Pencil className="w-3.5 h-3.5" /> Edit
+          </button>
+        )}
         {post.mine ? (
           <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(t('Delete this post?'))) remove.mutate(); }} className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-red-600">
             <Trash2 className="w-3.5 h-3.5" /> Delete

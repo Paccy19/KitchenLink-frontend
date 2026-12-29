@@ -38,6 +38,7 @@ export const neighbourApi = {
   // Posts: "I need ..." with an optional photo or short video (FormData with `media`).
   posts: (params) => get('/neighbour/posts', params),
   createPost: (body) => send('POST', '/neighbour/posts', body),
+  updatePost: (id, body) => send('PUT', `/neighbour/posts/${encodeURIComponent(id)}`, body),
   deletePost: (id) => send('DELETE', `/neighbour/posts/${encodeURIComponent(id)}`),
   // Comments on a post: anyone comments; `parent_id` replies to a comment (one level).
   postComments: (id, params) => get(`/neighbour/posts/${encodeURIComponent(id)}/comments`, params),

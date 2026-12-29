@@ -5176,6 +5176,7 @@ const neighbourRoutes = [
       id: x.id, body: x.body, service: x.service || '', media: x.media || null,
       author: x.author === 'me' ? { ...nbPublic(nbMe(r)), online: true } : nbPublic(nbPerson(x.author)), mine: x.author === 'me', created_at: x.created_at,
       comment_count: nb().comments.filter((c) => c.post === x.id && !c.deleted).length,
+      edited_at: x.edited_at || null,
     }));
     return { posts, meta: { page: 1, limit: 20, total: posts.length } };
   }],
@@ -5189,6 +5190,16 @@ const neighbourRoutes = [
     const post = { id: nextId('nbp'), author: 'me', body, service, created_at: nowIso(), media: file && file.size ? { kind: nbFileKind(file), type: file.type, size: file.size, url: '/neighbour/posts/demo/media' } : null };
     nb().posts.unshift(post);
     return { post: { ...post, author: nbPublic(author), mine: true, comment_count: 0 } };
+  }],
+  ['PUT', '/neighbour/posts/:id', (r, p) => {
+    const author = nbMe(r);
+    const post = nb().posts.find((x) => x.id === p.id && x.author === 'me' && !x.deleted) || fail(404, 'Post not found.', 'POST_NOT_FOUND');
+    const body = r.body.body === undefined ? post.body : String(r.body.body).trim();
+    const service = r.body.service === undefined ? post.service || '' : String(r.body.service).trim();
+    if (body.length < 3) fail(400, 'Say what you need (at least 3 characters).');
+    if (service.length > 40) fail(400, 'The service can be at most 40 characters.');
+    if (body !== post.body || service !== (post.service || '')) Object.assign(post, { body, service, edited_at: nowIso() });
+    return { post: { ...post, author: nbPublic(author), mine: true, edited_at: post.edited_at || null, comment_count: nb().comments.filter((c) => c.post === post.id && !c.deleted).length } };
   }],
   ['DELETE', '/neighbour/posts/:id', (r, p) => {
     nbMe(r);
