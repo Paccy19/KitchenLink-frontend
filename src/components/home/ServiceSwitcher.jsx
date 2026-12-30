@@ -1,25 +1,51 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, LayoutGrid } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { fetchHomeServices } from '../../api/endpoints';
 import { HOME_SERVICES } from '../../data/vendorTypes';
 import ServiceScene, { SCENE_TONES } from './ServiceScene';
 
-const PATHS = { food: '/', grocery: '/groceries', taxi: '/taxi', marketplace: '/marketplace' };
+// Food is the home page itself: "?service=food" marks it as chosen, so the
+// browser's back button shows every service again.
+const PATHS = { food: '/?service=food', grocery: '/groceries', taxi: '/taxi', marketplace: '/marketplace' };
 
 /**
  * Food, Groceries, Taxi and Marketplace: KitchenLink's four services, at the top of the
  * home page and of each service's page. Each opens its own marketplace;
  * Taxi says "Coming soon" until the server opens it (GET /home/services).
  * Each tile shows a small drawn scene of what the service does (ServiceScene).
+ *
+ * Once a service is chosen (its own page, or Food tapped on the home page),
+ * only its tile stays, beside "All services", which goes back to the home
+ * page with every service.
  */
 export default function ServiceSwitcher({ active = 'food', className = '' }) {
   const { data } = useQuery({ queryKey: ['home', 'services'], queryFn: fetchHomeServices, staleTime: 5 * 60 * 1000 });
+  const [searchParams] = useSearchParams();
   const live = new Map((data?.services ?? []).map((service) => [service.code, service]));
+  const chosen = active !== 'food' || searchParams.get('service') === 'food';
+  const shown = chosen ? HOME_SERVICES.filter(({ code }) => code === active) : HOME_SERVICES;
   return (
-    <nav aria-label="Services" className={clsx('grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3', className)}>
-      {HOME_SERVICES.map(({ code, label, description, icon: Icon }) => {
+    <nav
+      aria-label="Services"
+      className={clsx('grid gap-2 sm:gap-3', chosen ? 'grid-cols-[auto_1fr]' : 'grid-cols-2 lg:grid-cols-4', className)}
+    >
+      {chosen && (
+        <Link
+          to="/"
+          data-testid="all-services"
+          className="flex flex-col items-center justify-center gap-1 w-[84px] sm:w-[120px] h-[104px] sm:h-[136px] rounded-2xl sm:rounded-3xl border border-[#e7d9c9] bg-white text-[#2b1206] font-black text-xs sm:text-sm text-center hover:border-[#b5652b] hover:shadow-md transition"
+        >
+          <span className="flex items-center gap-0.5 text-[#b5652b]">
+            <ArrowLeft aria-hidden="true" className="w-4 h-4" />
+            <LayoutGrid aria-hidden="true" className="w-5 h-5" />
+          </span>
+          All services
+        </Link>
+      )}
+      {shown.map(({ code, label, description, icon: Icon }) => {
         const selected = active === code;
         const soon = live.get(code)?.status === 'coming_soon';
         return (

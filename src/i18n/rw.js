@@ -1722,6 +1722,7 @@ const customerPhrases = {
   'Refundable deposit (comes back after the return)': 'Ingwate isubizwa (igaruka nyuma yo kuyigarura)',
   'Delivery to you': 'Kukugezaho',
   '· maintenance': '· iri mu igorora',
+  'All services': 'Serivisi zose',
   "Your own periods (for example Weekend, 48 hours)": "Ibihe byawe bwite (urugero: impera z'icyumweru, amasaha 48)",
   "Extras (child seat, GPS…)": "Ibyongerwaho (intebe y'umwana, GPS…)",
   "Instant booking (customers pay at once, no request to accept)": "Gufata ako kanya (abakiriya bishyura ako kanya, nta cyifuzo cyo kwemera)",
