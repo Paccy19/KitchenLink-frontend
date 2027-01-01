@@ -1553,6 +1553,60 @@ const customerRoutes = [
     if (path.startsWith('/admin/') && method === 'GET') return fail(404, 'Not found.', 'NOT_FOUND');
     return fail(403, 'KitchenLink Taxi is not open yet.', 'TAXI_NOT_OPEN');
   }]),
+  // The adverts in each service's hero (the backend's heroAdvertService: default slides until an admin adds some).
+  ['GET', '/home/hero-adverts', (r) => {
+    const service = heroService(r.query.get('service'));
+    const now = Date.now();
+    const running = heroAdverts()
+      .filter((a) => a.service === service && a.is_active && (!a.starts_at || Date.parse(a.starts_at) <= now) && (!a.ends_at || Date.parse(a.ends_at) > now))
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .slice(0, 6);
+    const pick = ({ id, title, text, image_url, link, is_default }) => ({ id, service, title, text, image_url, link, is_default });
+    return { service, interval_seconds: 5, is_default: !running.length, adverts: (running.length ? running : HERO_DEFAULTS[service]).map(pick) };
+  }],
+  ['GET', '/admin/hero-adverts', (r) => ({
+    services: HERO_SERVICES,
+    interval_seconds: 5,
+    adverts: heroAdverts().filter((a) => !r.query.get('service') || a.service === r.query.get('service')).sort((a, b) => a.service.localeCompare(b.service) || a.sort_order - b.sort_order),
+    defaults: HERO_DEFAULTS,
+  })],
+  ['POST', '/admin/hero-adverts', (r) => {
+    const body = heroBody(r.body);
+    const service = heroService(body.service);
+    const title = String(body.title || '').trim();
+    if (!title) fail(400, 'Give the advert a title.');
+    const image = body.image_url;
+    if (!image) fail(400, 'Add a picture for the advert.');
+    const advert = {
+      id: nextId('ad'), service, title, text: String(body.text || '').trim(), image_url: image,
+      link: heroLink(body.link), sort_order: body.sort_order !== undefined && body.sort_order !== '' ? Number(body.sort_order) : heroAdverts().filter((a) => a.service === service).length,
+      is_active: body.is_active === undefined ? true : String(body.is_active) === 'true', starts_at: body.starts_at || null, ends_at: body.ends_at || null,
+      is_default: false, created_at: nowIso(),
+    };
+    heroAdverts().push(advert);
+    return { advert };
+  }],
+  ['PATCH', '/admin/hero-adverts/:id', (r, p) => {
+    const advert = heroAdverts().find((a) => a.id === p.id) || fail(404, 'That advert was not found.');
+    const body = heroBody(r.body);
+    if (body.service !== undefined) advert.service = heroService(body.service);
+    if (body.title !== undefined) advert.title = String(body.title).trim() || fail(400, 'Give the advert a title.');
+    if (body.text !== undefined) advert.text = String(body.text).trim();
+    if (body.link !== undefined) advert.link = heroLink(body.link);
+    if (body.image_url) advert.image_url = body.image_url;
+    if (body.sort_order !== undefined && body.sort_order !== '') advert.sort_order = Number(body.sort_order);
+    if (body.is_active !== undefined) advert.is_active = String(body.is_active) === 'true';
+    if (body.starts_at !== undefined) advert.starts_at = body.starts_at || null;
+    if (body.ends_at !== undefined) advert.ends_at = body.ends_at || null;
+    return { advert };
+  }],
+  ['DELETE', '/admin/hero-adverts/:id', (r, p) => {
+    const list = heroAdverts();
+    const i = list.findIndex((a) => a.id === p.id);
+    if (i < 0) fail(404, 'That advert was not found.');
+    const [advert] = list.splice(i, 1);
+    return { ok: true, advert };
+  }],
   ['GET', '/home/services', () => ({
     services: HOME_SERVICES.map(({ code, label, description, sellerLabel }) => ({
       code, label, description, seller_label: sellerLabel,
@@ -5900,4 +5954,56 @@ export function handle(request) {
     status: 501,
     body: { error: { code: 'DEMO_NOT_AVAILABLE', message: 'This part of KitchenLink has no demo data yet. Connect a backend to use it.' } },
   };
+}
+
+
+/* Hero adverts (demo copy of the backend's defaults). */
+const HERO_SERVICES = ['food', 'grocery', 'taxi', 'marketplace'];
+const heroSlide = (service, n, title, text, image_url, link) => ({ id: `default-${service}-${n}`, service, title, text, image_url, link, is_default: true });
+const HERO_DEFAULTS = {
+  food: [
+    heroSlide('food', 1, 'Fresh from kitchens near you', 'Cooked to order and brought to your door.', '/images/home/hero-chef.jpg', '/vendors'),
+    heroSlide('food', 2, 'Pizza, burgers and more', 'Your favourites from restaurants around you.', '/images/home/promo-pizza.jpg', '/vendors'),
+    heroSlide('food', 3, 'Kitchens on the map', 'See every open kitchen near you.', '/images/home/food/spread.jpg', '/vendors?view=map'),
+  ],
+  grocery: [
+    heroSlide('grocery', 1, 'Fresh every day', 'Fruit, vegetables and everyday groceries from shops near you.', '/images/home/hero-groceries.jpg', '/groceries'),
+    heroSlide('grocery', 2, 'Healthy and fresh', 'Salad, fruit and greens, delivered or picked up.', '/images/home/food/salad.jpg', '/groceries'),
+    heroSlide('grocery', 3, 'Bread and breakfast', 'Bread, milk and the basics for your morning.', '/images/home/food/bread.jpg', '/groceries'),
+  ],
+  taxi: [
+    heroSlide('taxi', 1, 'Share a ride', 'Take a free seat with a driver going your way.', '/images/home/hero-taxi.jpg', '/taxi?service=ride'),
+    heroSlide('taxi', 2, 'A taxi just for you', 'Pick a driver near you and pay in the app.', '/images/home/hero-taxi.jpg', '/taxi?service=taxi'),
+    heroSlide('taxi', 3, 'Moving house?', 'A rifani, a pickup or a truck, priced by distance.', '/images/home/hero-taxi.jpg', '/taxi?service=move'),
+  ],
+  marketplace: [
+    heroSlide('marketplace', 1, 'Coffee and more', 'Coffee, tea and drinks from shops and kitchen stores.', '/images/home/food/coffee.jpg', '/marketplace'),
+    heroSlide('marketplace', 2, 'Cakes and sweets', 'Cakes and desserts to order.', '/images/home/food/cake.jpg', '/marketplace'),
+    heroSlide('marketplace', 3, 'Juices and fresh drinks', 'Pressed juices from the stores near you.', '/images/home/food/juice.jpg', '/marketplace'),
+  ],
+};
+function heroAdverts() {
+  if (!Array.isArray(state.heroAdverts)) state.heroAdverts = [];
+  return state.heroAdverts;
+}
+function heroService(value) {
+  const service = String(value || '').toLowerCase();
+  if (!HERO_SERVICES.includes(service)) fail(400, 'Choose a service: food, grocery, taxi or marketplace.');
+  return service;
+}
+function heroLink(value) {
+  const link = String(value || '').trim();
+  if (!link) return '';
+  if ((link.startsWith('/') && !link.startsWith('//')) || /^https:\/\//i.test(link)) return link;
+  return fail(400, 'The link must be a page of the site (starting with /) or an https:// address.');
+}
+/** A JSON body, or the admin form (FormData: the picture becomes a blob: address in the demo). */
+function heroBody(body) {
+  if (typeof FormData === 'undefined' || !(body instanceof FormData)) return body || {};
+  const out = {};
+  for (const [key, value] of body.entries()) {
+    if (key === 'image' && value && typeof value === 'object') out.image_url = URL.createObjectURL(value);
+    else out[key] = value;
+  }
+  return out;
 }

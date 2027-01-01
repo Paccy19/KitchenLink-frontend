@@ -111,6 +111,7 @@ const AdminPayoutsPage = lazy(() => import('./pages/admin/AdminPayoutsPage'));
 const AdminNeighbourServicesPage = lazy(() => import('./pages/admin/AdminNeighbourServicesPage'));
 const AdminServiceCatalogPage = lazy(() => import('./pages/admin/AdminServiceCatalogPage'));
 const AdminPlatformWalletPage = lazy(() => import('./pages/admin/AdminPlatformWalletPage'));
+const AdminHeroAdvertsPage = lazy(() => import('./pages/admin/AdminHeroAdvertsPage'));
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
 const AdminMarketplaceCatalogPage = lazy(() => import('./pages/admin/AdminMarketplaceCatalogPage'));
 const AdminComplaintsPage = lazy(() => import('./pages/admin/AdminComplaintsPage'));
@@ -302,6 +303,7 @@ export default function App() {
                 <Route path="payouts" element={<KeepQueryRedirect to="/admin-dashboard/money/payouts" />} />
                 <Route path="books" element={<KeepQueryRedirect to="/admin-dashboard/money/books" />} />
                 <Route path="platform" element={<AdminPlatformWalletPage />} />
+                <Route path="hero-adverts" element={<AdminHeroAdvertsPage />} />
                 <Route path="analytics" element={<AdminAnalyticsPage />} />
                 <Route path="partnerships" element={<AdminHostsPage />} />
                 <Route path="team" element={<AdminTeamPage />} />

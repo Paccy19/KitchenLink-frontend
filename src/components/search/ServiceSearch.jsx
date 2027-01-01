@@ -6,7 +6,7 @@ import SearchResults from './SearchResults';
  * A search limited to one service (GET /search?service=…): it finds only that
  * service's things and pages, in a panel under the box.
  */
-export default function ServiceSearch({ service, label, placeholder, className = '' }) {
+export default function ServiceSearch({ service, label, placeholder, className = '', panelHeight = 'max-h-[60vh]' }) {
   const [value, setValue] = useState('');
   const [term, setTerm] = useState('');
   const [open, setOpen] = useState(false);
@@ -45,7 +45,7 @@ export default function ServiceSearch({ service, label, placeholder, className =
         </div>
       </form>
       {open && term.length >= 2 && (
-        <div className="absolute z-30 left-0 right-0 mt-2 rounded-3xl bg-white border border-stone-200 shadow-xl p-2 max-h-[60vh] overflow-y-auto">
+        <div className={`absolute z-30 left-0 right-0 mt-2 rounded-3xl bg-white border border-stone-200 shadow-xl p-2 ${panelHeight} overflow-y-auto`}>
           <SearchResults q={term} service={service} onPick={() => setOpen(false)} />
         </div>
       )}

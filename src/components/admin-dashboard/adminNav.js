@@ -16,6 +16,7 @@ import {
   Handshake,
   Crown,
   Scissors,
+  Megaphone,
 } from 'lucide-react';
 
 /**
@@ -144,6 +145,8 @@ export const ADMIN_SECTIONS = [
     items: [
       { to: '/admin-dashboard/team', label: 'Team', icon: UsersRound, permission: 'team:manage', owner: true },
       { to: '/admin-dashboard/platform', label: "Owner's Money", icon: Landmark, owner: true },
+      // The pictures and descriptions turning in each service's hero.
+      { to: '/admin-dashboard/hero-adverts', label: 'Hero adverts', icon: Megaphone, owner: true },
       { to: '/admin-dashboard/audit', label: 'Audit Log', icon: ScrollText, permission: 'actions:read', owner: true },
     ],
   },

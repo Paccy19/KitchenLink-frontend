@@ -46,6 +46,15 @@ export function fetchHomeServices() {
 }
 
 /**
+ * GET /home/hero-adverts?service=food|grocery|taxi|marketplace — the pictures
+ * turning in that service's hero: { service, interval_seconds, is_default,
+ * adverts: [{ id, title, text, image_url, link, is_default }] }.
+ */
+export function fetchHeroAdverts(service) {
+  return apiRequest('/home/hero-adverts', { service });
+}
+
+/**
  * GET /home/categories
  * @returns {Promise<{categories: import('./types').RawCategory[]}>}
  */

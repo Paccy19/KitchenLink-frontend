@@ -846,10 +846,38 @@ export const adminPhrases = {
   "Car rental is switched off (What providers can use).": "Gukodesha imodoka byafunzwe (Ibyo abatanga serivisi bakoresha).",
   "No cars": "Nta modoka",
   "Settle": "Kemura",
+  // Hero adverts.
+  "Hero adverts": "Amatangazo yo hejuru",
+  "The pictures at the top of each service, each with a short description under it. They change every 5 seconds. A service with no advert running shows KitchenLink's own pictures.": "Amafoto ari hejuru ya buri serivisi, buri rimwe rifite ibisobanuro bigufi munsi yaryo. Ahinduka buri masegonda 5. Serivisi idafite itangazo riri gukora yerekana amafoto ya KitchenLink.",
+  "Add an advert": "Ongeraho itangazo",
+  "Food (home page)": "Ibiryo (ahabanza)",
+  "Showing KitchenLink's own pictures": "Irerekana amafoto ya KitchenLink",
+  "Add": "Ongeraho",
+  "Default": "Bisanzwe",
+  "Showing": "Irerekanwa",
+  "Not running now": "Ntiriri gukora ubu",
+  "New advert": "Itangazo rishya",
+  "Where it shows": "Aho rigaragara",
+  "Picture": "Ifoto",
+  "A wide picture works best.": "Ifoto y'ubugari ni yo nziza.",
+  "Title": "Umutwe",
+  "Description (under the picture)": "Ibisobanuro (munsi y'ifoto)",
+  "One or two short sentences.": "Interuro imwe cyangwa ebyiri ngufi.",
+  "e.g. Fresh avocados this week": "urugero: Avoka nshya muri iki cyumweru",
+  "A page of the site, like /groceries or /vendor/…, or an https:// address.": "Urupapuro rw'urubuga, nka /groceries cyangwa /vendor/…, cyangwa aderesi ya https://.",
+  "Starts": "Ritangira",
+  "Ends": "Rirangira",
+  "Order": "Urutonde",
+  "Lower numbers show first.": "Imibare mito ibanza kugaragara.",
+  "Showing (untick to pause it)": "Rirerekanwa (kuramo akamenyetso uriharike)",
+  "More details (optional)": "Ibindi bisobanuro (si ngombwa)",
 };
 
 /** Admin phrases with a number or a name inside. */
 export const adminPatterns = [
+  [/^(\d+) adverts? showing now$/, (m) => `Amatangazo ${m[1]} ari kwerekanwa ubu`],
+  [/^Delete “(.+)”\?$/, (m) => `Gusiba “${m[1]}”?`],
+  [/^Edit “(.+)”$/, (m) => `Hindura “${m[1]}”`],
   [/^RWF for 1 ([A-Z]{3})$/, (m) => `RWF kuri 1 ${m[1]}`],
   [/^Rate set (.+)$/, (m) => `Igipimo cyashyizweho ${m[1]}`],
   // Nearby services catalogue.

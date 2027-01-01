@@ -78,6 +78,7 @@ export default function MarketplacePage() {
       <div className="mt-4 sm:mt-6">
         <ServiceHero
           label="Marketplace"
+          service="marketplace"
           tone="cream"
           question="Looking for something?"
           answer="Shop the marketplace"

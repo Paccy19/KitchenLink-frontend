@@ -13,6 +13,7 @@ export default function HomeHero({ query, onQueryChange, onSubmit }) {
   return (
     <ServiceHero
       label="Welcome"
+      service="food"
       question="Hungry?"
       answer="Get food near you"
       photo="/images/home/hero-chef.jpg"

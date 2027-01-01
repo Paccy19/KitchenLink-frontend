@@ -20,7 +20,8 @@ export default function TaxiShell({ children, title, subtitle, hero }) {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-16">
       <ServiceSwitcher active="taxi" />
-      <ServiceSearch service="taxi" label="Search in Taxi" placeholder="Search in Taxi: a place, a ride, a vehicle…" className="mt-3" />
+      {/* With a hero the search is in it (TaxiHero); the other tabs keep it here. */}
+      {!hero && <ServiceSearch service="taxi" label="Search in Taxi" placeholder="Search in Taxi: a place, a ride, a vehicle…" className="mt-3" />}
       {hero && <div className="mt-4 sm:mt-6">{hero}</div>}
       <nav aria-label="Taxi" className="mt-5 flex gap-1 rounded-2xl bg-stone-100 p-1 w-full sm:w-auto sm:inline-flex">
         {TABS.map((tab) => (

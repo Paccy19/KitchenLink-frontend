@@ -295,6 +295,11 @@ export const adminApi = {
     adminRequest('/admin/categories/reorder', { method: 'PATCH', body: { items } }),
 
   // Marketplace catalogue: global categories, attributes, category templates and shops' requests.
+  // Hero adverts (owner): the pictures turning in each service's hero.
+  heroAdverts: (params) => adminRequest(`/admin/hero-adverts${qs(params)}`),
+  createHeroAdvert: (body) => adminRequest('/admin/hero-adverts', { method: 'POST', body }),
+  updateHeroAdvert: (id, body) => adminRequest(`/admin/hero-adverts/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+  deleteHeroAdvert: (id) => adminRequest(`/admin/hero-adverts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   marketCategories: () => adminRequest('/admin/marketplace/categories'),
   createMarketCategory: (body) => adminRequest('/admin/marketplace/categories', { method: 'POST', body }),
   updateMarketCategory: (id, body) => adminRequest(`/admin/marketplace/categories/${encodeURIComponent(id)}`, { method: 'PATCH', body }),

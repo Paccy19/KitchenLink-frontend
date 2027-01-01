@@ -56,6 +56,7 @@ export default function GroceriesPage() {
       <div className="mt-4 sm:mt-6">
         <ServiceHero
           label="Groceries"
+          service="grocery"
           tone="green"
           question="Need groceries?"
           answer="Groceries near you"

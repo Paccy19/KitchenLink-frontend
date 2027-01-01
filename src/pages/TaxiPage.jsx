@@ -49,6 +49,7 @@ function TaxiHero({ intro, soon = false, service = 'ride', children }) {
     <ServiceHero
       label="Taxi"
       tone="night"
+      service="taxi"
       question={words.question}
       answer={words.answer}
       intro={(
@@ -63,6 +64,7 @@ function TaxiHero({ intro, soon = false, service = 'ride', children }) {
       photoPosition="object-[40%_50%]"
       badge={{ icon: ShieldCheck, title: 'Verified drivers', text: 'Checked by KitchenLink' }}
     >
+      <ServiceSearch service="taxi" label="Search in Taxi" placeholder="Search in Taxi: a place, a ride, a vehicle…" className="mt-4 w-full max-w-lg" panelHeight="max-h-[340px]" />
       {children}
     </ServiceHero>
   );
@@ -72,7 +74,6 @@ function ComingSoon() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-16">
       <ServiceSwitcher active="taxi" />
-      <ServiceSearch service="taxi" label="Search in Taxi" placeholder="Search in Taxi: a place, a ride, a vehicle…" className="mt-3" />
       <div className="mt-4 sm:mt-6">
         <TaxiHero
           intro="KitchenLink Taxi connects you with drivers already travelling your route. It is not open yet: we will let you know when you can book your first ride."
