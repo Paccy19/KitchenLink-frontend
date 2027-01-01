@@ -871,10 +871,16 @@ export const adminPhrases = {
   "Lower numbers show first.": "Imibare mito ibanza kugaragara.",
   "Showing (untick to pause it)": "Rirerekanwa (kuramo akamenyetso uriharike)",
   "More details (optional)": "Ibindi bisobanuro (si ngombwa)",
+  "Adverts people asked for": "Amatangazo abantu basabye",
+  "No requests right now.": "Nta busabe buhari ubu.",
+  "Approved, not paid yet": "Ryemejwe, ntiriraishyurwa",
+  "Paying on the phone": "Arishyura kuri telefoni",
+  "Why is it not approved? They will see this.": "Kuki ritemewe? Bazabibona.",
 };
 
 /** Admin phrases with a number or a name inside. */
 export const adminPatterns = [
+  [/^Paid RWF ([\d,]+)( by (.+))?$/, (m) => `Byishyuwe RWF ${m[1]}${m[3] ? ` na ${m[3]}` : ''}`],
   [/^(\d+) adverts? showing now$/, (m) => `Amatangazo ${m[1]} ari kwerekanwa ubu`],
   [/^Delete “(.+)”\?$/, (m) => `Gusiba “${m[1]}”?`],
   [/^Edit “(.+)”$/, (m) => `Hindura “${m[1]}”`],
@@ -925,4 +931,5 @@ export const adminPatterns = [
   [/^(Available|Reserved|Rented|In maintenance|Not offered) · (\d+) rentals( · hidden by the owner)?$/, (m, translate) => `${translate(m[1]) || m[1]} · ubukode ${m[2]}${m[3] ? ' · byahishwe na nyirayo' : ''}`],
   [/^Settle (SV-[\w-]+)$/, (m) => `Kemura ${m[1]}`],
   [/^The owner asked for ([\d,]+) RWF from the deposit\. The owner keeps what you set here; the rest of the deposit goes back to the customer\.$/, (m) => `Nyirayo yasabye ${m[1]} RWF avuye mu ngwate. Nyirayo asigarana ayo ushyize hano; asigaye mu ngwate asubizwa umukiriya.`],
+  [/^Sent by (.+)$/, (m) => `Byoherejwe na ${m[1]}`],
 ];

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 import { Badge, Button, Card, ErrorNote, Field, Input, LoadingBlock, Modal, PageHeader, Select, Textarea } from '../../components/admin-dashboard/ui';
 
@@ -19,6 +19,10 @@ const readFile = (file) => new Promise((resolve, reject) => {
 });
 
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const rwf = (n) => `RWF ${Number(n || 0).toLocaleString('en-US')}`;
+// A customer's advert belongs in a service's list once it is paid; before that it is a request.
+const isRequest = (a) => a.source === 'customer' && ['pending_review', 'awaiting_payment', 'payment_pending'].includes(a.status);
+const REQUEST_LABEL = { pending_review: 'To review', awaiting_payment: 'Approved, not paid yet', payment_pending: 'Paying on the phone' };
 const running = (a) => a.is_active && (!a.starts_at || Date.parse(a.starts_at) <= Date.now()) && (!a.ends_at || Date.parse(a.ends_at) > Date.now());
 
 /**
@@ -34,13 +38,20 @@ export default function AdminHeroAdvertsPage() {
     mutationFn: (id) => adminApi.deleteHeroAdvert(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'hero-adverts'] }),
   });
+  const review = useMutation({
+    mutationFn: ({ id, approve, reason }) => (approve ? adminApi.approveHeroAdvert(id) : adminApi.rejectHeroAdvert(id, reason)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'hero-adverts'] }),
+  });
   const saved = () => {
     setEditing(null);
     qc.invalidateQueries({ queryKey: ['admin', 'hero-adverts'] });
     qc.invalidateQueries({ queryKey: ['hero-adverts'] });
   };
 
-  const adverts = list.data?.adverts ?? [];
+  const all = list.data?.adverts ?? [];
+  const requests = all.filter(isRequest);
+  const adverts = all.filter((a) => a.source !== 'customer' || (a.status !== 'rejected' && !isRequest(a)));
+  const week = list.data?.advertise?.price_per_week_rwf;
   const defaults = list.data?.defaults ?? {};
   return (
     <div className="space-y-5">
@@ -50,7 +61,50 @@ export default function AdminHeroAdvertsPage() {
         action={<Button onClick={() => setEditing({ service: 'food' })}><Plus className="w-4 h-4" /> Add an advert</Button>}
       />
       {list.isPending && <LoadingBlock />}
-      <ErrorNote error={list.error || remove.error} />
+      <ErrorNote error={list.error || remove.error || review.error} />
+      {list.data && (
+        <Card
+          title="Adverts people asked for"
+          description={`Anyone with an account can advertise for ${week ? rwf(week) : 'a weekly price'} a week. Approve it and they pay by mobile money; it shows as soon as it is paid, for the weeks paid. The money goes to KitchenLink's account.`}
+        >
+          {!requests.length && <p className="text-sm text-stone-500" data-testid="advert-requests-empty">No requests right now.</p>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {requests.map((a) => (
+              <div key={a.id} className="rounded-2xl border border-stone-200 overflow-hidden bg-white" data-testid="advert-request">
+                <img src={a.image_url} alt="" className="w-full h-28 object-cover bg-stone-100" />
+                <div className="p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-bold text-sm text-gray-900 min-w-0">{a.title}</p>
+                    <Badge tone={a.status === 'pending_review' ? 'amber' : 'green'}>{REQUEST_LABEL[a.status]}</Badge>
+                  </div>
+                  {a.text && <p className="mt-1 text-xs text-stone-500">{a.text}</p>}
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    {`${SERVICES.find((s) => s.key === a.service)?.label} · ${a.weeks} week${a.weeks === 1 ? '' : 's'} · ${rwf(a.price_rwf)}`}
+                  </p>
+                  {a.customer && <p className="text-[11px] text-stone-500">{`Sent by ${a.customer.name}`}{a.customer.phone ? ` · ${a.customer.phone}` : ''}</p>}
+                  {a.link && <p className="text-[11px] text-stone-400 break-all">{a.link}</p>}
+                  {a.status === 'pending_review' && (
+                    <div className="mt-2 flex gap-1.5">
+                      <Button size="sm" disabled={review.isPending} onClick={() => review.mutate({ id: a.id, approve: true })}><Check className="w-3.5 h-3.5" /> Approve</Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={review.isPending}
+                        onClick={() => {
+                          const reason = window.prompt('Why is it not approved? They will see this.');
+                          if (reason && reason.trim()) review.mutate({ id: a.id, approve: false, reason: reason.trim() });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5" /> Reject
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       {list.data && SERVICES.map(({ key, label }) => {
         const own = adverts.filter((a) => a.service === key);
         const live = own.filter(running);
@@ -71,6 +125,7 @@ export default function AdminHeroAdvertsPage() {
                       {a.is_default ? <Badge>Default</Badge> : running(a) ? <Badge tone="green">Showing</Badge> : <Badge tone="amber">{a.is_active ? 'Not running now' : 'Paused'}</Badge>}
                     </div>
                     {a.text && <p className="mt-1 text-xs text-stone-500">{a.text}</p>}
+                    {a.source === 'customer' && <p className="mt-1 text-[11px] font-bold text-emerald-700">{`Paid ${rwf(a.paid_rwf)}${a.customer ? ` by ${a.customer.name}` : ''}`}</p>}
                     {(a.link || a.starts_at || a.ends_at) && (
                       <p className="mt-1 text-[11px] text-stone-400 break-all">
                         {a.link}

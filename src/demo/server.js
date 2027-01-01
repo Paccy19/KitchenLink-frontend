@@ -1560,15 +1560,75 @@ const customerRoutes = [
     const running = heroAdverts()
       .filter((a) => a.service === service && a.is_active && (!a.starts_at || Date.parse(a.starts_at) <= now) && (!a.ends_at || Date.parse(a.ends_at) > now))
       .sort((a, b) => a.sort_order - b.sort_order)
-      .slice(0, 6);
+      .slice(0, 12);
     const pick = ({ id, title, text, image_url, link, is_default }) => ({ id, service, title, text, image_url, link, is_default });
-    return { service, interval_seconds: 5, is_default: !running.length, adverts: (running.length ? running : HERO_DEFAULTS[service]).map(pick) };
+    return { service, interval_seconds: 5, is_default: !running.length, adverts: (running.length ? running : HERO_DEFAULTS[service]).map(pick), advertise: heroTerms() };
+  }],
+  // Adverts customers pay for (the backend's heroAdvertService): ask, a super admin approves, then pay.
+  ['GET', '/hero-adverts/terms', () => heroTerms()],
+  ['GET', '/hero-adverts/mine', (r) => {
+    const customer = me.customer(r);
+    return { ...heroTerms(), adverts: heroAdverts().filter((a) => a.customer_id === customer.id).reverse().map(heroMine) };
+  }],
+  ['POST', '/hero-adverts', (r) => {
+    const customer = me.customer(r);
+    const body = r.body || {};
+    const service = heroService(body.service);
+    const title = String(body.title || '').trim() || fail(400, 'Give the advert a title.');
+    if (!String(body.image_base64 || '').startsWith('data:')) fail(400, 'Add a picture for the advert.');
+    const weeks = Number(body.weeks ?? 1);
+    if (!Number.isInteger(weeks) || weeks < 1 || weeks > 12) fail(400, 'Choose between 1 and 12 weeks.');
+    const advert = {
+      id: nextId('ad'), service, title, text: String(body.text || '').trim().slice(0, 160), image_url: body.image_base64, link: heroLink(body.link),
+      sort_order: 100, is_active: false, starts_at: null, ends_at: null, is_default: false, created_at: nowIso(),
+      source: 'customer', customer_id: customer.id, customer: { id: customer.id, name: customer.name || 'Customer', phone: customer.phone || '' },
+      review_status: 'pending', reject_reason: '', weeks, price_rwf: weeks * 3000, payment_status: 'unpaid', paid_rwf: 0, paid_at: null,
+    };
+    heroAdverts().push(advert);
+    return { advert: heroMine(advert) };
+  }],
+  ['DELETE', '/hero-adverts/:id', (r, p) => {
+    const customer = me.customer(r);
+    const list = heroAdverts();
+    const i = list.findIndex((a) => a.id === p.id && a.customer_id === customer.id);
+    if (i < 0) fail(404, 'That advert was not found.');
+    if (!heroMine(list[i]).can_withdraw) fail(409, 'This advert can no longer be withdrawn.');
+    list.splice(i, 1);
+    return { ok: true };
+  }],
+  ['POST', '/hero-adverts/:id/pay', (r, p) => {
+    const customer = me.customer(r);
+    const advert = heroAdverts().find((a) => a.id === p.id && a.customer_id === customer.id) || fail(404, 'That advert was not found.');
+    if (heroStatus(advert) !== 'awaiting_payment') fail(409, advert.review_status === 'pending' ? 'KitchenLink has not approved this advert yet.' : 'This advert cannot be paid now.');
+    const now = Date.now();
+    Object.assign(advert, { payment_status: 'paid', paid_rwf: advert.price_rwf, paid_at: nowIso(), is_active: true, starts_at: new Date(now).toISOString(), ends_at: new Date(now + advert.weeks * 7 * 86400000).toISOString() });
+    return { payment_status: 'paid', advert: heroMine(advert) };
+  }],
+  ['POST', '/hero-adverts/:id/payment/check', (r, p) => {
+    const customer = me.customer(r);
+    const advert = heroAdverts().find((a) => a.id === p.id && a.customer_id === customer.id) || fail(404, 'That advert was not found.');
+    return { payment_status: advert.payment_status, advert: heroMine(advert) };
+  }],
+  ['POST', '/admin/hero-adverts/:id/approve', (r, p) => {
+    const advert = heroAdverts().find((a) => a.id === p.id) || fail(404, 'That advert was not found.');
+    if (advert.source !== 'customer' || advert.review_status !== 'pending') fail(409, 'Only an advert waiting for review can be approved.');
+    advert.review_status = 'approved';
+    return { advert: heroAdminView(advert) };
+  }],
+  ['POST', '/admin/hero-adverts/:id/reject', (r, p) => {
+    const advert = heroAdverts().find((a) => a.id === p.id) || fail(404, 'That advert was not found.');
+    if (advert.source !== 'customer' || advert.review_status !== 'pending') fail(409, 'Only an advert waiting for review can be rejected.');
+    const reason = String(r.body?.reason || '').trim() || fail(400, 'Say why, so they can fix it.');
+    Object.assign(advert, { review_status: 'rejected', reject_reason: reason });
+    return { advert: heroAdminView(advert) };
   }],
   ['GET', '/admin/hero-adverts', (r) => ({
     services: HERO_SERVICES,
     interval_seconds: 5,
-    adverts: heroAdverts().filter((a) => !r.query.get('service') || a.service === r.query.get('service')).sort((a, b) => a.service.localeCompare(b.service) || a.sort_order - b.sort_order),
+    adverts: heroAdverts().filter((a) => !r.query.get('service') || a.service === r.query.get('service')).sort((a, b) => a.service.localeCompare(b.service) || a.sort_order - b.sort_order).map(heroAdminView),
     defaults: HERO_DEFAULTS,
+    advertise: heroTerms(),
+    pending_requests: heroAdverts().filter((a) => a.source === 'customer' && a.review_status === 'pending').length,
   })],
   ['POST', '/admin/hero-adverts', (r) => {
     const body = heroBody(r.body);
@@ -5985,6 +6045,22 @@ const HERO_DEFAULTS = {
 function heroAdverts() {
   if (!Array.isArray(state.heroAdverts)) state.heroAdverts = [];
   return state.heroAdverts;
+}
+function heroTerms() {
+  return { price_per_week_rwf: 3000, max_weeks: 12, interval_seconds: 5, services: HERO_SERVICES };
+}
+function heroStatus(a) {
+  if (a.review_status === 'rejected') return 'rejected';
+  if (a.review_status === 'pending') return 'pending_review';
+  if (a.payment_status === 'paid') return a.ends_at && Date.parse(a.ends_at) <= Date.now() ? 'ended' : a.is_active ? 'running' : 'paused';
+  return 'awaiting_payment';
+}
+function heroAdminView(a) {
+  return a.source === 'customer' ? { ...a, status: heroStatus(a) } : { ...a, source: 'admin' };
+}
+function heroMine(a) {
+  const status = heroStatus(a);
+  return { ...heroAdminView(a), can_pay: status === 'awaiting_payment', can_withdraw: ['pending_review', 'awaiting_payment'].includes(status) };
 }
 function heroService(value) {
   const service = String(value || '').toLowerCase();

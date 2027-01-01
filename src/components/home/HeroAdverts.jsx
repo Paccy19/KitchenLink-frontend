@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Megaphone } from 'lucide-react';
+import { formatRwf } from '../../api/normalize';
 import { fetchHeroAdverts } from '../../api/endpoints';
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -92,7 +93,25 @@ export default function HeroAdverts({ service, className = '' }) {
           </button>
         </div>
       )}
+      <AdvertiseLink service={service} price={data?.advertise?.price_per_week_rwf} />
     </section>
+  );
+}
+
+/** "Advertise here": anyone can pay to take a turn in this hero (the server's weekly price). */
+function AdvertiseLink({ service, price }) {
+  return (
+    <p className="mt-2 text-center">
+      <Link
+        to={`/advertise?service=${encodeURIComponent(service)}`}
+        data-testid={`advertise-link-${service}`}
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b5652b] hover:underline"
+      >
+        <Megaphone className="w-3.5 h-3.5" />
+        <span>Advertise here</span>
+        {price ? <span className="text-stone-500 font-semibold">{`· ${formatRwf(price)} a week`}</span> : null}
+      </Link>
+    </p>
   );
 }
 

@@ -300,6 +300,9 @@ export const adminApi = {
   createHeroAdvert: (body) => adminRequest('/admin/hero-adverts', { method: 'POST', body }),
   updateHeroAdvert: (id, body) => adminRequest(`/admin/hero-adverts/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
   deleteHeroAdvert: (id) => adminRequest(`/admin/hero-adverts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  // Adverts customers asked for (paid once approved).
+  approveHeroAdvert: (id) => adminRequest(`/admin/hero-adverts/${encodeURIComponent(id)}/approve`, { method: 'POST', body: {} }),
+  rejectHeroAdvert: (id, reason) => adminRequest(`/admin/hero-adverts/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { reason } }),
   marketCategories: () => adminRequest('/admin/marketplace/categories'),
   createMarketCategory: (body) => adminRequest('/admin/marketplace/categories', { method: 'POST', body }),
   updateMarketCategory: (id, body) => adminRequest(`/admin/marketplace/categories/${encodeURIComponent(id)}`, { method: 'PATCH', body }),

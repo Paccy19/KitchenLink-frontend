@@ -54,6 +54,17 @@ export function fetchHeroAdverts(service) {
   return apiRequest('/home/hero-adverts', { service });
 }
 
+/* Adverts anyone with an account pays for (3,000 RWF a week, the server's price):
+ * ask, a super admin approves, then pay by mobile money; it runs for the weeks paid. */
+export const advertsApi = {
+  terms: () => apiRequest('/hero-adverts/terms'),
+  mine: () => apiJson('GET', '/hero-adverts/mine'),
+  submit: (body) => apiJson('POST', '/hero-adverts', body),
+  withdraw: (id) => apiJson('DELETE', `/hero-adverts/${encodeURIComponent(id)}`),
+  pay: (id, phone) => apiJson('POST', `/hero-adverts/${encodeURIComponent(id)}/pay`, { phone }),
+  checkPayment: (id) => apiJson('POST', `/hero-adverts/${encodeURIComponent(id)}/payment/check`, {}),
+};
+
 /**
  * GET /home/categories
  * @returns {Promise<{categories: import('./types').RawCategory[]}>}

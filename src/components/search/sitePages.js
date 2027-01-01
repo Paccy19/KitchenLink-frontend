@@ -20,6 +20,7 @@ export const SITE_PAGES = [
   { title: 'List a car', subtitle: 'Rent out your car', link: '/neighbour/services?tab=mine&mine=cars', service: 'services', words: 'car rental rent out vehicle owner' },
   { title: 'Nearby services', subtitle: 'Barbers, cleaners, tailors and more', link: '/neighbour/services', service: 'services', words: 'services barber salon hair cleaning tailor repair plumber book' },
   { title: 'My Neighbour', subtitle: 'Chats, posts and people near you', link: '/neighbour', service: 'services', words: 'neighbour neighbor chat messages posts people community' },
+  { title: 'Advertise here', subtitle: 'Show your product in a hero, RWF 3,000 a week', link: '/advertise', words: 'advertise advert advertising ads promote banner my adverts' },
   { title: 'My orders', subtitle: 'Your orders and their progress', link: '/orders', words: 'orders history receipts' },
   { title: 'Track an order', subtitle: 'Where your order is', link: '/track', words: 'track tracking delivery where' },
   { title: 'My profile', subtitle: 'Your account and settings', link: '/profile', words: 'account profile settings phone email password' },

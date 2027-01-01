@@ -40,6 +40,7 @@ const OrderTrackingPage = lazy(() => import('./pages/OrderTrackingPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersHistoryPage = lazy(() => import('./pages/OrdersHistoryPage'));
 const SupportPage = lazy(() => import('./pages/SupportPage'));
+const AdvertisePage = lazy(() => import('./pages/AdvertisePage'));
 const NeighbourPage = lazy(() => import('./pages/NeighbourPage'));
 const VendorMessagesPage = lazy(() => import('./pages/vendor/VendorMessagesPage'));
 // Big-event delivery: coverage, special delivery negotiations, admin pricing.
@@ -217,6 +218,8 @@ export default function App() {
               {/* Saved dishes live in My account; Messages live in Help. */}
               <Route path="/wishlist" element={<Navigate to="/profile?tab=saved" replace />} />
               <Route path="/support" element={<SupportPage />} />
+              {/* Advertise here: ask, KitchenLink approves, pay RWF 3,000 a week. */}
+              <Route path="/advertise" element={<AdvertisePage />} />
               <Route path="/neighbour" element={<NeighbourPage />} />
               <Route path="/neighbour/join" element={<NeighbourJoinPage />} />
               <Route path="/neighbour/services" element={<NeighbourServicesPage />} />
