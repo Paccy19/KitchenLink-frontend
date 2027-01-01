@@ -58,25 +58,39 @@ export const findLabel = (service, kind) => {
 export function CategoryPicker({ onPicked }) {
   const { service, kind, choose } = useTaxiCategory();
   return (
-    <div className="mt-4 w-full max-w-xl">
-      <div role="radiogroup" aria-label="What do you need?" className="grid grid-cols-3 gap-2">
-        {TAXI_CATEGORIES.map(({ id, label, hint, icon: Icon }) => {
-          const selected = service === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => { choose(id); onPicked?.(id); }}
-              className={`rounded-2xl px-3 py-3 text-left transition border ${selected ? 'bg-[#2b1206] text-white border-[#2b1206] shadow-lg' : 'bg-white text-[#2b1206] border-stone-200 hover:border-[#b5652b]'}`}
-            >
-              <Icon className={`w-5 h-5 ${selected ? 'text-[#f7a23b]' : 'text-[#b5652b]'}`} aria-hidden="true" />
-              <span className="mt-1 block font-black text-sm">{label}</span>
-              <span className={`hidden sm:block text-[11px] leading-snug ${selected ? 'text-white/75' : 'text-stone-500'}`}>{hint}</span>
-            </button>
-          );
-        })}
+    <div className="mt-3 sm:mt-4 w-full">
+      {/* Taxi, Ride, Move in/out, then Rent a car and List a car: one line (it scrolls sideways on a phone). */}
+      <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="radiogroup" aria-label="What do you need?" className="flex gap-2 flex-[3_0_auto]">
+          {TAXI_CATEGORIES.map(({ id, label, hint, icon: Icon }) => {
+            const selected = service === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => { choose(id); onPicked?.(id); }}
+                className={`flex-1 min-w-[6.5rem] rounded-2xl px-3 py-2.5 text-left transition border ${selected ? 'bg-[#2b1206] text-white border-[#2b1206] shadow-lg' : 'bg-white text-[#2b1206] border-stone-200 hover:border-[#b5652b]'}`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <Icon className={`w-5 h-5 flex-shrink-0 ${selected ? 'text-[#f7a23b]' : 'text-[#b5652b]'}`} aria-hidden="true" />
+                  <span className="font-black text-sm whitespace-nowrap">{label}</span>
+                </span>
+                <span className={`hidden lg:block mt-0.5 text-[11px] leading-snug ${selected ? 'text-white/75' : 'text-stone-500'}`}>{hint}</span>
+              </button>
+            );
+          })}
+        </div>
+        {/* Car rental lives in My Neighbour → Nearby services (CAR_RENTAL.md): rent one, or rent yours out. */}
+        <Link to="/neighbour/services?cat=car_rental" data-testid="taxi-rent-a-car" className="flex-1 min-w-[8rem] flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-[#2b1206] hover:border-[#b5652b]">
+          <CarFront className="w-5 h-5 text-[#b5652b] flex-shrink-0" aria-hidden="true" />
+          <span className="min-w-0"><span className="block font-black text-sm whitespace-nowrap">Rent a car</span><span className="hidden lg:block text-[11px] text-stone-500">Drive it yourself or with a driver</span></span>
+        </Link>
+        <Link to="/neighbour/services?tab=mine&mine=cars" data-testid="taxi-list-a-car" className="flex-1 min-w-[8rem] flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-[#2b1206] hover:border-[#b5652b]">
+          <KeyRound className="w-5 h-5 text-[#b5652b] flex-shrink-0" aria-hidden="true" />
+          <span className="min-w-0"><span className="block font-black text-sm whitespace-nowrap">List a car</span><span className="hidden lg:block text-[11px] text-stone-500">Rent your car out</span></span>
+        </Link>
       </div>
       {service === 'move' && (
         <label className="mt-2 block">
@@ -90,17 +104,6 @@ export function CategoryPicker({ onPicked }) {
           </select>
         </label>
       )}
-      {/* Car rental lives in My Neighbour → Nearby services (CAR_RENTAL.md): rent one, or rent yours out. */}
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link to="/neighbour/services?cat=car_rental" data-testid="taxi-rent-a-car" className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-[#2b1206] hover:border-[#b5652b]">
-          <CarFront className="w-5 h-5 text-[#b5652b] flex-shrink-0" aria-hidden="true" />
-          <span className="min-w-0"><span className="block font-black text-sm">Rent a car</span><span className="hidden sm:block text-[11px] text-stone-500">Drive it yourself or with a driver</span></span>
-        </Link>
-        <Link to="/neighbour/services?tab=mine&mine=cars" data-testid="taxi-list-a-car" className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-[#2b1206] hover:border-[#b5652b]">
-          <KeyRound className="w-5 h-5 text-[#b5652b] flex-shrink-0" aria-hidden="true" />
-          <span className="min-w-0"><span className="block font-black text-sm">List a car</span><span className="hidden sm:block text-[11px] text-stone-500">Rent your car out</span></span>
-        </Link>
-      </div>
     </div>
   );
 }

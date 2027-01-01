@@ -1734,6 +1734,19 @@ const customerPhrases = {
   "Search in Taxi": "Shakisha muri Tagisi",
   "Search in Taxi: a place, a ride, a vehicle…": "Shakisha muri Tagisi: ahantu, urugendo, ikinyabiziga…",
   // Hero adverts (KitchenLink's default slides and the carousel).
+  // The chosen service's tile.
+  "Meals from kitchens, restaurants and home cooks.": "Amafunguro ava mu bikoni, muri resitora no ku batetsi bo mu rugo.",
+  "Fresh food and everyday groceries from shops near you.": "Ibiribwa bishya n'ibyo ukenera buri munsi biva mu maduka ari hafi yawe.",
+  "Delivery or pickup": "Kugezwaho cyangwa kwifatira",
+  "Shared rides": "Ingendo musangiye",
+  "One cart": "Igitebo kimwe",
+  "Big events too": "N'ibirori binini",
+  "By kg, litre or piece": "Ku kilo, litiro cyangwa igice",
+  "Delivered or picked up": "Bikugezwaho cyangwa ukabyifatira",
+  "Shops and kitchen stores": "Amaduka n'amaduka y'ibikoni",
+  "Clothes, phones, home": "Imyenda, telefoni, ibyo mu rugo",
+  "New every week": "Ibishya buri cyumweru",
+  "1 shop": "Iduka 1",
   "Fresh from kitchens near you": "Ibiryo bishya biva mu bikoni biri hafi yawe",
   "Cooked to order and brought to your door.": "Bitekwa ubisabye kandi bikakugeraho aho uri.",
   "Pizza, burgers and more": "Pizza, burger n'ibindi",
@@ -2048,6 +2061,7 @@ export const patternsCustomer = [
   [/^Airport \(RWF ([\d,]+)\)$/, (m) => `Ku kibuga cy'indege (RWF ${m[1]})`],
   // The site search.
   [/^Nothing found for “(.+)”\.$/, (m) => `Nta cyabonetse kuri “${m[1]}”.`],
+  [/^(\d+) shops$/, (m) => `Amaduka ${m[1]}`],
   [/^Show advert (\d+)$/, (m) => `Erekana itangazo rya ${m[1]}`],
   [/^See all in (Food|Groceries|Marketplace|Taxi)$/, (m, translate) => `Reba byose muri ${translate(m[1]) || m[1]}`],
   [/^(\d+) seats? free$/, (m) => `Imyanya ${m[1]} iracyari ubusa`],

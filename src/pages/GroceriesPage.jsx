@@ -75,14 +75,15 @@ export default function GroceriesPage() {
             onChange={setSearch}
             onSubmit={setSearch}
             placeholder="Rice, milk, tomatoes… or a shop"
-            className="mt-4 w-full max-w-lg"
+            className="w-full"
+          liveService="grocery"
           />
           <HeroActions>
             <button type="button" onClick={toShops} className={heroButton.main}><MapPin className="w-4 h-4" /> Shops near you</button>
             <button type="button" onClick={openBasket} className={heroButton.light}>
               <ShoppingBasket className="w-4 h-4" /> My grocery basket{groceryCount ? ` (${groceryCount})` : ''}
             </button>
-            <Link to="/vendor-register?service=grocery" className={`${heroButton.light} max-sm:hidden`}><Store className="w-4 h-4" /> Sell your groceries</Link>
+            <Link to="/vendor-register?service=grocery" className={heroButton.light}><Store className="w-4 h-4" /> Sell your groceries</Link>
           </HeroActions>
         </ServiceHero>
       </div>

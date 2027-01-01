@@ -64,7 +64,7 @@ function TaxiHero({ intro, soon = false, service = 'ride', children }) {
       photoPosition="object-[40%_50%]"
       badge={{ icon: ShieldCheck, title: 'Verified drivers', text: 'Checked by KitchenLink' }}
     >
-      <ServiceSearch service="taxi" label="Search in Taxi" placeholder="Search in Taxi: a place, a ride, a vehicle…" className="mt-4 w-full max-w-lg" panelHeight="max-h-[340px]" />
+      <ServiceSearch service="taxi" label="Search in Taxi" placeholder="Search in Taxi: a place, a ride, a vehicle…" className="w-full" panelHeight="max-h-[340px]" />
       {children}
     </ServiceHero>
   );

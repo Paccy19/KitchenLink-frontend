@@ -29,7 +29,8 @@ export default function HomeHero({ query, onQueryChange, onSubmit }) {
         onChange={onQueryChange}
         onSubmit={onSubmit}
         placeholder="What do you want to eat?"
-        className="mt-4 w-full max-w-lg"
+        className="w-full"
+        liveService="food"
       />
     </ServiceHero>
   );

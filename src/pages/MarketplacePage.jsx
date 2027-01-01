@@ -91,7 +91,8 @@ export default function MarketplacePage() {
             onChange={setSearch}
             onSubmit={(value) => { setSearch(value); toProducts(); }}
             placeholder="Coffee, honey, a cake…"
-            className="mt-4 w-full max-w-lg"
+            className="w-full"
+          liveService="marketplace"
           />
           <HeroActions>
             <button type="button" onClick={toProducts} className={heroButton.main}><Store className="w-4 h-4" /> See the products</button>

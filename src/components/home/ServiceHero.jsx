@@ -41,14 +41,15 @@ export default function ServiceHero({
   return (
     <section aria-label={label} className={`relative overflow-hidden rounded-[2.25rem] border ${tones.section}`}>
       <div aria-hidden="true" className={`absolute -left-24 -top-24 w-80 h-80 rounded-full ${tones.glow}`} />
-      <div className={`relative grid ${photo && !service ? 'md:grid-cols-[1.05fr_1fr]' : ''} items-center gap-6 px-5 sm:px-10 lg:px-14 py-6 ${service ? 'md:py-10' : 'md:py-14'}`}>
+      <div className={`relative grid ${photo && !service ? 'md:grid-cols-[1.05fr_1fr]' : ''} items-center ${service ? 'gap-4 sm:gap-5 px-4 sm:px-8 lg:px-10 py-4 sm:py-6' : 'gap-6 px-5 sm:px-10 lg:px-14 py-6 md:py-14'}`}>
         <div className="kl-rise min-w-0 relative z-10">
-          <h1 className="font-display text-[32px] leading-[1.05] sm:text-6xl lg:text-[68px] text-[#2b1206]">
+          {/* An advert hero leads with its search: the words stay for screen readers only. */}
+          <h1 className={service ? 'sr-only' : 'font-display text-[32px] leading-[1.05] sm:text-6xl lg:text-[68px] text-[#2b1206]'}>
             {question}
             <br />
             <span className="italic text-[#b5652b] kl-swash">{answer}</span>
           </h1>
-          {intro && <p className="mt-3 max-w-lg text-sm sm:text-base text-stone-600">{intro}</p>}
+          {intro && !service && <p className="mt-3 max-w-lg text-sm sm:text-base text-stone-600">{intro}</p>}
           {children}
         </div>
 
@@ -95,10 +96,11 @@ export function HeroBadge({ icon: Icon, title, text }) {
 
 /** The hero's buttons: a dark main one and light ones, all the same height. */
 export function HeroActions({ children }) {
-  return <div className="mt-5 flex flex-wrap gap-2.5">{children}</div>;
+  // One line; on a narrow screen it scrolls sideways instead of wrapping.
+  return <div className="mt-3 sm:mt-4 flex gap-2 sm:gap-2.5 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap">{children}</div>;
 }
 
 export const heroButton = {
-  main: 'inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#2b1206] text-white font-bold text-sm shadow-md hover:bg-[#3d1b0c] transition active:scale-95',
-  light: 'inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white border border-stone-200 text-[#2b1206] font-bold text-sm shadow-sm hover:shadow-md transition active:scale-95',
+  main: 'inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-[#2b1206] text-white font-bold text-sm shadow-md hover:bg-[#3d1b0c] transition active:scale-95',
+  light: 'inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-white border border-stone-200 text-[#2b1206] font-bold text-sm shadow-sm hover:shadow-md transition active:scale-95',
 };

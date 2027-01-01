@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Clock, Search, Sparkles, X } from 'lucide-react';
 import useRecentSearches from '../../hooks/useRecentSearches';
 import { SEARCH_SUGGESTIONS } from '../../hooks/useSearch';
+import SearchResults from '../search/SearchResults';
 
 /**
  * Prominent search input with clear button, recent searches and suggestions.
@@ -23,6 +24,9 @@ export default function SearchBar({
   // 'hero': the large rounded homepage search with an orange Search button.
   variant = 'default',
   inputId = 'global-search',
+  // A service (food, grocery, marketplace): as you type, that service's
+  // matches show under the box (GET /search?service=), each one clickable.
+  liveService,
 }) {
   const isHero = variant === 'hero';
   const [focused, setFocused] = useState(false);
@@ -48,6 +52,14 @@ export default function SearchBar({
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [focused]);
+
+  // The words typed, settled for a moment before asking the server.
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(String(value || '').trim()), 250);
+    return () => clearTimeout(timer);
+  }, [value]);
+  const live = Boolean(liveService) && String(value || '').trim().length >= 2;
 
   const showPanel = focused;
 
@@ -113,7 +125,17 @@ export default function SearchBar({
         )}
       </form>
 
-      {showPanel && (
+      {showPanel && live && (
+        <div
+          id={`${inputId}-suggestions`}
+          data-testid={`${inputId}-live`}
+          className="absolute z-50 mt-2 w-full bg-white rounded-3xl border border-stone-100 shadow-xl p-2 max-h-[340px] overflow-y-auto"
+        >
+          <SearchResults q={term.length >= 2 ? term : String(value).trim()} service={liveService} onPick={() => setFocused(false)} />
+        </div>
+      )}
+
+      {showPanel && !live && (
         <div
           id={`${inputId}-suggestions`}
           className="absolute z-50 mt-2 w-full bg-white rounded-3xl border border-stone-100 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
