@@ -119,6 +119,16 @@ export function searchHome(params = {}) {
 }
 
 /**
+ * GET /search?q&service&lat&lng — the whole site's search (the header) or one
+ * service's (service: food | grocery | marketplace | taxi | services). Results
+ * come grouped by service, each item with the page that opens it (`link`).
+ * Signed-in customers also find Nearby services and rental cars.
+ */
+export function searchSite(params = {}) {
+  return apiRequest('/search', params);
+}
+
+/**
  * GET /vendors/{vendor_id}
  *
  * @param {string} vendorId

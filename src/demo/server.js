@@ -1418,6 +1418,50 @@ const customerRoutes = [
       counts: { dishes: dishes.length, vendors: vendors.length },
     };
   }],
+  // The whole site's search (the header) or one service's: asks the demo's own searches, like the backend.
+  ['GET', '/search', (r) => {
+    const q = String(r.query.get('q') || '').trim().slice(0, 60);
+    const service = String(r.query.get('service') || 'all').toLowerCase();
+    const SERVICES = ['food', 'grocery', 'marketplace', 'taxi', 'services'];
+    if (service !== 'all' && !SERVICES.includes(service)) fail(400, 'Choose what to search.', 'VALIDATION_ERROR', { service: `all or one of: ${SERVICES.join(', ')}` });
+    if (q.length < 2) return { query: q, service, groups: [] };
+    const limit = service === 'all' ? 5 : 20;
+    const ask = (path, params = {}) => {
+      const res = handle({ ...r, method: 'GET', path, query: new URLSearchParams({ q, ...params }) });
+      return res.status === 200 ? res.body : null;
+    };
+    const item = (f) => ({ kind: f.kind, id: String(f.id), title: f.title || '', subtitle: f.subtitle || '', image_url: f.image_url || null, price_rwf: Number.isFinite(f.price_rwf) ? f.price_rwf : null, price_label: f.price_label || null, link: f.link });
+    const shop = (v, kind) => item({ kind, id: v.id, title: v.name, subtitle: [v.vendor_type_label, v.neighborhood].filter(Boolean).join(' · '), image_url: v.avatar_url || v.logo_url || v.banner_image_url, link: kind === 'kitchen' ? `/vendor/${v.id}` : `/vendor/${v.id}/store` });
+    const product = (p, seller) => item({ kind: 'product', id: p.id, title: p.name, subtitle: seller?.name || '', image_url: p.image_url, price_rwf: p.price_rwf, link: seller?.id ? `/vendor/${seller.id}/store` : '/marketplace' });
+    const shopsOf = (kind) => visibleVendors().filter((v) => (kind === 'marketplace' ? isShopType(v.vendor_type) : serviceOfVendor(v) === 'grocery' && !isShopType(v.vendor_type)) && matches(v.name, q.toLowerCase())).map((v) => publicVendor(v));
+    const run = {
+      food: () => {
+        const found = ask('/home/search') || { vendors: [], dishes: [] };
+        return [
+          ...found.vendors.slice(0, limit).map((v) => shop(v, 'kitchen')),
+          ...found.dishes.slice(0, limit).map((d) => item({ kind: 'dish', id: d.id, title: d.name, subtitle: d.vendor?.name, image_url: d.image_url, price_rwf: d.price_rwf, link: `/vendor/${d.vendor?.id}?dish=${d.id}` })),
+        ];
+      },
+      grocery: () => [...((ask('/grocery/products', { limit: String(limit) }) || {}).products || []).map((p) => product(p, p.shop)), ...shopsOf('grocery').slice(0, limit).map((v) => shop(v, 'shop'))],
+      marketplace: () => [...((ask('/marketplace/products', { limit: String(limit) }) || {}).products || []).map((p) => product(p, p.kitchen)), ...shopsOf('marketplace').slice(0, limit).map((v) => shop(v, 'shop'))],
+      taxi: () => ((ask('/taxi/rides') || {}).rides || []).map((j) => item({ kind: 'ride', id: j.id, title: `${j.origin?.address || ''} → ${j.destination?.address || ''}`, subtitle: `${j.seats_available} ${j.seats_available === 1 ? 'seat' : 'seats'} free`, price_rwf: j.price_per_seat_rwf, link: `/taxi?service=ride&q=${encodeURIComponent(q)}` })),
+      services: () => {
+        if (!bearer(r)) return [];
+        const has = (...texts) => texts.join(' ').toLowerCase().includes(q.toLowerCase());
+        const svc = ((ask('/neighbour/services') || {}).services || []).filter((x) => has(x.name, x.category_label, x.description)).slice(0, limit).map((x) => item({ kind: 'service', id: x.id, title: x.name, subtitle: [x.category_label, x.provider?.name].filter(Boolean).join(' · '), image_url: x.image_url, price_rwf: x.price_rwf, price_label: x.price_label, link: `/neighbour/services?service=${x.id}` }));
+        const cars = ((ask('/neighbour/rentals/vehicles') || {}).vehicles || []).filter((v) => has(v.title, v.category_label, v.brand, v.model)).slice(0, limit).map((v) => item({ kind: 'car', id: v.id, title: v.title, subtitle: [v.category_label, v.location?.label].filter(Boolean).join(' · '), image_url: v.images?.[0]?.url, price_rwf: v.daily_price_rwf, link: `/neighbour/services?cat=car_rental&vehicle=${v.id}` }));
+        return [...svc, ...cars];
+      },
+    };
+    const LABELS = { food: 'Food', grocery: 'Groceries', marketplace: 'Marketplace', taxi: 'Taxi', services: 'Nearby services' };
+    const groups = [];
+    for (const key of service === 'all' ? SERVICES : [service]) {
+      let items = [];
+      try { items = run[key](); } catch { items = []; }
+      if (items.length) groups.push({ key, label: LABELS[key], items: items.slice(0, limit), total: items.length });
+    }
+    return { query: q, service, groups };
+  }],
   // Every available dish, a page at a time (mirrors the backend's GET /home/dishes).
   ['GET', '/home/dishes', (r) => {
     const category = r.query.get('category') || r.query.get('category_id');

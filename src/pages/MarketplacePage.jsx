@@ -23,8 +23,9 @@ const priceText = (p) => (p.price_range && p.price_range.from !== p.price_range.
 export default function MarketplacePage() {
   const navigate = useNavigate();
   const { setIsCartOpen, allItemCount } = useCart();
-  const [search, setSearch] = useState('');
-  const [term, setTerm] = useState('');
+  // ?q= (from a search's "See all") starts with those words searched.
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
+  const [term, setTerm] = useState(() => new URLSearchParams(window.location.search).get('q')?.trim() || '');
   useEffect(() => {
     const timer = setTimeout(() => setTerm(search.trim()), 300);
     return () => clearTimeout(timer);

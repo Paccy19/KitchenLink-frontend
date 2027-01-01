@@ -44,6 +44,12 @@ Demo sign-ins: any phone number with code `123456` works for customers, `/vendor
 
 **Maps.** The kitchens map (`/vendors?view=map`, the List / Map switch on Kitchens) uses MapLibre GL with CARTO Voyager tiles (`src/lib/mapStyle.js`, optional `VITE_CARTO_API_KEY`). Location comes from GPS. If permission is denied it falls back to Kigali centre (`-1.9441, 30.0619`), or the user picks a neighbourhood manually. The choice persists in `localStorage` (`ofk_location_v1`). Every map has a Satellite / Map button (`SatelliteToggle` in `src/lib/mapStyle.js`): Esri World Imagery under CARTO's names, allowed in the CSP (`server.arcgisonline.com`). Location forms (`KitchenLocationFields`) suggest areas and streets as you type; with `autoPin` (the big-event venue) the best match places the pin by itself until the person moves it.
 
+## Search
+
+- **The header's search** (`components/search/SiteSearchDialog.jsx`, opened from the header box on wide screens, the bar under the header on phones, Ctrl/⌘+K or "/") searches the whole site through `GET /search` (`searchSite`), grouped by service, plus the site's own pages (`components/search/sitePages.js`, matched in the browser). Each result opens its `link`; "See all in …" opens that service's page with `?q=`.
+- **Each service searches only itself**: Food (the home hero, `/home/search`), Groceries and the Marketplace (their own boxes) and Taxi (`ServiceSearch service="taxi"`, under the tiles). Groceries, the Marketplace and the Taxi ride list start from `?q=`.
+- **The service tiles** (`ServiceSwitcher`): tapping one on the home page fades the others away before its page opens; a chosen service shows only its tile beside "All services".
+
 ## Kinyarwanda
 
 The header switch (EN / RW, remembered in `localStorage.kl_language`) shows the site in Kinyarwanda. Components stay in English: `src/i18n/domTranslator.js` swaps any on-screen text (and `placeholder`, `aria-label`, `title`) found in `src/i18n/rw.js` (`phrases`: exact English → Kinyarwanda; `patterns`: phrases with a name or number). Anything not in the dictionary (dish and kitchen names) stays as is; mark text that must never change with `data-no-translate`. For strings built in code (toasts, `confirm`), use `useLanguage().t('English')`.

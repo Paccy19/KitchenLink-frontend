@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useLocation as useRouterLocation, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useLocation as useRouterLocation } from 'react-router-dom';
 import { 
   ShoppingBag, 
   User,
@@ -28,6 +28,7 @@ import FadeImage from './FadeImage';
 import SwitchAccountButton, { SwitchAccountDialog } from './SwitchAccountButton';
 import NotificationPopups from './NotificationPopups';
 import ThemeToggle from './ThemeToggle';
+import SiteSearchDialog from '../search/SiteSearchDialog';
 import { LanguageSwitch } from '../../i18n/LanguageContext';
 import useSupportUnread from '../../hooks/useSupportUnread';
 import { chatApi } from '../../api/endpoints';
@@ -43,14 +44,21 @@ import { neighbourApi } from '../../api/neighbourApi';
 
 export default function Navbar() {
   const { pathname } = useRouterLocation();
-  // The homepage shows its own search bar, so the header one is hidden there.
-  const hideSearch = pathname === '/';
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  // Header search: shows the current homepage search, submits to it.
-  const urlQuery = pathname === '/' ? searchParams.get('q') ?? '' : '';
-  const [headerQuery, setHeaderQuery] = useState(urlQuery);
-  useEffect(() => setHeaderQuery(urlQuery), [urlQuery]);
+  // The header's search covers the whole site (SiteSearchDialog): on every page,
+  // a box on wide screens and a button on phones; Ctrl/⌘+K or "/" opens it too.
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (event) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable;
+      if ((event.key === 'k' && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !typing)) {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const { user, isAuthenticated, logout } = useAuth();
   const { allItemCount: totalItemCount, goToBasket } = useCart();
   const {
@@ -223,34 +231,17 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Search: opens the homepage results (/?q=…), the same search as the hero.
-              Hidden on the homepage, which has its own search under the header;
-              the row's justify-between then keeps the logo left and the actions right. */}
-          {!hideSearch && (
-          <form
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const q = headerQuery.trim();
-              if (q) navigate(`/?q=${encodeURIComponent(q)}`);
-            }}
-            className="hidden xl:block flex-1 min-w-0 max-w-lg mx-2"
+          {/* Search everything on KitchenLink (food, groceries, Marketplace, taxi, services, pages). */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            data-testid="header-search"
+            className="hidden lg:flex flex-1 min-w-0 max-w-lg mx-2 items-center gap-3 pl-4 pr-3 py-2.5 rounded-full bg-[#faf6f2] border border-[#ebd7c5] text-sm text-stone-400 hover:border-[#f28c18] hover:bg-white transition text-left"
           >
-            <label htmlFor="header-search" className="sr-only">What do you want to eat?</label>
-            <div className="relative">
-              <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-              <input
-                id="header-search"
-                type="search"
-                value={headerQuery}
-                onChange={(event) => setHeaderQuery(event.target.value)}
-                placeholder="What do you want to eat?"
-                autoComplete="off"
-                className="w-full pl-11 pr-4 py-2.5 rounded-full bg-[#faf6f2] border border-[#ebd7c5] text-sm text-gray-900 placeholder:text-stone-400 focus:bg-white focus:border-[#f28c18] focus:ring-4 focus:ring-[#f28c18]/15 outline-none transition"
-              />
-            </div>
-          </form>
-          )}
+            <Search className="w-4 h-4 text-stone-400 flex-shrink-0" aria-hidden="true" />
+            <span className="flex-1 truncate">Search KitchenLink</span>
+            <kbd className="hidden xl:inline text-[10px] font-bold text-stone-400 border border-stone-200 rounded-md px-1.5 py-0.5">/</kbd>
+          </button>
 
           {/* Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-3 flex-shrink-0">
@@ -594,6 +585,18 @@ export default function Navbar() {
           </div>
 
         </div>
+        {/* The site search on phones and tablets, a row of its own so nothing in the row above moves
+            (wide screens have the box inside the row). */}
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search KitchenLink"
+          data-testid="header-search-button"
+          className="lg:hidden w-full mb-2.5 flex items-center gap-2.5 pl-4 pr-3 py-2 rounded-full bg-[#faf6f2] border border-[#ebd7c5] text-sm text-stone-400 hover:border-[#f28c18] transition text-left"
+        >
+          <Search className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+          <span className="truncate">Search KitchenLink</span>
+        </button>
 
         {showBackToDriver && (
           <div className="lg:hidden pb-3">
@@ -606,6 +609,7 @@ export default function Navbar() {
 
       </div>
     </header>
+      {searchOpen && <SiteSearchDialog onClose={() => setSearchOpen(false)} />}
     {switchOpen && <SwitchAccountDialog onClose={closeSwitch} />}
     </>
   );

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Clock, MapPinned, Route, Search, ShieldCheck, ShoppingBasket, Smartphone, Users, UtensilsCrossed } from 'lucide-react';
 import ServiceSwitcher from '../components/home/ServiceSwitcher';
+import ServiceSearch from '../components/search/ServiceSearch';
 import ServiceHero, { HeroActions, heroButton } from '../components/home/ServiceHero';
 import TaxiShell, { DriverBadge, rwf, timeText } from '../components/taxi/TaxiShell';
 import { CategoryPicker, useTaxiCategory } from '../components/taxi/taxiCategories';
@@ -71,6 +72,7 @@ function ComingSoon() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-16">
       <ServiceSwitcher active="taxi" />
+      <ServiceSearch service="taxi" label="Search in Taxi" placeholder="Search in Taxi: a place, a ride, a vehicle…" className="mt-3" />
       <div className="mt-4 sm:mt-6">
         <TaxiHero
           intro="KitchenLink Taxi connects you with drivers already travelling your route. It is not open yet: we will let you know when you can book your first ride."
@@ -130,8 +132,10 @@ function FindRide() {
 
 /** RIDE: every upcoming ride with a free seat (drivers post them); book a seat. */
 function RideList() {
-  const [q, setQ] = useState('');
-  const [search, setSearch] = useState('');
+  // ?q= (from a search's "See all") starts the list on that place.
+  const startQ = () => new URLSearchParams(window.location.search).get('q')?.trim() || '';
+  const [q, setQ] = useState(startQ);
+  const [search, setSearch] = useState(startQ);
   const [selected, setSelected] = useState(null);
   const [booking, setBooking] = useState(null);
   const list = useQuery({ queryKey: ['taxi', 'rides', search], queryFn: () => taxiApi.rides(search), refetchInterval: 30000 });

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, LayoutGrid } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
@@ -24,8 +24,23 @@ const PATHS = { food: '/?service=food', grocery: '/groceries', taxi: '/taxi', ma
 export default function ServiceSwitcher({ active = 'food', className = '' }) {
   const { data } = useQuery({ queryKey: ['home', 'services'], queryFn: fetchHomeServices, staleTime: 5 * 60 * 1000 });
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const live = new Map((data?.services ?? []).map((service) => [service.code, service]));
   const chosen = active !== 'food' || searchParams.get('service') === 'food';
+  // The tile just tapped: the others fade away first, then its page opens.
+  const [leaving, setLeaving] = useState(null);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const pick = (event, code) => {
+    // Only on the home page's full row (a chosen service shows no other tiles).
+    if (chosen) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setLeaving(code);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setLeaving(null); navigate(PATHS[code]); }, still ? 0 : 280);
+  };
   const shown = chosen ? HOME_SERVICES.filter(({ code }) => code === active) : HOME_SERVICES;
   return (
     <nav
@@ -53,8 +68,11 @@ export default function ServiceSwitcher({ active = 'food', className = '' }) {
             key={code}
             to={PATHS[code]}
             aria-current={selected ? 'page' : undefined}
+            onClick={(event) => pick(event, code)}
             className={clsx(
-              'group relative block overflow-hidden h-[104px] sm:h-[136px] rounded-2xl sm:rounded-3xl border text-left transition',
+              'group relative block overflow-hidden h-[104px] sm:h-[136px] rounded-2xl sm:rounded-3xl border text-left transition-all duration-300 ease-out',
+              leaving && leaving !== code && 'opacity-0 scale-90 pointer-events-none',
+              leaving === code && 'scale-[1.02] shadow-lg',
               selected
                 ? 'bg-[#2b1206] border-[#2b1206] text-white shadow-lg shadow-[#2b1206]/25'
                 : clsx(SCENE_TONES[code]?.tint, 'border-transparent text-[#2b1206] hover:border-[#b5652b] hover:shadow-md'),

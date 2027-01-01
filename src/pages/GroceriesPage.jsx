@@ -20,7 +20,8 @@ import QuickAdd from '../components/store/QuickAdd';
  * (/vendor/:id/store), which go in the grocery basket.
  */
 export default function GroceriesPage() {
-  const [search, setSearch] = useState('');
+  // ?q= (from a search's "See all") starts with those words searched.
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const shops = useAllVendors({ service: 'grocery', perPage: 24 });
   const { switchBasket, setIsCartOpen, basketCounts } = useCart();
   const groceryCount = basketCounts?.grocery || 0;
